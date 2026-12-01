@@ -403,11 +403,13 @@ clipped.
   at `Receive.Apod × full scale` in the stored data. Apodization is tapered and changes
   with the RX aperture, so this is what lets one clipping level apply to every channel.
   Elements with zero apodization show zero.
-- The viewer divides by the **clipping level** (System panel, default 16384, saved in the
-  user config) and uses a colormap that is gray up to 99% of it and red above, with the
+- The viewer divides by the **clipping level** (Acquisition panel, default 16384, saved in
+  the user config) and uses a colormap that is gray up to 99% of it and red above, with the
   contrast limits fixed at `(0, 1)` and restored on every snapshot. The log reports the
   clipped positions and the peak as a percentage of full scale, and clipping raises a
   warning notification.
+- The clipping level and the Snapshot button sit in the Acquisition panel, with the TGC
+  controls, because that is where the display is used.
 - The snapshot is disabled while recording, so the scan never delays a recording.
 - If the projection fails, MATLAB falls back to the envelope of one acquisition.
 
@@ -422,8 +424,8 @@ measured plateau (see the open questions).
   says 14 bit for the Vantage product line and does not single out the NXT, so the
   16384 full-scale figure above is unconfirmed for it. Measure it: with a strong
   reflector and rising gain, the plateau of `max|RF|` at `Receive.Apod = 1` gives the
-  full-scale count (about 16384 for 14 bit). Enter it as the clipping level in the System
-  panel (workstream 9).
+  full-scale count (about 16384 for 14 bit). Enter it as the clipping level in the
+  Acquisition panel (workstream 9).
 
 - Is the glibc-AIO queue-depth-1 behaviour real on this kernel? (Workstream 7 answers.)
 - VSX limit on the number of events and on `Receive` structs.

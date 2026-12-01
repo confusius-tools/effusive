@@ -105,37 +105,6 @@ class SystemPanel(QWidget):
         startup_form.addRow("UDP port:", self._udp_port_spinbox)
         layout.addWidget(startup_group)
 
-        snapshot_group = QGroupBox("RF snapshot")
-        snapshot_form = QFormLayout(snapshot_group)
-        snapshot_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
-        snapshot_form.setFieldGrowthPolicy(
-            QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow
-        )
-        snapshot_form.setSpacing(6)
-        snapshot_form.setContentsMargins(8, 12, 8, 8)
-
-        self._clipping_level_spinbox = QSpinBox()
-        self._clipping_level_spinbox.setRange(1024, 32767)
-        self._clipping_level_spinbox.setSingleStep(1024)
-        self._clipping_level_spinbox.setSuffix(" counts")
-        self._clipping_level_spinbox.setValue(
-            int(widget._config.system.rf_clipping_level)
-        )
-        self._clipping_level_spinbox.setToolTip(
-            "Stored RF sample value at which the A/D converter saturates, at a "
-            "receive apodization of 1. The RF snapshot shows values as a fraction "
-            "of this level and marks anything at or above it in red.\n\n"
-            "Verasonics documents 16384 for a 14-bit converter: a full-scale A/D "
-            "value is stored at half of the int16 range. Use 32767 if your "
-            "converter is not shifted down. To measure it, raise the gain on a "
-            "strong reflector and read where the peak value stops growing."
-        )
-        self._clipping_level_spinbox.valueChanged.connect(
-            self._on_clipping_level_changed
-        )
-        snapshot_form.addRow("Clipping level:", self._clipping_level_spinbox)
-        layout.addWidget(snapshot_group)
-
         paths_group = QGroupBox("System paths")
         paths_form = QFormLayout(paths_group)
         paths_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
@@ -515,17 +484,6 @@ class SystemPanel(QWidget):
             UDP port number.
         """
         self._widget._config.system.udp_control_port = int(value)
-        cf_config.save_config(self._widget._config)
-
-    def _on_clipping_level_changed(self, value: int) -> None:
-        """Persist the RF clipping level.
-
-        Parameters
-        ----------
-        value : int
-            Stored sample value at which the A/D converter saturates.
-        """
-        self._widget._config.system.rf_clipping_level = int(value)
         cf_config.save_config(self._widget._config)
 
     def _on_vantage_root_changed(self, text: str) -> None:

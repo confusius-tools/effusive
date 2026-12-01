@@ -30,10 +30,10 @@ class PanelFormTests(unittest.TestCase):
     def test_all_control_forms_support_wrapping(self) -> None:
         """Cover every form, including those containing nested slider layouts."""
         for panel_type, expected_forms in (
-            (SystemPanel, 3),
+            (SystemPanel, 2),
             (MetadataPanel, 2),
             (SequencePanel, 1),
-            (ProcessingPanel, 2),
+            (ProcessingPanel, 3),
             (StackPanel, 1),
         ):
             with self.subTest(panel=panel_type.__name__):

@@ -22,6 +22,7 @@ from effusive import config as cf_config
 from effusive.napari import commands
 from effusive.napari import controls
 from effusive.napari import crop as crop_helpers
+from effusive.napari import runtime as runtime_polling
 from effusive.napari.panels.common import (
     add_labeled_form_row,
     make_lock_hint,
@@ -232,6 +233,46 @@ class ProcessingPanel(QWidget):
 
         layout.addWidget(tgc_group)
 
+        # The snapshot sits with the TGC controls because that is where its clipping
+        # display is used. Neither control is record-locked: the level is a display
+        # setting, and the snapshot is disabled while recording by its own rule.
+        snapshot_group = QGroupBox("RF snapshot")
+        snapshot_form = QFormLayout(snapshot_group)
+        snapshot_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        snapshot_form.setFieldGrowthPolicy(
+            QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow
+        )
+        snapshot_form.setSpacing(6)
+        snapshot_form.setContentsMargins(8, 12, 8, 8)
+
+        self._clipping_level_spinbox = QSpinBox()
+        self._clipping_level_spinbox.setRange(1024, 32767)
+        self._clipping_level_spinbox.setSingleStep(1024)
+        self._clipping_level_spinbox.setSuffix(" counts")
+        self._clipping_level_spinbox.setValue(
+            int(widget._config.system.rf_clipping_level)
+        )
+        self._clipping_level_spinbox.setToolTip(
+            "Stored RF sample value at which the A/D converter saturates, at a "
+            "receive apodization of 1. The RF snapshot shows values as a fraction "
+            "of this level and marks anything at or above it in red.\n\n"
+            "Verasonics documents 16384 for a 14-bit converter: a full-scale A/D "
+            "value is stored at half of the int16 range. Use 32767 if your "
+            "converter is not shifted down. To measure it, raise the gain on a "
+            "strong reflector and read where the peak value stops growing."
+        )
+        self._clipping_level_spinbox.valueChanged.connect(
+            self._on_clipping_level_changed
+        )
+        snapshot_form.addRow("Clipping level:", self._clipping_level_spinbox)
+
+        self._snapshot_rf_button = QPushButton("Snapshot RF")
+        self._snapshot_rf_button.clicked.connect(
+            lambda: runtime_polling.request_rf_snapshot(widget)
+        )
+        snapshot_form.addRow(self._snapshot_rf_button)
+        layout.addWidget(snapshot_group)
+
         crop_row = QHBoxLayout()
         self._crop_action_button = QPushButton()
         self._crop_action_button.clicked.connect(
@@ -285,6 +326,17 @@ class ProcessingPanel(QWidget):
     # ------------------------------------------------------------------
     # TGC helpers
     # ------------------------------------------------------------------
+
+    def _on_clipping_level_changed(self, value: int) -> None:
+        """Persist the RF clipping level.
+
+        Parameters
+        ----------
+        value : int
+            Stored sample value at which the A/D converter saturates.
+        """
+        self._widget._config.system.rf_clipping_level = int(value)
+        cf_config.save_config(self._widget._config)
 
     def get_initial_tgc_points(self) -> list[int]:
         """Return the startup TGC control-point values from the worker config.
@@ -357,6 +409,10 @@ class ProcessingPanel(QWidget):
         self._tgc_all_slider.setValue(0)
         self._tgc_all_spinbox.setValue(0.0)
         self._updating_tgc_controls = False
+
+        self._clipping_level_spinbox.setValue(
+            cf_config.load_default_config().system.rf_clipping_level
+        )
 
         widget._config.acquisition = defaults
         cf_config.save_config(widget._config)

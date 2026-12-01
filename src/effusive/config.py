@@ -485,9 +485,6 @@ def update_config_from_widget(widget: "EffusiveWidget") -> None:
             widget._system_panel._udp_enable_checkbox.isChecked()
         )
         cfg.system.udp_control_port = widget._system_panel._udp_port_spinbox.value()
-        cfg.system.rf_clipping_level = (
-            widget._system_panel._clipping_level_spinbox.value()
-        )
     if hasattr(widget, "_sequence_panel"):
         cfg.system.default_probe = widget._sequence_panel._probe_combo.currentText()
     if hasattr(widget, "_system_panel"):
@@ -515,6 +512,7 @@ def update_config_from_widget(widget: "EffusiveWidget") -> None:
 
     if hasattr(widget, "_processing_panel"):
         pp = widget._processing_panel
+        cfg.system.rf_clipping_level = pp._clipping_level_spinbox.value()
         cfg.acquisition.voltage_v = pp._voltage_slider.value() / 10.0
         cfg.acquisition.tx_aperture_percent = pp._tx_aperture_slider.value()
         cfg.acquisition.rx_aperture_percent = pp._rx_aperture_slider.value()

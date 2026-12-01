@@ -7,20 +7,18 @@ from typing import TYPE_CHECKING
 from qtpy.QtWidgets import (
     QCheckBox,
     QGroupBox,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
 from effusive.napari import commands
-from effusive.napari import runtime as runtime_polling
 
 if TYPE_CHECKING:
     from effusive.napari.widget import EffusiveWidget
 
 
 class DataPanel(QWidget):
-    """Choice of data streams to save, and the RF-snapshot action.
+    """Choice of data streams to save.
 
     This is a section of the Storage panel, not an accordion panel of its own. The
     record button lives in the widget header.
@@ -76,9 +74,3 @@ class DataPanel(QWidget):
 
         self._save_group = save_group
         layout.addWidget(save_group)
-
-        self._snapshot_rf_button = QPushButton("Snapshot RF")
-        self._snapshot_rf_button.clicked.connect(
-            lambda: runtime_polling.request_rf_snapshot(widget)
-        )
-        layout.addWidget(self._snapshot_rf_button)

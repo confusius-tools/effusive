@@ -519,8 +519,8 @@ def refresh_control_locks(widget: "EffusiveWidget") -> None:
     )
 
     snapshot_available, snapshot_reason = rf_snapshot_available(widget)
-    widget._data_panel._snapshot_rf_button.setEnabled(snapshot_available)
-    widget._data_panel._snapshot_rf_button.setToolTip(snapshot_reason)
+    widget._processing_panel._snapshot_rf_button.setEnabled(snapshot_available)
+    widget._processing_panel._snapshot_rf_button.setToolTip(snapshot_reason)
 
     widget._record_button.setVisible(widget._run_button_state == "running")
 
