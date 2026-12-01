@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import struct
 from multiprocessing import resource_tracker, shared_memory
+from typing import NamedTuple
 
 import numpy as np
 import numpy.typing as npt
@@ -209,10 +210,60 @@ IMAGE_SIZE = MAX_NZ * MAX_NX * np.dtype(np.float32).itemsize  # 1 MB
 # RF snapshot segment.
 MAX_RF_SAMPLES = 1024
 MAX_RF_CHANNELS = 512
-RF_HEADER_FORMAT = "<Qii"  # rf_counter (uint64), nsamples (int32), ncols (int32)
-RF_HEADER_SIZE = struct.calcsize(RF_HEADER_FORMAT)  # 16 bytes
+# rf_counter (uint64), nsamples (int32), ncols (int32), then four float32 giving the
+# physical geometry of the snapshot: depth start, depth step, lateral start and lateral
+# step, all in millimetres.
+RF_HEADER_FORMAT = "<Qii4f"
+RF_HEADER_SIZE = struct.calcsize(RF_HEADER_FORMAT)  # 32 bytes
 RF_DATA_SIZE = MAX_RF_SAMPLES * MAX_RF_CHANNELS * np.dtype(np.int16).itemsize
 RF_SEGMENT_SIZE = RF_HEADER_SIZE + RF_DATA_SIZE  # ~1 MB
+
+
+class RfHeader(NamedTuple):
+    """Header of the RF snapshot segment.
+
+    Attributes
+    ----------
+    counter : int
+        Incremented each time MATLAB writes a snapshot.
+    n_samples : int
+        Rows of the snapshot.
+    n_columns : int
+        Columns of the snapshot, one per transducer element.
+    depth_start_mm : float
+        Depth of the first row.
+    depth_step_mm : float
+        Depth spacing of the rows.
+    lateral_start_mm : float
+        Lateral position of the first column, relative to the array centre.
+    lateral_step_mm : float
+        Lateral spacing of the columns.
+    """
+
+    counter: int
+    n_samples: int
+    n_columns: int
+    depth_start_mm: float
+    depth_step_mm: float
+    lateral_start_mm: float
+    lateral_step_mm: float
+
+
+def unpack_rf_header(buffer: bytes | bytearray | memoryview) -> RfHeader:
+    """Decode the RF segment header.
+
+    Parameters
+    ----------
+    buffer : bytes or bytearray or memoryview
+        Start of the RF segment.
+
+    Returns
+    -------
+    RfHeader
+        The decoded header.
+    """
+    return RfHeader(*struct.unpack_from(RF_HEADER_FORMAT, buffer, 0))
+
 
 BMODE_CONTRAST_LIMITS = (-60.0, 0.0)
 """B-mode layer contrast limits (dB, relative to the current frame's peak)."""
@@ -482,17 +533,17 @@ class ShmReader:
         np.clip(pdi_db, *PDI_CONTRAST_LIMITS, out=pdi_db)
         return pdi_db
 
-    def read_rf_header(self) -> tuple[int, int, int]:
+    def read_rf_header(self) -> RfHeader:
         """Read the RF segment header from shared memory.
 
         Returns
         -------
-        tuple[int, int, int]
-            A tuple containing (rf_counter, nsamples, ncols).
+        RfHeader
+            Snapshot counter, dimensions and geometry.
         """
         buf = self._rf.buf
         assert buf is not None
-        return struct.unpack_from(RF_HEADER_FORMAT, buf, 0)
+        return unpack_rf_header(buf)
 
     def read_rf(self, nsamples: int, ncols: int) -> npt.NDArray:
         """Copy RF snapshot from shared memory as an int16 array.

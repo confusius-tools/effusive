@@ -124,8 +124,6 @@ class EffusiveWidget(QWidget):
         self._crop_roi: tuple | None = None  # (top, bottom, left, right) pixel indices
         self._depth_step_mm: float = 1.0
         self._lateral_step_mm: float = 1.0
-        self._lateral_extent_mm: float = 1.0  # x1 - x0, used for RF snapshot scale
-        self._depth_mm: float = 1.0  # z1 - z0, used for RF snapshot scale
         self._last_rf_counter: int = 0
         self._rf_viewer: RfViewer | None = None
         self._waiting_for_snapshot: bool = False  # show_rf stays 1 until MATLAB acks

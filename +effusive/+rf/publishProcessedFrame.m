@@ -98,13 +98,23 @@ function publishProcessedFrame()
     % Write RF snapshot when flagged by processRuntimeControl.
     if FrameRuntimeState.publishRfSnapshot
         effusive.util.logMessage('Writing RF snapshot to sharedMemoryRf.');
-        rfSlice = cfSelectRfSnapshotSlice(FrameRuntimeState.RF);
+        [rfSlice, samplesPerRow, elementIndex] = cfSelectRfSnapshotSlice(FrameRuntimeState.RF);
         [nsamples_rf, ncols_rf] = size(rfSlice);
+        geometry = effusive.rf.rfSnapshotGeometry( ...
+            evalin('base', 'ReceiveSpec'), evalin('base', 'Trans'), ...
+            double(evalin('base', 'ReconSpec').c0), ncols_rf, ...
+            samplesPerRow=samplesPerRow, ...
+            elementIndex=elementIndex(1:min(end, ncols_rf)) ...
+        );
         rf_counter_persist = rf_counter_persist + uint64(1);
         header_bytes = [ ...
             typecast(rf_counter_persist, 'uint8'), ...
             typecast(int32(nsamples_rf), 'uint8'), ...
-            typecast(int32(ncols_rf),    'uint8') ...
+            typecast(int32(ncols_rf),    'uint8'), ...
+            typecast(single(geometry.depthStartMm),   'uint8'), ...
+            typecast(single(geometry.depthStepMm),    'uint8'), ...
+            typecast(single(geometry.lateralStartMm), 'uint8'), ...
+            typecast(single(geometry.lateralStepMm),  'uint8') ...
         ];
         flat_rf   = typecast(reshape(rfSlice.', 1, []), 'uint8');
         all_bytes = [header_bytes, flat_rf];
@@ -166,13 +176,17 @@ function publishProcessedFrame()
 end
 
 
-function rfSlice = cfSelectRfSnapshotSlice(RF)
+function [rfSlice, samplesPerRow, elementIndex] = cfSelectRfSnapshotSlice(RF)
 % Build the RF snapshot shown in the viewer.
 %
 % Normally this is the peak absolute sample per depth and channel over the whole
 % ensemble, referred to unit receive gain (see `effusive.rf.rfPeakProjection`), so
 % that clipping in any acquisition shows up. If that fails, fall back to the
 % envelope of one TX/repeat block.
+%
+% The extra outputs say what a row and a column are, for the display geometry:
+% `samplesPerRow` stored samples per row, and the transducer element behind each
+% column in `elementIndex`.
 
     maxSnapshotSamples = 1024;
     maxSnapshotChannels = 512;
@@ -184,30 +198,36 @@ function rfSlice = cfSelectRfSnapshotSlice(RF)
     nTransmissions = double(ReceiveSpec.nTransmissions);
     nRepeats = double(ReceiveSpec.nRepeats);
 
+    samplesPerRow = 1;
+    elementIndex = [];
+
     if nSamples <= 0 || nTransmissions <= 0 || nRepeats <= 0
         rfSlice = RF(1:min(end, maxSnapshotSamples), 1:min(size(RF, 2), maxSnapshotChannels));
         return;
     end
 
+    connectorMap = [];
+    if isfield(Trans, 'ConnectorES') && ~isempty(Trans.ConnectorES)
+        connectorMap = double(Trans.ConnectorES(:)');
+    end
+    isIQ = isfield(ReceiveSpec, 'isIQ') && logical(ReceiveSpec.isIQ);
+
     try
-        connectorMap = [];
-        if isfield(Trans, 'ConnectorES') && ~isempty(Trans.ConnectorES)
-            connectorMap = double(Trans.ConnectorES(:)');
-        end
-        isIQSnapshot = isfield(ReceiveSpec, 'isIQ') && logical(ReceiveSpec.isIQ);
         if isfield(ReceiveSpec, 'apodization') && ~isempty(ReceiveSpec.apodization)
             snapshotApodization = double(ReceiveSpec.apodization(:)');
         else
             snapshotApodization = ones(1, size(RF, 2));
         end
-        rfSlice = effusive.rf.rfPeakProjection( ...
+        [rfSlice, elementIndex] = effusive.rf.rfPeakProjection( ...
             RF, nSamples, snapshotApodization, ...
-            isIQ=isIQSnapshot, connectorMap=connectorMap ...
+            isIQ=isIQ, connectorMap=connectorMap ...
         );
         rfSlice = rfSlice( ...
             1:min(size(rfSlice, 1), maxSnapshotSamples), ...
             1:min(size(rfSlice, 2), maxSnapshotChannels) ...
         );
+        elementIndex = elementIndex(1:min(end, size(rfSlice, 2)));
+        samplesPerRow = 1 + double(isIQ && mod(nSamples, 2) == 0);
         return;
     catch snapshotError
         effusive.util.logMessage( ...
@@ -231,20 +251,13 @@ function rfSlice = cfSelectRfSnapshotSlice(RF)
     rfBlock = RF(rowStart:rowEnd, 1:min(size(RF, 2), maxSnapshotChannels));
 
     % Reorder channels from system order to transducer element order.
-    connectorMap = [];
-    if isfield(Trans, 'ConnectorES') && ~isempty(Trans.ConnectorES)
-        connectorMap = double(Trans.ConnectorES(:)');
-    end
+    elementIndex = 1:size(rfBlock, 2);
     if ~isempty(connectorMap)
         valid = connectorMap >= 1 & connectorMap <= size(rfBlock, 2);
         if any(valid)
+            elementIndex = find(valid);
             rfBlock = rfBlock(:, connectorMap(valid));
         end
-    end
-
-    isIQ = false;
-    if isfield(ReceiveSpec, 'isIQ')
-        isIQ = logical(ReceiveSpec.isIQ);
     end
 
     if isIQ && mod(size(rfBlock, 1), 2) == 0 && size(rfBlock, 1) >= 2
@@ -253,6 +266,7 @@ function rfSlice = cfSelectRfSnapshotSlice(RF)
         iqMagnitude = abs(complex(iPart, qPart));
         iqMagnitude = min(iqMagnitude, single(intmax('int16')));
         rfSlice = int16(round(iqMagnitude));
+        samplesPerRow = 2;
     else
         rfSlice = rfBlock;
     end

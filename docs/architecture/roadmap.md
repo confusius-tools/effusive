@@ -399,6 +399,11 @@ clipped.
   channel over **every acquisition of the ensemble**, not one angle, so clipping anywhere
   shows up. It is an int16 `max`/`min` reduction with no envelope computation and no
   copy of the ensemble, about 0.05 s for a 1.18 GB ensemble in a test with random data.
+- The display geometry comes from MATLAB, not from the image: the depth step from the
+  stored sample rate and the speed of sound, the depth origin from the start depth, and the
+  lateral axis from the transducer element positions (`effusive.rf.rfSnapshotGeometry`).
+  It travels in the header of the `cf_rf` segment, so it follows the probe, depth and
+  sampling mode.
 - Each channel is divided by its receive apodization, because the A/D converter saturates
   at `Receive.Apod × full scale` in the stored data. Apodization is tapered and changes
   with the RX aperture, so this is what lets one clipping level apply to every channel.

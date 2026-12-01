@@ -339,7 +339,12 @@ class SharedMemoryDebugPanel(QWidget):
             self._stack_values["target_position_um"].setText(str(target_position_um))
 
         try:
-            rf_counter, nsamples, ncols = reader.read_rf_header()
+            rf_header = reader.read_rf_header()
+            rf_counter, nsamples, ncols = (
+                rf_header.counter,
+                rf_header.n_samples,
+                rf_header.n_columns,
+            )
         except Exception:
             rf_counter = nsamples = ncols = None
         if rf_counter is not None:

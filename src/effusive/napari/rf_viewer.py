@@ -207,6 +207,8 @@ class RfViewer:
         *,
         depth_step_mm: float,
         lateral_step_mm: float,
+        depth_start_mm: float = 0.0,
+        lateral_start_mm: float = 0.0,
     ) -> None:
         """Show a snapshot in the RF canvas.
 
@@ -218,8 +220,13 @@ class RfViewer:
             Depth spacing of the rows, in millimetres.
         lateral_step_mm : float
             Lateral spacing of the channels, in millimetres.
+        depth_start_mm : float, default: 0.0
+            Depth of the first row, in millimetres.
+        lateral_start_mm : float, default: 0.0
+            Lateral position of the first channel, in millimetres.
         """
         scale = [depth_step_mm, lateral_step_mm]
+        translate = [depth_start_mm, lateral_start_mm]
         if self._layer is None:
             # Without a `channel_axis`, `add_image` returns a single layer.
             self._layer = cast(
@@ -231,19 +238,26 @@ class RfViewer:
                     contrast_limits=(0.0, 1.0),
                     gamma=rf_clipping.RF_SNAPSHOT_GAMMA,
                     scale=scale,
+                    translate=translate,
                     units=("mm", "mm"),
                 ),
             )
             self.model.reset_view()
         else:
-            shape_changed = self._layer.data.shape != fraction.shape
+            # A new probe, depth or sampling mode changes what the view should fit.
+            needs_refit = (
+                self._layer.data.shape != fraction.shape
+                or tuple(self._layer.scale) != tuple(scale)
+                or tuple(self._layer.translate) != tuple(translate)
+            )
             # napari's `data` setter takes any array, which ty's descriptor check misses.
             self._layer.data = fraction  # ty: ignore[invalid-assignment]
             self._layer.scale = scale
+            self._layer.translate = translate
             # Red marks the clipping level only at these limits, so restore them in
             # case they were changed since the last snapshot.
             self._layer.contrast_limits = (0.0, 1.0)
-            if shape_changed:
+            if needs_refit:
                 self.model.reset_view()
 
     def _sync_theme(self, event=None) -> None:

@@ -124,16 +124,22 @@ Written entirely by Python each command; MATLAB reads it every frame in `process
 
 ### `cf_rf` / `cf_rf_*` (~1 MB)
 
-Written by `publishProcessedFrame` when an RF snapshot is requested (rising edge of `show_rf`). Format: a 16-byte header followed by raw RF int16 data.
+Written by `publishProcessedFrame` when an RF snapshot is requested (rising edge of `show_rf`). Format: a 32-byte header followed by raw RF int16 data.
 
 ```
 [0:8]    uint64   rf_counter          incremented each time a snapshot is written
 [8:12]   int32    nsamples            number of samples (rows)
 [12:16]  int32    ncols               number of channels (columns)
-[16:]    int16    data                row-major RF data, shape [nsamples, ncols]
+[16:20]  float32  depth_start_mm      depth of the first row
+[20:24]  float32  depth_step_mm       depth spacing of the rows
+[24:28]  float32  lateral_start_mm    lateral position of the first column
+[28:32]  float32  lateral_step_mm     lateral spacing of the columns
+[32:]    int16    data                row-major RF data, shape [nsamples, ncols]
 ```
 
 Maximum dimensions are 1024 samples × 512 channels; the actual dimensions vary with probe and imaging depth.
+
+The geometry is worked out in MATLAB (`effusive.rf.rfSnapshotGeometry`) from the stored sample rate, the speed of sound, the start depth and the transducer element positions, so it follows the probe, depth and sampling mode. A row is one or two stored samples (two when I/Q pairs are merged), and a column is one transducer element. The lateral position is relative to the array centre, as in `Trans.ElementPos`, and the lateral step is the mean spacing between the first and last column.
 
 ### `cf_stack` / `cf_stack_*` (16 bytes)
 

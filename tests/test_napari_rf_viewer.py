@@ -57,6 +57,37 @@ def test_snapshot_goes_to_the_rf_viewer_only(main_viewer) -> None:
     assert tuple(layer.contrast_limits) == (0.0, 1.0)
 
 
+def test_geometry_sets_scale_and_origin(main_viewer) -> None:
+    """The layer gets the steps and the start of the snapshot's own geometry."""
+    rf_viewer = RfViewer(main_viewer)
+    rf_viewer.set_snapshot(
+        _snapshot(0.5),
+        depth_step_mm=0.0483,
+        lateral_step_mm=0.09,
+        depth_start_mm=2.5,
+        lateral_start_mm=-5.7,
+    )
+    (layer,) = rf_viewer.model.layers
+    assert tuple(layer.scale) == pytest.approx((0.0483, 0.09))
+    assert tuple(layer.translate) == pytest.approx((2.5, -5.7))
+
+
+def test_new_geometry_is_applied_to_the_existing_layer(main_viewer) -> None:
+    """A snapshot from another probe replaces the geometry, not just the data."""
+    rf_viewer = RfViewer(main_viewer)
+    rf_viewer.set_snapshot(_snapshot(0.5), depth_step_mm=0.05, lateral_step_mm=0.1)
+    rf_viewer.set_snapshot(
+        _snapshot(0.5),
+        depth_step_mm=0.028,
+        lateral_step_mm=0.05,
+        depth_start_mm=1.0,
+        lateral_start_mm=-3.0,
+    )
+    (layer,) = rf_viewer.model.layers
+    assert tuple(layer.scale) == pytest.approx((0.028, 0.05))
+    assert tuple(layer.translate) == pytest.approx((1.0, -3.0))
+
+
 def test_new_snapshot_updates_in_place_and_restores_the_limits(main_viewer) -> None:
     """A second snapshot replaces the data, not the layer, and resets the limits."""
     rf_viewer = RfViewer(main_viewer)

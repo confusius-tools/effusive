@@ -1,4 +1,4 @@
-function peak = rfPeakProjection(RF, nSamples, apodization, options)
+function [peak, elementIndex] = rfPeakProjection(RF, nSamples, apodization, options)
 % Peak absolute RF sample per depth and channel over a whole ensemble.
 %
 % The result is meant for spotting A/D clipping. Each value is the largest
@@ -35,6 +35,9 @@ function peak = rfPeakProjection(RF, nSamples, apodization, options)
 %     Peak absolute sample at unit receive gain, saturated at `intmax('int16')`,
 %     with `nSamples` (or `nSamples / 2` for IQ) rows and one column per channel
 %     (or per element when `connectorMap` is given).
+% elementIndex : double
+%     Transducer element behind each column of `peak`, so that element positions
+%     can be looked up. This is `1:nChannels` when no `connectorMap` is given.
 %
 % Notes
 % -----
@@ -75,8 +78,10 @@ end
 
     % Element order, so that a column lines up with its apodization value.
     elementApodization = apodization;
+    elementIndex = 1:nChannels;
     if ~isempty(options.connectorMap)
         valid = options.connectorMap >= 1 & options.connectorMap <= nChannels;
+        elementIndex = find(valid);
         peak = peak(:, options.connectorMap(valid));
         if numel(apodization) == numel(options.connectorMap)
             elementApodization = apodization(valid);

@@ -160,12 +160,13 @@ def check_rf_snapshot(widget: "EffusiveWidget") -> None:
     if widget._shared_memory_reader is None:
         return
     try:
-        rf_counter, n_samples, n_columns = widget._shared_memory_reader.read_rf_header()
+        header = widget._shared_memory_reader.read_rf_header()
     except Exception:
         return
-    if rf_counter == 0 or int(rf_counter) == widget._last_rf_counter:
+    n_samples, n_columns = header.n_samples, header.n_columns
+    if header.counter == 0 or int(header.counter) == widget._last_rf_counter:
         return
-    widget._last_rf_counter = int(rf_counter)
+    widget._last_rf_counter = int(header.counter)
     if widget._waiting_for_snapshot:
         widget._waiting_for_snapshot = False
         widget.write_shared_memory_command(show_rf=0)
@@ -182,15 +183,14 @@ def check_rf_snapshot(widget: "EffusiveWidget") -> None:
     clipping_level = float(widget._config.system.rf_clipping_level)
     rf_display = rf_clipping.to_fraction_of_full_scale(rf_data, clipping_level)
     summary = rf_clipping.summarize_clipping(rf_display)
-    # The columns are the transducer elements, which span the image's lateral extent.
-    depth_step_rf = widget._depth_mm / max(n_samples, 1) if widget._scale_set else 1.0
-    lateral_step_rf = (
-        widget._lateral_extent_mm / max(n_columns, 1) if widget._scale_set else 1.0
-    )
+    # MATLAB works the geometry out from the receive setup and the element positions,
+    # so it holds for any probe, depth and sampling mode.
     widget.get_rf_viewer().set_snapshot(
         rf_display,
-        depth_step_mm=depth_step_rf,
-        lateral_step_mm=lateral_step_rf,
+        depth_step_mm=header.depth_step_mm,
+        lateral_step_mm=header.lateral_step_mm,
+        depth_start_mm=header.depth_start_mm,
+        lateral_start_mm=header.lateral_start_mm,
     )
 
     timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
@@ -369,8 +369,6 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
         lateral_step = (x1 - x0) / (image_width_pixels - 1)
         widget._depth_step_mm = depth_step
         widget._lateral_step_mm = lateral_step
-        widget._depth_mm = z1 - z0
-        widget._lateral_extent_mm = x1 - x0
         if widget._bmode_layer is not None:
             widget._bmode_layer.scale = (1.0, depth_step, lateral_step)
         if widget._pdi_layer is not None:
