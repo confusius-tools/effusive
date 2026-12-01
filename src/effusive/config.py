@@ -69,7 +69,8 @@ class SystemConfig:
     default_probe : str
         Probe name selected at startup.
     storage_path : str
-        Default directory for saved data.
+        Directory for saved data. Empty by default: the user must choose one
+        before starting acquisition.
     vantage_root : str
         Optional Vantage (Verasonics) installation root override.
     echoframe_mex_root : str

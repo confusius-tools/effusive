@@ -63,6 +63,27 @@ class PanelFormTests(unittest.TestCase):
                     panel.deleteLater()
                     self.app.processEvents()
 
+    def test_storage_folder_refreshes_run_gate(self) -> None:
+        """Editing the storage folder re-evaluates whether Run can be enabled."""
+        owner = MagicMock()
+        owner._config = config.load_default_config()
+        owner._worker_cfg = {}
+        owner._run_button_state = "ready"
+        owner._is_dark.return_value = False
+        with (
+            patch.object(config, "save_config"),
+            patch.object(controls, "refresh_control_locks") as refresh,
+            patch.object(stack_helpers, "refresh_stack_controls"),
+        ):
+            panel = MetadataPanel(owner)
+            refresh.reset_mock()
+            try:
+                panel._storage_edit.setText("/data/effusive")
+                refresh.assert_called_with(owner)
+            finally:
+                panel.deleteLater()
+                self.app.processEvents()
+
     def test_row_wraps_only_when_narrow(self) -> None:
         """Move a label above its field, then restore the wide arrangement."""
         owner = MagicMock()

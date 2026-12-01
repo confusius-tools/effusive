@@ -137,6 +137,7 @@ class MetadataPanel(QWidget):
             lambda text: setattr(widget._config.system, "storage_path", text.strip())
         )
         self._storage_edit.textChanged.connect(lambda _: self.refresh_previews())
+        self._storage_edit.textChanged.connect(lambda _: self._refresh_startup_gate())
         self._storage_edit.textChanged.connect(
             lambda _: self.schedule_storage_space_indicator_refresh()
         )
@@ -375,6 +376,17 @@ class MetadataPanel(QWidget):
         self._acq_edit.setEnabled(bids_mode and recording_enabled)
         self._proc_edit.setEnabled(bids_mode and recording_enabled)
         self._run_spinbox.setEnabled(recording_enabled)
+
+    def _refresh_startup_gate(self) -> None:
+        """Re-evaluate the Run button, which needs a storage folder to be set.
+
+        Returns
+        -------
+        None
+            This helper refreshes widget control states in place.
+        """
+        if hasattr(self._widget, "_metadata_panel"):
+            controls.refresh_control_locks(self._widget)
 
     def _on_metadata_changed(self) -> None:
         """Persist metadata values and refresh dependent previews and locks.

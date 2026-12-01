@@ -2,7 +2,7 @@ probe_names = ["L22-14v", "L35-16vX", "MiniProbe"]
 
 [system]
 default_probe = "L22-14v"
-storage_path = "/tmp/effusive"
+storage_path = ""
 vantage_root = ""
 echoframe_mex_root = ""
 simulate_mode = true

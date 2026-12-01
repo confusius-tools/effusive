@@ -38,18 +38,22 @@ def _repolish(widget: QWidget) -> None:
 
 
 def bids_startup_ready(widget: "EffusiveWidget") -> tuple[bool, str]:
-    """Return whether BIDS mode has enough session metadata to start Effusive.
+    """Return whether the storage folder and BIDS metadata allow starting Effusive.
 
     Parameters
     ----------
     widget : EffusiveWidget
-        Widget instance that owns the BIDS mode and system identity fields.
+        Widget instance that owns the storage root and BIDS identity fields.
 
     Returns
     -------
     tuple of bool and str
         Pair `(ready, reason)` where `reason` is suitable for a tooltip.
     """
+    # The storage root is read once at startup and also holds the runtime logs, so
+    # it cannot be chosen after acquisition has started.
+    if not widget._metadata_panel._storage_edit.text().strip():
+        return False, "Choose a storage folder in the System panel before starting."
     try:
         bids.validate_bids_label(
             widget._metadata_panel._subject_edit.text(), "Subject", required=True
