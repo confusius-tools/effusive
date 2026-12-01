@@ -113,61 +113,41 @@ What each layer can see depends on what is stored. EchoFrame's saved timestamp s
 (`*_rftimestamps.dat`) holds **channel 0 only**, one value per TX/RX event, in seconds,
 copied at processing time.
 
-1. **Live check**, on the `RF` array already in hand.
-    - **Delays** need only the first and last events: `last - first` should be
-      `(N - 1) x period`, and the first tag minus the previous ensemble's last tag should
-      be one period. Both take about 0.01 ms.
+1. **Live check, on the GPU in EchoFrame**, on the RF in device memory. It reads the tag
+   of **every event on every channel** and reports (EchoFrame, `time_tag_check_gpu` and
+   `time_tag_check`, behind `echoframe_mex('set_time_tag_check', ...)` and
+   `echoframe_mex('time_tag_report')`):
     - **Corruption** is a part of the buffer that comes from another ensemble, so its tags
-      are whole ensembles away from the rest. Check, using the first and the last event of
-      every channel (about 0.01 ms): every channel spans `(N - 1) x period` from its first
-      to its last event, the first event of the first channel and the last event of the last
-      channel are `(N - 1) x period` apart, and all channels agree on the tag of the first
-      event and of the last event.
-    - **What a race does to the buffer is not known.** The transfer is a single DMA of the
-      whole frame with precomputed scatter-gather lists, and the specification quotes
-      per-channel transfer rates (about 39 MB/s per channel with 128 channels), which
-      suggests that channels are streamed in parallel or in groups, so the overwritten part
-      need not be a prefix of memory. The paper's real example (Fig. 1c) shows channel data
-      mixed from two sets of events, and its synthetic model is random blocks of 8
-      contiguous channels, whole channels taken from the previous super-frame (about 25% of
-      them). It calls a real race stochastic and does not describe its shape further. The
-      check above was simulated against the patterns that are plausible, 300 random cases
-      each, with the overwriting ensemble 1 to 4 ensembles later:
-
-      | What the race does to the buffer | Ends only | + every 256th event | + every 64th event |
-      |---|---|---|---|
-      | Memory suffix is new (sequential DMA) | 100% | 100% | 100% |
-      | Memory prefix is new (sequential DMA) | 100% | 100% | 100% |
-      | All channels at once: early events new, late old | 100% | 100% | 100% |
-      | Four blocks of 8 whole channels from the previous frame (the paper's model) | 100% | 100% | 100% |
-      | Partial block inside channels (events 50 to 800, 8 channels) | 0% | 100% | 100% |
-
-      No healthy buffer was flagged (0 of 300).
-    - First against last event of **one channel** on its own does not work for a sequential
-      DMA: each channel is then entirely old or entirely new. It does work for the
-      all-channels-at-once pattern, which is why every channel is checked.
-    - Only a block that sits **inside the time series of a channel** is invisible to the
-      ends: for example a chunk of about 1 MB (roughly 1000 events) from a disk-path race.
-      The paper does not show this pattern. A sparse sample of events on every channel finds
-      it: every 256th event costs about 0.07 ms and every 64th about 0.47 ms (median of 15
-      runs on synthetic data on a development CPU, to be re-measured on the host). The
-      stride is a setting, so it can be raised or switched off for 3D.
-    - Checking every event takes about 17 ms, too slow for the acquisition loop, above all
-      for 3D, where channels and ensembles are much larger. Do it offline.
+      are whole ensembles away from the rest: channels that disagree on the tag of an
+      event, spans that differ between channels, or time stepping backwards. Every event
+      is checked, so a block inside the time series of some channels, whole-channel
+      blocks, a prefix or a suffix of memory, and a single bad tag are all found, with the
+      first bad event and how many there were.
+    - **Delays** are a stall of the sequencer: one step longer than the event period, with
+      the event it happened at and its size (`maxStepEvent`, `maxStepErrorSeconds`), a
+      span longer than expected, or a gap since the previous ensemble longer than one
+      period. The shortest step (`minStepEvent`) locates a backward step the same way.
+    - **Why the GPU.** What a race does to the buffer is not known: the transfer is a
+      single DMA with precomputed scatter-gather lists and per-channel rates, so channels
+      may be streamed in parallel or in groups, and the paper's real example (Fig. 1c)
+      shows channel data mixed from two sets of events, which its synthetic model
+      approximates with random blocks of 8 contiguous channels. A check that reads every
+      event does not need to guess the shape. On the CPU that costs 10 to 25 ms on the
+      clinic protocol, too much for the loop. On the GPU it takes **about 0.23 ms** on
+      1.18 GB with 128 channels and **0.29 ms** on 1.7 GB with 1024 channels (RTX 5070,
+      caches cold), against 28 to 36 ms for the host-to-device copy, and enabling it was
+      not measurable in the full `process()` call.
+    - **The right data.** It reads the device copy, which is what the beamformer uses, so a
+      corruption that happens *during* the host-to-device copy shows too. A check on the
+      host buffer before the copy would miss it. The result is collected after the PDI
+      transfer, which already waits for the GPU, so it adds no wait.
+    - **Verified** against a plain CPU reading of the same tags: 728 patterns, shapes and
+      random-tag cases agree exactly in every field, and the MATLAB harness
+      `verify_time_tag_check` passes through the MEX on the GPU.
+    - A fixed hardware rate is assumed for the step check, so effusive passes the integer
+      TX/RX period of [workstream 4](#4-quantized-txrx-period).
     - This is the only layer that sees cross-channel corruption, and it works whether or
       not RF or timestamps are saved.
-    - **Where it runs.** EchoFrame already reads the tags of every event of every ensemble,
-      from channel 0 only, in C++ on the host before the RF goes to the GPU
-      (`computeTimeTags`, whatever the storage flags). The decoding, two 16-bit words
-      divided by `4e4`, is specific to the Verasonics time-tag format. The MEX `process`
-      call already returns a timings struct as an extra output, so a tag report could be
-      returned the same way, and the Python bindings could use it on stored RF. Doing the
-      check there would be cheaper and shared by every front end, but it is a change to
-      EchoFrame (an opt-in setting for data without tags, the expected period, and a new
-      MEX build) rather than to this repository.
-    - **To settle the pattern on hardware**, induce a race on purpose and look at the tags
-      of every event and channel, offline: the map of which events and channels disagree
-      shows what a race really does.
 2. **Timestamp-file check after a recording**, from `*_rftimestamps.dat` alone, so no RF
    is needed: event-to-event spacing, gaps between ensembles, lost time, monotonic
    order. It cannot see channel mismatches or the RF write path. If the file was not
@@ -176,9 +156,9 @@ copied at processing time.
    channels, the one test of the asynchronous write path. Implemented in Python with
    tests, using the layout logic of EchoFrame's `read_stored_RF.m`.
 
-The live check only runs on real hardware (in simulation the tags are zeros) or in
-playback of an `RcvData` file that carries tags, and is skipped when it cannot read them,
-for example under accumulation until the tags there are understood.
+The live check only makes sense on real hardware (in simulation the tags are zeros) or in
+playback of an `RcvData` file that carries tags, so effusive enables it only there, and not
+under accumulation until the tags there are understood.
 
 ### UI
 
