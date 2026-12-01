@@ -59,7 +59,13 @@ class ClippingSummary:
 
     @property
     def clipped(self) -> bool:
-        """Whether any position is clipped."""
+        """Whether any position is clipped.
+
+        Returns
+        -------
+        bool
+            `True` when at least one position is at or above the clipping fraction.
+        """
         return self.n_clipped > 0
 
 
