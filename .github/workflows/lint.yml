@@ -33,7 +33,11 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen --group dev
 
+      # MATLAB bundles an older libssh2 than the runner's libcurl needs, so with its
+      # libraries on the path system git cannot clone the hook repositories.
       - name: Run all pre-commit hooks
+        env:
+          LD_LIBRARY_PATH: ""
         run: uv run prek run --all-files
 
       - name: Type check
