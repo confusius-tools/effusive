@@ -260,7 +260,9 @@ function setup()
     %% Initialize EchoFrame image reconstruction.
     effusive.util.logMessage('Initializing image reconstruction...');
     ReconSpec.method = 'Fourier';
-    ReconSpec.bfDataType          = 'single';
+    % The BF stream is the beamformed IQ output of EchoFrame: complex single
+    % (8 bytes per element), unlike the int16 RF input.
+    ReconSpec.bfDataType          = 'complex single';
     ReconSpec.filterFrequencies   = logical(false);
     ReconSpec.nDims               = 2;
     ReconSpec.getBF               = logical(true);
