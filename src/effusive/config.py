@@ -81,6 +81,10 @@ class SystemConfig:
         Whether the napari-side UDP control server starts with acquisition.
     udp_control_port : int
         UDP port used by the napari-side UDP control server.
+    rf_clipping_level : int
+        Stored RF sample value at which the A/D converter saturates, at a receive
+        apodization of 1. The RF snapshot marks values at or above it as clipped.
+        Verasonics documents 16384 for a 14-bit converter.
     """
 
     default_probe: str
@@ -90,6 +94,7 @@ class SystemConfig:
     simulate_mode: bool = True
     udp_control_enabled: bool = True
     udp_control_port: int = 1025
+    rf_clipping_level: int = 16384
 
 
 @dataclass
@@ -323,6 +328,7 @@ def _config_to_dict(config: EffusiveConfig) -> dict:
             "simulate_mode": config.system.simulate_mode,
             "udp_control_enabled": config.system.udp_control_enabled,
             "udp_control_port": config.system.udp_control_port,
+            "rf_clipping_level": config.system.rf_clipping_level,
         },
         "probe_defaults": {
             name: {
@@ -479,6 +485,9 @@ def update_config_from_widget(widget: "EffusiveWidget") -> None:
             widget._system_panel._udp_enable_checkbox.isChecked()
         )
         cfg.system.udp_control_port = widget._system_panel._udp_port_spinbox.value()
+        cfg.system.rf_clipping_level = (
+            widget._system_panel._clipping_level_spinbox.value()
+        )
     if hasattr(widget, "_sequence_panel"):
         cfg.system.default_probe = widget._sequence_panel._probe_combo.currentText()
     if hasattr(widget, "_system_panel"):

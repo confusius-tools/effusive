@@ -32,6 +32,7 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 | 6 | [Zarr sink](#6-zarr-sink) | Designed, needs EchoFrame change |
 | 7 | [Write benchmark](#7-write-benchmark) | Designed |
 | 8 | [Hardware accumulation](#8-hardware-accumulation) | Designed, needs hardware experiments |
+| 9 | [RF snapshot clipping display](#9-rf-snapshot-clipping-display) | Implemented, hardware check pending |
 
 Suggested order: 1 → 4 → 7 → 2 → 3 → 5/6 (decided by 7) → 8.
 
@@ -389,13 +390,40 @@ sampling rate and acoustic output are identical.
    vessel FWHM. It cannot be emulated offline, because summing different angles is not
    the same as accumulating one angle.
 
+## 9. RF snapshot clipping display
+
+The RF snapshot is meant for checking gain and TGC, so it shows where the A/D converter
+clipped.
+
+- MATLAB (`effusive.rf.rfPeakProjection`) computes the peak absolute sample per depth and
+  channel over **every acquisition of the ensemble**, not one angle, so clipping anywhere
+  shows up. It is an int16 `max`/`min` reduction with no envelope computation and no
+  copy of the ensemble, about 0.05 s for a 1.18 GB ensemble in a test with random data.
+- Each channel is divided by its receive apodization, because the A/D converter saturates
+  at `Receive.Apod × full scale` in the stored data. Apodization is tapered and changes
+  with the RX aperture, so this is what lets one clipping level apply to every channel.
+  Elements with zero apodization show zero.
+- The viewer divides by the **clipping level** (System panel, default 16384, saved in the
+  user config) and uses a colormap that is gray up to 99% of it and red above, with the
+  contrast limits fixed at `(0, 1)` and restored on every snapshot. The log reports the
+  clipped positions and the peak as a percentage of full scale, and clipping raises a
+  warning notification.
+- The snapshot is disabled while recording, so the scan never delays a recording.
+- If the projection fails, MATLAB falls back to the envelope of one acquisition.
+
+The clipping level is a setting rather than a derived value because the stored full-scale
+count of a given converter is not documented beyond the 14-bit case (16384, half of the
+int16 range). If the NXT stores its 16-bit converter differently, change the level to the
+measured plateau (see the open questions).
+
 ## Open questions
 
 - A/D resolution of the NXT. The installed Product Specification (D00044 Rev. C, 2025)
   says 14 bit for the Vantage product line and does not single out the NXT, so the
   16384 full-scale figure above is unconfirmed for it. Measure it: with a strong
   reflector and rising gain, the plateau of `max|RF|` at `Receive.Apod = 1` gives the
-  full-scale count (about 16384 for 14 bit). Keep it as a single named constant.
+  full-scale count (about 16384 for 14 bit). Enter it as the clipping level in the System
+  panel (workstream 9).
 
 - Is the glibc-AIO queue-depth-1 behaviour real on this kernel? (Workstream 7 answers.)
 - VSX limit on the number of events and on `Receive` structs.

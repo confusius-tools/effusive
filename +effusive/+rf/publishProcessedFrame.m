@@ -167,7 +167,12 @@ end
 
 
 function rfSlice = cfSelectRfSnapshotSlice(RF)
-% Select one TX/repeat RF block for snapshot display.
+% Build the RF snapshot shown in the viewer.
+%
+% Normally this is the peak absolute sample per depth and channel over the whole
+% ensemble, referred to unit receive gain (see `effusive.rf.rfPeakProjection`), so
+% that clipping in any acquisition shows up. If that fails, fall back to the
+% envelope of one TX/repeat block.
 
     maxSnapshotSamples = 1024;
     maxSnapshotChannels = 512;
@@ -182,6 +187,33 @@ function rfSlice = cfSelectRfSnapshotSlice(RF)
     if nSamples <= 0 || nTransmissions <= 0 || nRepeats <= 0
         rfSlice = RF(1:min(end, maxSnapshotSamples), 1:min(size(RF, 2), maxSnapshotChannels));
         return;
+    end
+
+    try
+        connectorMap = [];
+        if isfield(Trans, 'ConnectorES') && ~isempty(Trans.ConnectorES)
+            connectorMap = double(Trans.ConnectorES(:)');
+        end
+        isIQSnapshot = isfield(ReceiveSpec, 'isIQ') && logical(ReceiveSpec.isIQ);
+        if isfield(ReceiveSpec, 'apodization') && ~isempty(ReceiveSpec.apodization)
+            snapshotApodization = double(ReceiveSpec.apodization(:)');
+        else
+            snapshotApodization = ones(1, size(RF, 2));
+        end
+        rfSlice = effusive.rf.rfPeakProjection( ...
+            RF, nSamples, snapshotApodization, ...
+            isIQ=isIQSnapshot, connectorMap=connectorMap ...
+        );
+        rfSlice = rfSlice( ...
+            1:min(size(rfSlice, 1), maxSnapshotSamples), ...
+            1:min(size(rfSlice, 2), maxSnapshotChannels) ...
+        );
+        return;
+    catch snapshotError
+        effusive.util.logMessage( ...
+            'RF peak projection failed (%s); showing one acquisition.', ...
+            snapshotError.message ...
+        );
     end
 
     txMid = ceil(nTransmissions / 2);

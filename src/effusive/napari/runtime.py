@@ -8,11 +8,11 @@ import time
 from typing import TYPE_CHECKING
 
 import numpy as np
-from napari.utils.notifications import show_error
+from napari.utils.notifications import show_error, show_warning
 
 from effusive import config as cf_config
 from effusive import shared_memory
-from effusive.napari import controls
+from effusive.napari import controls, rf_clipping
 from effusive.napari import stack as stack_helpers
 from effusive.napari import worker as worker_module
 
@@ -175,7 +175,11 @@ def check_rf_snapshot(widget: "EffusiveWidget") -> None:
         timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
         widget._log_queue.put(f"[{timestamp}] [viewer] RF read error: {error}.\n")
         return
-    rf_display = rf_data.astype(np.float32)
+    # MATLAB sends the peak sample per depth and channel at unit receive gain. As a
+    # fraction of the clipping level, 1 means the A/D converter saturated.
+    clipping_level = float(widget._config.system.rf_clipping_level)
+    rf_display = rf_clipping.to_fraction_of_full_scale(rf_data, clipping_level)
+    summary = rf_clipping.summarize_clipping(rf_display)
     depth_step_rf = widget._depth_mm / max(n_samples, 1) if widget._scale_set else 1.0
     lateral_step_rf = widget._lateral_step_mm if widget._scale_set else 1.0
 
@@ -183,8 +187,9 @@ def check_rf_snapshot(widget: "EffusiveWidget") -> None:
         widget._rf_layer = widget.viewer.add_image(
             rf_display,
             name="RF snapshot",
-            colormap="gray",
-            gamma=0.2,
+            colormap=rf_clipping.clipping_colormap(),
+            contrast_limits=(0.0, 1.0),
+            gamma=rf_clipping.RF_SNAPSHOT_GAMMA,
             scale=[depth_step_rf, lateral_step_rf],
             units=("mm", "mm"),
         )
@@ -195,11 +200,17 @@ def check_rf_snapshot(widget: "EffusiveWidget") -> None:
     else:
         widget._rf_layer.data = rf_display
         widget._rf_layer.scale = [depth_step_rf, lateral_step_rf]
+        # Red marks the clipping level only at these limits, so restore them in case
+        # they were dragged since the last snapshot.
+        widget._rf_layer.contrast_limits = (0.0, 1.0)
 
     timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
     widget._log_queue.put(
-        f"[{timestamp}] [viewer] RF snapshot updated ({n_samples}×{n_columns}).\n"
+        f"[{timestamp}] [viewer] RF snapshot updated ({n_samples}×{n_columns}): "
+        f"{rf_clipping.format_clipping_summary(summary)}.\n"
     )
+    if summary.clipped:
+        show_warning(f"RF clipping: {rf_clipping.format_clipping_summary(summary)}.")
 
 
 def handle_worker_exit(widget: "EffusiveWidget") -> bool:
