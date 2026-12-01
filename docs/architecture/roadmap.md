@@ -117,24 +117,30 @@ copied at processing time.
     - **Delays** need only the first and last events: `last - first` should be
       `(N - 1) x period`, and the first tag minus the previous ensemble's last tag should
       be one period. Both take about 0.01 ms.
-    - **Corruption** is a chunk of the buffer that comes from another ensemble, so its tags
-      are whole ensembles away. It shows up by comparing the *same* event across channels,
-      not first against last: memory is channel by channel, so a channel's first and last
-      events are about 9 MB apart, and a foreign chunk in the middle leaves both intact.
-      Check both tag words of the **first event, the last event and every 64th event, on
-      every channel**, and flag any event whose tags differ across channels.
-    - Cost, median of 15 runs on synthetic data on a development CPU, to be re-measured on
-      the host: 0.47 ms for first, last and every 64th event, against 16.9 ms for every
-      event and 0.01 ms for first and last only. With corrupted blocks planted in the middle
-      of channels, every-64th found 100% of blocks of 100 events or more, 61% of 40 events
-      and 15% of 10, while first and last alone found none. Real corruption is far larger:
-      the writer submits each RF buffer as a single write (`nWritesPerBuffer = 1`), so a
-      disk-path race comes in chunks of about 1 MB, roughly 1000 events, and a DMA race
-      overwrites a contiguous region of megabytes.
-    - Checking every event is too slow for the acquisition loop, above all for 3D, where
-      channels and ensembles are much larger. Do it offline, or in EchoFrame, where the RF
-      is already on the GPU and a small kernel could check every tag in microseconds (an
-      upstream proposal).
+    - **The standard DMA race** is the next transfer overwriting the buffer from its start
+      while the host reads it, so the buffer ends up holding two ensembles. Memory is laid
+      out channel by channel, so the start of the buffer is the first event of the first
+      channel and the end is the last event of the last channel. In a healthy buffer their
+      tags are `(N - 1) x period` apart, and in a mixed one they come from different
+      ensembles and are far from that. Compare these two **memory ends**, and check that
+      all channels agree on the tag of the first and of the last event. In a simulation of
+      400 random crossing points, with the overwriting ensemble 1 to 4 ensembles later,
+      this caught every case and flagged none of 400 healthy buffers. It takes about
+      0.01 ms.
+    - First against last event *within one channel* does not work: in this race each
+      channel is entirely old or entirely new, so only the one channel where the crossing
+      falls differs (0% of cases caught).
+    - **Corruption in the interior of the buffer**, with both memory ends intact, is not
+      seen by the ends check: a block of channels and events in the middle, like the
+      paper's Fig. 1c, or a chunk of about 1 MB (roughly 1000 events) from a disk-path race.
+      Add a sparse sample of events on every channel, with the stride as a setting:
+      every 256th event costs about 0.07 ms and finds blocks of about 600 events or more,
+      every 64th costs about 0.47 ms and finds blocks of 100 or more. (Median of 15 runs on
+      synthetic data on a development CPU, to be re-measured on the host.)
+    - Checking every event takes about 17 ms, too slow for the acquisition loop, above all
+      for 3D, where channels and ensembles are much larger. Do it offline, or in
+      EchoFrame, where the RF is already on the GPU and a small kernel could check every
+      tag in microseconds (an upstream proposal).
     - This is the only layer that sees cross-channel corruption, and it works whether or
       not RF or timestamps are saved.
 2. **Timestamp-file check after a recording**, from `*_rftimestamps.dat` alone, so no RF
