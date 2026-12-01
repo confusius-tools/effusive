@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from qtpy.QtCore import Qt
 from qtpy.QtWidgets import (
+    QCheckBox,
     QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
@@ -266,6 +267,14 @@ class ProcessingPanel(QWidget):
         )
         snapshot_form.addRow("Clipping level:", self._clipping_level_spinbox)
 
+        self._rf_viewer_checkbox = QCheckBox("Show")
+        self._rf_viewer_checkbox.setToolTip(
+            "Show the RF snapshot in its own viewer beside the main canvas. Taking "
+            "a snapshot shows it too."
+        )
+        self._rf_viewer_checkbox.toggled.connect(self._on_rf_viewer_toggled)
+        snapshot_form.addRow("RF viewer:", self._rf_viewer_checkbox)
+
         self._snapshot_rf_button = QPushButton("Snapshot RF")
         self._snapshot_rf_button.clicked.connect(
             lambda: runtime_polling.request_rf_snapshot(widget)
@@ -326,6 +335,30 @@ class ProcessingPanel(QWidget):
     # ------------------------------------------------------------------
     # TGC helpers
     # ------------------------------------------------------------------
+
+    def _on_rf_viewer_toggled(self, checked: bool) -> None:
+        """Show or hide the RF snapshot viewer.
+
+        Parameters
+        ----------
+        checked : bool
+            Whether the viewer should be shown.
+        """
+        viewer = self._widget.get_rf_viewer()
+        if checked:
+            viewer.show_viewer()
+        else:
+            viewer.hide_viewer()
+
+    def set_rf_viewer_visible(self, visible: bool) -> None:
+        """Check or uncheck the RF viewer toggle, which shows or hides the viewer.
+
+        Parameters
+        ----------
+        visible : bool
+            Whether the viewer should be shown.
+        """
+        self._rf_viewer_checkbox.setChecked(visible)
 
     def _on_clipping_level_changed(self, value: int) -> None:
         """Persist the RF clipping level.

@@ -48,6 +48,7 @@ from effusive.napari.panels import (
     SystemPanel,
 )
 from effusive.napari.qt import install_no_scroll_wheel_filter
+from effusive.napari.rf_viewer import RfViewer
 from effusive.napari.theme import (
     ACCENT_DARK,
     ACCENT_LIGHT,
@@ -123,9 +124,10 @@ class EffusiveWidget(QWidget):
         self._crop_roi: tuple | None = None  # (top, bottom, left, right) pixel indices
         self._depth_step_mm: float = 1.0
         self._lateral_step_mm: float = 1.0
+        self._lateral_extent_mm: float = 1.0  # x1 - x0, used for RF snapshot scale
         self._depth_mm: float = 1.0  # z1 - z0, used for RF snapshot scale
         self._last_rf_counter: int = 0
-        self._rf_layer = None
+        self._rf_viewer: RfViewer | None = None
         self._waiting_for_snapshot: bool = False  # show_rf stays 1 until MATLAB acks
 
         # Pending cmd flag resets: list of (field_name, reset_value, min_frame_ctr).
@@ -281,13 +283,23 @@ class EffusiveWidget(QWidget):
 
     def _on_layer_removed(self, event) -> None:
         """Handle a napari layer-removed event."""
-        if event.value is self._rf_layer:
-            self._rf_layer = None
-            self.viewer.canvas.grid.shape = (1, 2)
         if event.value is self._stack_preview_bmode_layer:
             self._stack_preview_bmode_layer = None
         if event.value is self._stack_preview_pdi_layer:
             self._stack_preview_pdi_layer = None
+
+    def get_rf_viewer(self) -> RfViewer:
+        """Return the RF snapshot viewer, creating it on first use.
+
+        Returns
+        -------
+        RfViewer
+            The viewer shown beside the main canvas. It is created once and then
+            reused, because building a second GL canvas can crash some GL stacks.
+        """
+        if self._rf_viewer is None:
+            self._rf_viewer = RfViewer(self.viewer)
+        return self._rf_viewer
 
     def _on_active_layer_changed(self, event=None) -> None:
         """Respond to a napari active-layer-selection change."""
@@ -857,5 +869,8 @@ class EffusiveWidget(QWidget):
         worker_runtime.stop_acquisition(self, from_close=True)
         self.viewer.canvas.overlays.pop("cf_status", None)
         self.viewer.canvas.overlays.pop("cf_info", None)
+        if self._rf_viewer is not None:
+            self._rf_viewer.close()
+            self._rf_viewer = None
         if event is not None:
             event.accept()

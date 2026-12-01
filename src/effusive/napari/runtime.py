@@ -136,6 +136,8 @@ def request_rf_snapshot(widget: "EffusiveWidget") -> None:
         ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
         widget._log_queue.put(f"[{ts}] [viewer] RF snapshot rejected: {reason}\n")
         return
+    # Asking for a snapshot is asking to see it.
+    widget._processing_panel.set_rf_viewer_visible(True)
     widget.write_shared_memory_command(show_rf=1)
     widget._waiting_for_snapshot = True
     ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
@@ -180,29 +182,17 @@ def check_rf_snapshot(widget: "EffusiveWidget") -> None:
     clipping_level = float(widget._config.system.rf_clipping_level)
     rf_display = rf_clipping.to_fraction_of_full_scale(rf_data, clipping_level)
     summary = rf_clipping.summarize_clipping(rf_display)
+    # The columns are the transducer elements, which span the image's lateral extent.
     depth_step_rf = widget._depth_mm / max(n_samples, 1) if widget._scale_set else 1.0
-    lateral_step_rf = widget._lateral_step_mm if widget._scale_set else 1.0
-
-    if widget._rf_layer is None:
-        widget._rf_layer = widget.viewer.add_image(
-            rf_display,
-            name="RF snapshot",
-            colormap=rf_clipping.clipping_colormap(),
-            contrast_limits=(0.0, 1.0),
-            gamma=rf_clipping.RF_SNAPSHOT_GAMMA,
-            scale=[depth_step_rf, lateral_step_rf],
-            units=("mm", "mm"),
-        )
-        rf_index = widget.viewer.layers.index(widget._rf_layer)
-        if rf_index != 2:
-            widget.viewer.layers.move(rf_index, 2)
-        widget.viewer.canvas.grid.shape = (1, 3)
-    else:
-        widget._rf_layer.data = rf_display
-        widget._rf_layer.scale = [depth_step_rf, lateral_step_rf]
-        # Red marks the clipping level only at these limits, so restore them in case
-        # they were dragged since the last snapshot.
-        widget._rf_layer.contrast_limits = (0.0, 1.0)
+    lateral_step_rf = (
+        widget._lateral_extent_mm / max(n_columns, 1) if widget._scale_set else 1.0
+    )
+    widget.get_rf_viewer().set_snapshot(
+        rf_display,
+        depth_step_mm=depth_step_rf,
+        lateral_step_mm=lateral_step_rf,
+        summary=summary,
+    )
 
     timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
     widget._log_queue.put(
@@ -377,6 +367,7 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
         widget._depth_step_mm = depth_step
         widget._lateral_step_mm = lateral_step
         widget._depth_mm = z1 - z0
+        widget._lateral_extent_mm = x1 - x0
         if widget._bmode_layer is not None:
             widget._bmode_layer.scale = (1.0, depth_step, lateral_step)
         if widget._pdi_layer is not None:

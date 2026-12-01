@@ -410,6 +410,12 @@ clipped.
   warning notification.
 - The clipping level and the Snapshot button sit in the Acquisition panel, with the TGC
   controls, because that is where the display is used.
+- The snapshot is shown in its **own napari viewer** beside the main canvas, not as a
+  layer of the main viewer: it is a depth-by-channel image at a different scale from the
+  B-mode and power Doppler images. The viewer shares the central area through a splitter
+  (the pattern of ConfUSIus's video viewer), is created once on first use and then only
+  hidden and shown, and shows the clipping summary over the canvas. The **RF viewer:
+  Show** checkbox in the Acquisition panel toggles it, and taking a snapshot shows it.
 - The snapshot is disabled while recording, so the scan never delays a recording.
 - If the projection fails, MATLAB falls back to the envelope of one acquisition.
 
