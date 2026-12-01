@@ -108,6 +108,31 @@ def bids_record_ready(widget: "EffusiveWidget") -> tuple[bool, str]:
     return True, "Start or stop saving data to disk."
 
 
+def rf_snapshot_available(widget: "EffusiveWidget") -> tuple[bool, str]:
+    """Return whether an RF snapshot can be requested, with a tooltip reason.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget instance that owns the run, recording, and z-stack state.
+
+    Returns
+    -------
+    tuple of bool and str
+        Pair `(available, reason)` where `reason` is suitable for a tooltip.
+    """
+    if widget._run_button_state != "running":
+        return False, "Start Effusive to take an RF snapshot."
+    if widget._stack_panel._stack_active:
+        return False, "RF snapshots are not available during a z-stack."
+    if widget._save_active or widget._record_button.isChecked():
+        return False, (
+            "RF snapshots are disabled while recording, so they cannot disturb "
+            "the acquisition."
+        )
+    return True, "Capture one RF acquisition and show it in the viewer."
+
+
 def set_run_button_state(widget: "EffusiveWidget", state: str) -> None:
     """Update the run button label, style, and enabled state.
 
@@ -493,9 +518,9 @@ def refresh_control_locks(widget: "EffusiveWidget") -> None:
         and not widget._stack_panel._stack_active
     )
 
-    widget._data_panel._snapshot_rf_button.setEnabled(
-        widget._run_button_state == "running" and not widget._stack_panel._stack_active
-    )
+    snapshot_available, snapshot_reason = rf_snapshot_available(widget)
+    widget._data_panel._snapshot_rf_button.setEnabled(snapshot_available)
+    widget._data_panel._snapshot_rf_button.setToolTip(snapshot_reason)
 
     widget._record_button.setVisible(widget._run_button_state == "running")
 

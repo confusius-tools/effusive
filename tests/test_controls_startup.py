@@ -49,3 +49,41 @@ def test_startup_still_validates_labels() -> None:
     """A storage folder does not bypass the BIDS label checks."""
     ready, _ = controls.bids_startup_ready(_widget("/data/effusive", subject=""))
     assert not ready
+
+
+def _snapshot_widget(
+    *,
+    run_state: str = "running",
+    stack_active: bool = False,
+    save_active: bool = False,
+    record_checked: bool = False,
+) -> SimpleNamespace:
+    """Build a widget stub with only the fields `rf_snapshot_available` reads."""
+    return SimpleNamespace(
+        _run_button_state=run_state,
+        _save_active=save_active,
+        _stack_panel=SimpleNamespace(_stack_active=stack_active),
+        _record_button=SimpleNamespace(isChecked=lambda: record_checked),
+    )
+
+
+def test_snapshot_available_while_running() -> None:
+    """An idle running acquisition allows an RF snapshot."""
+    available, _ = controls.rf_snapshot_available(_snapshot_widget())
+    assert available
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        ({"run_state": "ready"}, "Start Effusive"),
+        ({"stack_active": True}, "z-stack"),
+        ({"save_active": True}, "while recording"),
+        ({"record_checked": True}, "while recording"),
+    ],
+)
+def test_snapshot_unavailable_with_reason(kwargs: dict, expected: str) -> None:
+    """Each blocking state disables the snapshot and explains why."""
+    available, reason = controls.rf_snapshot_available(_snapshot_widget(**kwargs))
+    assert not available
+    assert expected in reason

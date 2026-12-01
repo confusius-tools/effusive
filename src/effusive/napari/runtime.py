@@ -131,6 +131,11 @@ def request_rf_snapshot(widget: "EffusiveWidget") -> None:
     """
     if not widget._shared_memory_segments:
         return
+    available, reason = controls.rf_snapshot_available(widget)
+    if not available:
+        ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
+        widget._log_queue.put(f"[{ts}] [viewer] RF snapshot rejected: {reason}\n")
+        return
     widget.write_shared_memory_command(show_rf=1)
     widget._waiting_for_snapshot = True
     ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
