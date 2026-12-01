@@ -95,43 +95,84 @@ channel of every TX/RX event. EffUSIve enables tags and shows the first one, but
 validates them. The only channel read is channel 1 of the first event, so a
 channel-wise race (the paper's Fig. 1c) is invisible.
 
-### Two layers
+### Terms
 
-The saved time-tag stream is a copy taken at processing time, so it validates the DMA
-but not the asynchronous RF write. Both are needed:
+Everything is counted in **ensembles**: one ensemble is one RF super-frame, which is also
+one power Doppler image.
 
-1. **Live check in Process 2**, on the `RF` array already in hand. Read both tag words
-   of every channel at the first, middle and last TX/RX of the ensemble.
-    - **Corrupt:** tags differ across channels, or are not monotonic.
-    - **Gap:** the delta to the previous ensemble exceeds `nTx × nRepeats × period`.
-      Informational: a stall is legitimate, but it should be visible.
-2. **Post-recording check on the saved RF file**, sampling a few events per ensemble
-   across all channels. Definitive for the write path. Implemented in Python with
+- **Corrupted ensemble:** the tags of an ensemble disagree across channels, or are not
+  monotonic. In a healthy run every channel carries the same tag for an event, so a
+  spread above zero means the buffer mixes data from two moments: a DMA race.
+- **Gap:** the time since the previous ensemble is longer than
+  `nTx × nRepeats × period`. A stall is legitimate (a slow write pauses the hardware),
+  but it should be visible. It is reported with the total time lost.
+
+### Three layers
+
+What each layer can see depends on what is stored. EchoFrame's saved timestamp stream
+(`*_rftimestamps.dat`) holds **channel 0 only**, one value per TX/RX event, in seconds,
+copied at processing time.
+
+1. **Live check in Process 2**, on the `RF` array already in hand, on **every event of
+   every channel**: both tag words of every event, then the spread across channels and
+   the step between events. First and last events alone would miss corruption in the
+   middle of an ensemble, because the writer splits a buffer into blocks and a middle
+   block can be overwritten alone (a planted 601-event block in the middle was found by
+   the all-events check and missed by the first-and-last check). The all-events gather
+   took about 28 ms against 1.2 ms for first and last, on synthetic data on a
+   development CPU: about 5% of a 0.6 s ensemble, to be measured on the host. This is
+   the only layer that sees cross-channel corruption, and it works whether or not RF or
+   timestamps are saved.
+2. **Timestamp-file check after a recording**, from `*_rftimestamps.dat` alone, so no RF
+   is needed: event-to-event spacing, gaps between ensembles, lost time, monotonic
+   order. It cannot see channel mismatches or the RF write path. If the file was not
+   saved, it says so. The plan is to always save timestamps outside simulation.
+3. **RF file read-back**, only when RF was saved: a few events per ensemble across all
+   channels, the one test of the asynchronous write path. Implemented in Python with
    tests, using the layout logic of EchoFrame's `read_stored_RF.m`.
 
-The live check must be measured against the 0.6 s budget.
+The live check only runs on real hardware (in simulation the tags are zeros) or in
+playback of an `RcvData` file that carries tags, and is skipped when it cannot read them,
+for example under accumulation until the tags there are understood.
 
 ### UI
 
-One "RF integrity" row in the Data panel, with a tooltip explaining the checks:
+Text at the **bottom left of the viewer**, with the existing `Live view` / `Recording`
+status and time text, not next to the buttons. It is hidden while everything is healthy
+and appears when something is wrong:
 
-- Green: `OK · 1,240 ensembles`.
-- Amber: `2 gaps (1.2 s lost)`.
-- Red, until acknowledged: `CORRUPT ×3`.
-- Debug panel: last Δt against expected, per-channel tag spread.
-- On recording stop: a one-line summary.
+- Amber: `Acquisition delayed: 2 gaps, 1.2 s lost`.
+- Red: `RF corrupted in 3 ensembles (last: #118)`.
+
+The counts restart when a recording starts and when acquisition starts, so the text
+always describes what is on screen. Each event is also written to the log (ensemble
+number, time, and the size of the gap or the channel spread), and the end of a recording
+prints a one-line summary. The log file of the session is the interim record. The debug
+panel can show the last step against expected and the per-channel spread.
 
 ### Policy for a corrupt ensemble
 
-Process, display and save it anyway, and flag it. Skipping `process` would misalign the
-PDI/BF/RF file indices, and the raw RF is the evidence. The flag goes into an integrity
-sidecar (or the Zarr `integrity` array, see [Zarr sink](#6-zarr-sink)). Z-stack slice
-averaging skips flagged frames and re-acquires them.
+Process, display and save it anyway. Skipping `process` would misalign the PDI/BF/RF file
+indices, and the raw RF is the evidence. **Nothing is flagged in the saved data for now**:
+there is no per-recording sidecar for fUSI recordings yet (only `_seq.mat` and the
+session-level `scans.tsv` rows). Once the [Zarr sink](#6-zarr-sink) exists, the per-ensemble
+result goes into its `integrity` array and attributes. Z-stack slice averaging should skip
+corrupted frames and re-acquire them.
+
+### Testing without hardware
+
+The checks are pure functions of a tag array, so they are tested with synthetic tags:
+a healthy run, a gap, a corrupted block in the middle, a block on the first or last event,
+and a mismatch on a single channel. The whole pipeline can be exercised in playback with
+an `RcvData` file generated with planted tags, which shows the overlay and the log lines.
+Simulation itself cannot record real tags.
 
 ### Open
 
 How accumulation affects the tags (see [Hardware accumulation](#8-hardware-accumulation)).
-The notes in `vantage/reverse_notes` contain nothing about it.
+Accumulation adds raw words in the hardware's memory, so the tag words may be summed;
+the manual does not say. To be measured on the system. The notes in
+`vantage/reverse_notes` contain nothing about it.
 
 ## 3. Pre-flight budget and drive benchmark
 
