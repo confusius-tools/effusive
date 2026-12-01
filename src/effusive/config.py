@@ -70,8 +70,6 @@ class SystemConfig:
         Probe name selected at startup.
     storage_path : str
         Default directory for saved data.
-    matlab_root : str
-        Optional MATLAB installation root override.
     vantage_root : str
         Optional Vantage (Verasonics) installation root override.
     echoframe_mex_root : str
@@ -86,7 +84,6 @@ class SystemConfig:
 
     default_probe: str
     storage_path: str
-    matlab_root: str = ""
     vantage_root: str = ""
     echoframe_mex_root: str = ""
     simulate_mode: bool = True
@@ -284,6 +281,8 @@ def _config_from_dict(data: dict) -> EffusiveConfig:
 
     system_data = dict(default_data.get("system", {}))
     system_data.update(data.get("system", {}))
+    # MATLAB's location now belongs to the installed Engine, not saved settings.
+    system_data.pop("matlab_root", None)
 
     return EffusiveConfig(
         probe_names=data["probe_names"],
@@ -318,7 +317,6 @@ def _config_to_dict(config: EffusiveConfig) -> dict:
         "system": {
             "default_probe": config.system.default_probe,
             "storage_path": config.system.storage_path,
-            "matlab_root": config.system.matlab_root,
             "vantage_root": config.system.vantage_root,
             "echoframe_mex_root": config.system.echoframe_mex_root,
             "simulate_mode": config.system.simulate_mode,
@@ -483,7 +481,6 @@ def update_config_from_widget(widget: "EffusiveWidget") -> None:
     if hasattr(widget, "_sequence_panel"):
         cfg.system.default_probe = widget._sequence_panel._probe_combo.currentText()
     if hasattr(widget, "_system_panel"):
-        cfg.system.matlab_root = widget._system_panel._matlab_root_edit.text().strip()
         cfg.system.vantage_root = widget._system_panel._vantage_root_edit.text().strip()
         cfg.system.echoframe_mex_root = (
             widget._system_panel._echoframe_mex_root_edit.text().strip()

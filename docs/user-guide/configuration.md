@@ -8,12 +8,12 @@ Launch EffUSIve with:
 uv run effusive
 ```
 
-Before starting an acquisition, open the **System** panel and fill in the three
+Before starting an acquisition, open the **System** panel and check the
 fields under **System paths**:
 
-| Field | Directory to select |
+| Field | Location |
 |---|---|
-| **MATLAB** | Your MATLAB installation root, such as `/usr/local/MATLAB/R2024a`. |
+| **MATLAB** | Read-only path recorded by the installed MATLAB Engine for Python. |
 | **Vantage** | Your Verasonics Vantage installation root, containing `VSX.m`. |
 | **EchoFrame** | The directory containing the built `echoframe_mex.*` runtime MEX file. |
 
@@ -22,9 +22,14 @@ Build EchoFrame in its own checkout following
 [its instructions](https://github.com/BrainEchoLab/EchoFrame), or use a prebuilt
 MEX that matches your MATLAB and CUDA versions.
 
-EffUSIve checks the paths and shows a status indicator beside each field. Settings
-are saved automatically, so you only need to enter them once unless your installations
-move. **You do not need an environment file or environment variables.** EffUSIve
+EffUSIve checks the paths and shows a status indicator beside each field. The
+MATLAB path comes from Engine's installation metadata, without importing its native
+libraries into the viewer. If MATLAB moves, reinstall MATLAB Engine for Python
+from the new installation to update that metadata. Saved MATLAB path overrides and
+`MATLAB_ROOT` are not used.
+
+Vantage and EchoFrame paths are saved automatically, so you only need to enter them
+once unless those installations move. **You do not need an environment file or environment variables.** EffUSIve
 also detects its own repository root automatically.
 
 !!! warning "Before using acquisition hardware"

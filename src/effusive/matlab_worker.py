@@ -23,8 +23,6 @@ python matlab_worker.py '<JSON config string>'
 ```
 
 JSON config keys (all optional, defaults shown):
-- `matlabRoot`: Path to MATLAB installation root. Required: `MATLAB_ROOT` env var
-  or explicit config.
 - `matlabStartupOptions`: Extra command-line options passed to MATLAB engine startup.
   Default: empty.
 - `echoFrameMexRoot`: Directory containing EchoFrame runtime MEX files
@@ -76,6 +74,7 @@ from pathlib import Path
 
 from effusive import bids
 from effusive import config as cf_config
+from effusive.matlab_installation import get_matlab_root
 from effusive.shared_memory import (
     META_FORMAT,
     SHARED_MEMORY_BMODE_NAME,
@@ -133,7 +132,6 @@ def _defaults_from_config(probe_name: str | None = None) -> dict:
     acq = default_cfg.acquisition
     stack = default_cfg.stack
     return {
-        "matlabRoot": os.environ.get("MATLAB_ROOT"),
         "matlabStartupOptions": "",
         "echoFrameMexRoot": os.environ.get("ECHOFRAME_MEX_ROOT"),
         "effusiveRoot": str(_EFFUSIVE_ROOT),
@@ -195,10 +193,11 @@ def main(cfg: dict) -> None:
         Required keys: 'echoFrameMexRoot', 'vantageRoot'.
     """
     # -- Validate required paths ------------------------------------------------
-    if not str(cfg.get("matlabRoot", "")).strip():
+    matlab_root = get_matlab_root()
+    if not matlab_root.is_dir():
         raise RuntimeError(
-            "matlabRoot not configured. Set MATLAB_ROOT environment variable "
-            "or pass 'matlabRoot' in the config."
+            f"MATLAB Engine's recorded installation does not exist: {matlab_root}. "
+            "Reinstall MATLAB Engine for Python from the current MATLAB installation."
         )
     if not str(cfg.get("echoFrameMexRoot", "")).strip():
         raise RuntimeError(
@@ -235,7 +234,7 @@ def main(cfg: dict) -> None:
 
     # -- 1. Configure MATLAB process environment ---------------------------------
     if sys.platform == "win32":
-        matlab_lib = str(Path(cfg["matlabRoot"]) / "bin" / "win64")
+        matlab_lib = str(matlab_root / "bin" / "win64")
         existing = os.environ.get("PATH", "")
         os.environ["PATH"] = matlab_lib + (";" + existing if existing else "")
     else:
@@ -248,7 +247,7 @@ def main(cfg: dict) -> None:
         os.environ.setdefault("LC_ALL", "C")
         os.environ.setdefault("XMODIFIERS", "@im=none")
 
-        matlab_lib = str(Path(cfg["matlabRoot"]) / "bin" / "glnxa64")
+        matlab_lib = str(matlab_root / "bin" / "glnxa64")
         existing = os.environ.get("LD_LIBRARY_PATH", "")
         os.environ["LD_LIBRARY_PATH"] = matlab_lib + (
             ":" + existing if existing else ""

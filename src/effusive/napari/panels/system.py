@@ -22,6 +22,7 @@ from qtpy.QtWidgets import (
 )
 
 from effusive import config as cf_config
+from effusive.matlab_installation import get_matlab_root
 from effusive.napari.panels.common import make_lock_hint
 from effusive.napari.theme import make_lucide_icon
 
@@ -113,17 +114,25 @@ class SystemPanel(QWidget):
         paths_form.setSpacing(6)
         paths_form.setContentsMargins(8, 12, 8, 8)
 
-        self._matlab_root_edit, self._matlab_root_status_icon = self._make_path_row(
-            paths_form,
-            "MATLAB:",
-            "Optional MATLAB install root (e.g. /usr/local/MATLAB/R2024a). Leave empty to use worker default or environment.",
-            "MATLAB installation root (e.g. /usr/local/MATLAB/R2024a)",
-            self._initial_path_value(
-                config_value=widget._config.system.matlab_root,
-                env_key="MATLAB_ROOT",
-            ),
-            self._on_matlab_root_changed,
+        matlab_tooltip = "MATLAB path from the installed MATLAB Engine for Python."
+        try:
+            matlab_root = str(get_matlab_root())
+        except RuntimeError as exc:
+            matlab_root = ""
+            matlab_tooltip += f"\n{exc}"
+        self._matlab_root_display = QLineEdit(matlab_root)
+        self._matlab_root_display.setReadOnly(True)
+        self._matlab_root_display.setPlaceholderText(
+            "MATLAB Engine location unavailable"
         )
+        self._matlab_root_display.setToolTip(matlab_tooltip)
+        self._matlab_root_status_icon = QLabel()
+        self._matlab_root_status_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._matlab_root_status_icon.setFixedWidth(18)
+        matlab_row = QHBoxLayout()
+        matlab_row.addWidget(self._matlab_root_display)
+        matlab_row.addWidget(self._matlab_root_status_icon)
+        paths_form.addRow("MATLAB:", matlab_row)
         self._vantage_root_edit, self._vantage_root_status_icon = self._make_path_row(
             paths_form,
             "Vantage:",
@@ -271,7 +280,6 @@ class SystemPanel(QWidget):
         self._simulate_checkbox.setEnabled(not locked)
         self._udp_enable_checkbox.setEnabled(not locked)
         self._udp_port_spinbox.setEnabled(not locked)
-        self._matlab_root_edit.setEnabled(not locked)
         self._vantage_root_edit.setEnabled(not locked)
         self._echoframe_mex_root_edit.setEnabled(not locked)
 
@@ -304,7 +312,6 @@ class SystemPanel(QWidget):
             self._simulate_checkbox.setEnabled(not locked)
             self._udp_enable_checkbox.setEnabled(not locked)
             self._udp_port_spinbox.setEnabled(not locked)
-            self._matlab_root_edit.setEnabled(not locked)
             self._vantage_root_edit.setEnabled(not locked)
             self._echoframe_mex_root_edit.setEnabled(not locked)
 
@@ -315,9 +322,9 @@ class SystemPanel(QWidget):
     def _refresh_path_statuses(self) -> None:
         """Validate path fields and update status icons and field styles."""
         self._apply_path_status(
-            self._matlab_root_edit,
+            self._matlab_root_display,
             self._matlab_root_status_icon,
-            *self._validate_matlab_root(self._matlab_root_edit.text()),
+            *self._validate_matlab_root(self._matlab_root_display.text()),
         )
         self._apply_path_status(
             self._vantage_root_edit,
@@ -379,12 +386,23 @@ class SystemPanel(QWidget):
         """
         path = Path(value.strip()).expanduser() if value.strip() else None
         if path is None:
-            return "warning", "Not set. Set MATLAB_ROOT or choose a MATLAB root."
+            return (
+                "warning",
+                "MATLAB location unavailable. Check the installed MATLAB Engine.",
+            )
         if not path.is_dir():
-            return "error", "Path does not exist or is not a directory."
+            return (
+                "error",
+                "MATLAB Engine's recorded installation does not exist. "
+                "Reinstall MATLAB Engine for Python from the current MATLAB installation.",
+            )
         matlab_bin = path / "bin" / ("matlab.exe" if os.name == "nt" else "matlab")
         if not matlab_bin.is_file():
-            return "error", f"Missing MATLAB binary: {matlab_bin}"
+            return (
+                "error",
+                f"Missing MATLAB binary: {matlab_bin}. "
+                "Reinstall MATLAB Engine for Python from the current MATLAB installation.",
+            )
         return "ok", "MATLAB root looks valid."
 
     def _validate_vantage_root(self, value: str) -> tuple[str, str]:
@@ -467,18 +485,6 @@ class SystemPanel(QWidget):
         """
         self._widget._config.system.udp_control_port = int(value)
         cf_config.save_config(self._widget._config)
-
-    def _on_matlab_root_changed(self, text: str) -> None:
-        """Persist the MATLAB root override.
-
-        Parameters
-        ----------
-        text : str
-            New path value.
-        """
-        self._widget._config.system.matlab_root = text.strip()
-        cf_config.save_config(self._widget._config)
-        self._refresh_path_statuses()
 
     def _on_vantage_root_changed(self, text: str) -> None:
         """Persist the Vantage root override.

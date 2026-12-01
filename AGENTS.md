@@ -36,10 +36,12 @@ just docs                            # build docs (Zensical)
 just serve-docs                      # serve docs locally
 ```
 
-Set the MATLAB, Vantage, and EchoFrame MEX directory paths in the System panel;
-they persist in the user configuration. No environment file is needed. The worker
-still supports `MATLAB_ROOT`, `VERASONICS_VPF_ROOT`, and `ECHOFRAME_MEX_ROOT` as
-fallbacks for empty saved paths, but the recommended setup is through the GUI.
+Set the Vantage and EchoFrame MEX directory paths in the System panel;
+they persist in the user configuration. MATLAB's read-only path comes from the
+installed MATLAB Engine for Python metadata and is also used by the worker. If
+MATLAB moves, reinstall Engine from the new installation. No environment file is
+needed. The worker still supports `VERASONICS_VPF_ROOT` and `ECHOFRAME_MEX_ROOT`
+as fallbacks for empty saved paths, but the recommended setup is through the GUI.
 
 The EchoFrame path must contain the built `echoframe_mex` MEX file. Build EchoFrame
 in its own checkout, following its README. Use a prebuilt MEX matching the installed

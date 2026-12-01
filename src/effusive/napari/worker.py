@@ -63,12 +63,6 @@ def build_worker_config(widget: "EffusiveWidget") -> dict:
     config["bidsAcq"] = mp._acq_edit.text().strip()
     config["bidsProc"] = mp._proc_edit.text().strip()
     config["bidsRun"] = int(mp._run_spinbox.value())
-    matlab_root = widget._config.system.matlab_root.strip() or os.environ.get(
-        "MATLAB_ROOT", ""
-    )
-    if matlab_root:
-        config["matlabRoot"] = matlab_root
-
     vantage_root = widget._config.system.vantage_root.strip() or os.environ.get(
         "VERASONICS_VPF_ROOT", ""
     )
