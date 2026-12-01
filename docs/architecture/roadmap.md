@@ -346,8 +346,13 @@ sampling rate and acoustic output are identical.
 - `dopplerSamplingFrequency = txrx / (nTx × A)`, and ensemble time scales by A.
   `TransmitSpec.txrxFrameRate = txrx / A`, because EchoFrame's MATLAB-side
   storage-demand arithmetic assumes one TX/RX per slot.
-- A cheap `max|RF|` check on subsampled rows in Process 2, warning near int16 full
-  scale (the accumulator is 16 bits and clips).
+- A cheap `max|RF|` check on subsampled rows in Process 2. The A/D converter is 14 bit
+  and, at the nominal `Receive.Apod = 1`, a full-scale A/D value is stored as 16384 in
+  the 16-bit data (half of int16 full scale, one bit left for word growth). Summing two
+  acquisitions of a full-scale signal therefore already reaches the int16 limit, and the
+  accumulator clips there (Vantage Product Specification section 4.3, Sequence
+  Programming Manual `Receive.Apod`). Warn against 32767 / A, and consider scaling
+  `Receive.Apod` by 1 / A.
 - Data are sums, so PDI power scales by A². Save `nAccumulations` so offline code can
   normalize.
 
@@ -366,7 +371,8 @@ sampling rate and acoustic output are identical.
 1. **Time tags.** Inspect `RF(1:2, :)` with A = 1, 2, 4. The tag words may be summed
    into saturated garbage. If so, the integrity check of
    [workstream 2](#2-rf-integrity-checking) needs another source of timing.
-2. **Saturation.** Measure `max|RF|` on tissue and skull at A = 1, 2, 4, 8.
+2. **Saturation.** Measure `max|RF|` on tissue and skull at A = 1, 2, 4, 8, against the
+   16384 × `Receive.Apod` A/D limit and the 32767 accumulator limit.
 3. **Event count.** Does VSX accept the unrolled Event array?
 4. **Timing.** VSX warnings for missed `timeToNextAcq`.
 
