@@ -1,0 +1,389 @@
+---
+icon: lucide/map
+---
+
+# Acquisition Roadmap
+
+This page collects the design decisions for making long, high-framerate acquisitions
+robust and cheap to store. It follows the recommendations of Lowerison et al.,
+*Programming Continuous, High Framerate, and Long-Duration Data Acquisitions on the
+Verasonics Ultrasound System* (bioRxiv, 2026), and builds on what EchoFrame already
+provides.
+
+EffUSIve is an alpha application: breaking changes are preferred over compatibility
+layers. Everything on this page is a plan unless it is marked **Done**.
+
+!!! warning "Hardware-sensitive"
+    Acquisition, storage and motor changes can lose data or move hardware. Every item
+    that touches the event loop, the receive ring or the writers needs the smoke flows
+    from `AGENTS.md` (run/stop, freeze/resume, recording, crop, z-stack) before it is
+    considered finished. EchoFrame and VSX are external: changes to them are proposed
+    upstream, not made from this repository.
+
+## Status
+
+| # | Workstream | Status |
+|---|------------|--------|
+| 1 | [Receive ring and RF queue depth](#1-receive-ring-and-rf-queue-depth) | Code done and simulate-tested; hardware test pending |
+| 2 | [RF integrity checking](#2-rf-integrity-checking) | Designed |
+| 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Designed |
+| 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | Designed |
+| 5 | [Storage backend: io_uring, padding, O_DIRECT](#5-storage-backend) | Needs benchmark |
+| 6 | [Zarr sink](#6-zarr-sink) | Designed, needs EchoFrame change |
+| 7 | [Write benchmark](#7-write-benchmark) | Designed |
+| 8 | [Hardware accumulation](#8-hardware-accumulation) | Designed, needs hardware experiments |
+
+Suggested order: 1 → 4 → 7 → 2 → 3 → 5/6 (decided by 7) → 8.
+
+## 1. Receive ring and RF queue depth
+
+### The problem
+
+RF is written asynchronously straight out of the Verasonics receive ring. A queued
+write is only safe while the ring has not wrapped onto that buffer. EffUSIve used a
+2-deep ring with a hard-coded 16-deep RF write queue, which breaks EchoFrame's own rule
+(`init_storage.m`): the queue depth must not exceed the ring depth. This is the DMA race
+of the paper, and it corrupts stored RF without any other sign.
+
+### Decision
+
+- `nBuffers` is the ring depth and the RF queue depth, default **4**.
+- `configureEchoFrameStorageSpecs` raises `effusive:rfQueueExceedsRing` if
+  `numberOfBuffers - 1 >= nBuffers`. `EF_RF_STORAGE_BUFFERS`, an environment variable
+  read by `echoframe_mex` on every `init` and `re-init` that replaces the queue depth,
+  is applied to that check too.
+- `ReceiveSpec.nBuffers` is no longer overwritten in `validateEchoFrameStructs`.
+
+### Costs and risks
+
+- Host RAM: `nBuffers` times the RF ensemble (about 4.7 GB at the default 1.18 GB).
+- The Event array grows with `nBuffers` (about 18k to 36k events by default). The VSX
+  limit is unknown and must be tested.
+- `simulateMode=2` playback now needs at least `nBuffers` frames in `RcvData`.
+
+### GPU memory on small GPUs
+
+`nBuffers` does not change GPU memory: in the current EchoFrame source it only sizes the
+storage write queues. The default ensemble (30 angles × 300 repeats) needs about 6.6 GB
+of GPU memory by EchoFrame's own estimate (`check_gpu_memory_fit`, 30% margin). On a
+12 GB GPU that also drives a desktop, `echoframe_mex('init')` can fail with a CUDA
+out-of-memory error; use a smaller ensemble there (for example 114 repeats).
+
+This is the failure the tier-0 GPU-fit check of
+[workstream 3](#3-pre-flight-budget-and-drive-benchmark) is meant to catch before
+starting.
+
+### Verification
+
+Done in simulate mode: start, record with all streams, pause and resume during a
+recording, stop. Simulate mode produces an ensemble only every few seconds, so it says
+nothing about write pressure or the DMA race. On hardware:
+
+- Start at the default size and check that VSX accepts the Event array.
+- Run for several minutes without saving and watch for missed `timeToNextAcq` warnings.
+- Record for 3 minutes with every stream on, then run `check_storage_headroom` and
+  check with `read_stored_RF_time_tag` that the time between ensembles is constant.
+- Repeat with `EF_STORAGE_DELAY_WRITE_MS` set to one or two ensembles and
+  `EF_STORAGE_VERIFY=1`: the verifier should report nothing.
+- Run/stop, freeze/resume, crop and z-stack.
+
+## 2. RF integrity checking
+
+The hardware writes a 32-bit time tag (25 µs ticks) into the first two samples of every
+channel of every TX/RX event. EffUSIve enables tags and shows the first one, but never
+validates them. The only channel read is channel 1 of the first event, so a
+channel-wise race (the paper's Fig. 1c) is invisible.
+
+### Two layers
+
+The saved time-tag stream is a copy taken at processing time, so it validates the DMA
+but not the asynchronous RF write. Both are needed:
+
+1. **Live check in Process 2**, on the `RF` array already in hand. Read both tag words
+   of every channel at the first, middle and last TX/RX of the ensemble.
+    - **Corrupt:** tags differ across channels, or are not monotonic.
+    - **Gap:** the delta to the previous ensemble exceeds `nTx × nRepeats × period`.
+      Informational: a stall is legitimate, but it should be visible.
+2. **Post-recording check on the saved RF file**, sampling a few events per ensemble
+   across all channels. Definitive for the write path. Implemented in Python with
+   tests, using the layout logic of EchoFrame's `read_stored_RF.m`.
+
+The live check must be measured against the 0.6 s budget.
+
+### UI
+
+One "RF integrity" row in the Data panel, with a tooltip explaining the checks:
+
+- Green: `OK · 1,240 ensembles`.
+- Amber: `2 gaps (1.2 s lost)`.
+- Red, until acknowledged: `CORRUPT ×3`.
+- Debug panel: last Δt against expected, per-channel tag spread.
+- On recording stop: a one-line summary.
+
+### Policy for a corrupt ensemble
+
+Process, display and save it anyway, and flag it. Skipping `process` would misalign the
+PDI/BF/RF file indices, and the raw RF is the evidence. The flag goes into an integrity
+sidecar (or the Zarr `integrity` array, see [Zarr sink](#6-zarr-sink)). Z-stack slice
+averaging skips flagged frames and re-acquires them.
+
+### Open
+
+How accumulation affects the tags (see [Hardware accumulation](#8-hardware-accumulation)).
+The notes in `vantage/reverse_notes` contain nothing about it.
+
+## 3. Pre-flight budget and drive benchmark
+
+| Tier | When | Cost | Checks |
+|------|------|------|--------|
+| 0: budget | Live as controls change, and at sequence build | Instant | GB/s, ensemble bytes against the 2 GB super-frame limit, ring RAM against host RAM, queue ≤ ring, TX/RX period against depth round-trip, GPU fit |
+| 1: record | On Record with RF saving | Seconds | Free space ≥ duration × rate × 1.1, drive fullness, cached drive rate against required rate |
+| 2: drive benchmark | Explicit button | Minutes | Sustained write rate after the SLC cache is exhausted, cached per path |
+
+- Tier 0 is a pure Python `compute_acquisition_budget(config)` with pytest tests, shown
+  as a green/amber/red readout in the Sequence panel. MATLAB re-asserts the hard limits
+  at startup against shared test fixtures. Errors (data-loss conditions) block;
+  warnings do not.
+- **GPU fit belongs in tier 0.** The out-of-memory failure above would have been
+  caught by it. Port the arithmetic of EchoFrame's `check_gpu_memory_fit`, and query
+  free VRAM with `nvidia-smi`.
+- Tier 2 uses the Python write benchmark ([Write benchmark](#7-write-benchmark)) when no
+  MATLAB is needed, and EchoFrame's `benchmark_storage` (endurance mode) when the real
+  end-to-end path is the question. Results are cached with a timestamp and invalidated
+  when free space changes a lot. Tier 1 uses the cached rate to predict the maximum
+  continuous duration before the drive falls behind.
+- After each recording, run EchoFrame's `check_storage_headroom` and surface its summary.
+
+## 4. Quantized TX/RX period
+
+`timeToNextAcq` takes integer microseconds (10 to 4,190,000). EffUSIve rounds
+`1e6 / txrxFrameRate` itself and then keeps the nominal rate in `TransmitSpec`,
+`dopplerSamplingFrequency` and the metadata.
+
+### Decision
+
+- Round the period **up**, so the realized rate never exceeds the requested one (the
+  safe direction for acoustic output). 12 kHz becomes 84 µs (11,905 Hz) rather than the
+  current 83 µs (12,048 Hz).
+- MATLAB always receives the integer period. `TransmitSpec.txrxFrameRate` and
+  `dopplerSamplingFrequency` carry the realized rate, and so does the saved metadata.
+
+### Controls
+
+- Pure function `quantize_txrx_rate(rate_hz) -> (period_us, rate_hz)` with pytest tests.
+- The slider runs over integer periods (inverted so right is faster).
+- The spinbox is a `QDoubleSpinBox` subclass showing Hz. Arrow steps move one
+  microsecond of period. Typed values snap when editing finishes, not while typing.
+- The tooltip always explains that the sequencer takes whole microseconds. After a snap
+  it adds the typed and realized values, for example "15,000 Hz → 14,925.4 Hz (67 µs)".
+- The minimum period respects the depth round-trip.
+
+## 5. Storage backend
+
+### Linux versus Windows
+
+On Windows, overlapped unbuffered I/O is genuinely asynchronous: `WriteFile` returns
+immediately and the driver keeps several writes outstanding at the device. EchoFrame's
+README benchmark (`diskspd -o3`) keeps three writes outstanding.
+
+On Linux, EchoFrame uses `aio_write` with `O_DIRECT | O_DSYNC`. glibc implements
+`aio_write` in user space with helper threads doing blocking `pwrite`. As far as we
+know, requests for one file descriptor are served by one worker, so the device may see a
+queue depth of 1, with `O_DSYNC` making each write wait for durability. **This is
+unmeasured.** If it holds, the Linux writer is slower than the Windows benchmark
+suggests.
+
+### Decision
+
+Use **io_uring** (with libaio or POSIX AIO as fallback when `io_uring_setup` is refused,
+for example by container seccomp or `kernel.io_uring_disabled`) to give Linux what
+overlapped I/O gives Windows. The change belongs in EchoFrame's `Storage` library.
+Measure first ([Write benchmark](#7-write-benchmark)).
+
+- Keep `O_DSYNC` for an apples-to-apples comparison, then try plain `O_DIRECT` with a
+  periodic `fdatasync`.
+- No registered buffers: the Verasonics receive memory is not ours to pin.
+
+### Padding
+
+`O_DIRECT` needs offset, length and buffer address aligned to the logical block size.
+For RF the ensemble is already a multiple of 32 KiB (VSX forces `nSamples` to a
+multiple of 128, times 128 channels, times 2 bytes), so RF needs no padding. BF, PDI and
+time tags are padded when their size is not sector-aligned (a non-power-of-two grid, or
+cropping).
+
+Remove the padding **from the file** rather than from the write: write the padded
+length with `O_DIRECT`, then `ftruncate` to the exact size. Buffers EchoFrame owns
+(`cudaMallocHost`) are allocated padded, so the extra read is safe. RF is never padded.
+
+### Is O_DIRECT necessary?
+
+Keep it for RF for now, as the safe choice. With buffered I/O the kernel copies the
+data, so the receive buffer is free at once and the ring-lifetime hazard of
+[workstream 1](#1-receive-ring-and-rf-queue-depth) disappears. The cost is one extra
+copy and writeback throttling that can stall `write()` in bursts once the dirty-page
+limit is reached. Whether that matters is a measurement
+([Write benchmark](#7-write-benchmark)). With one file per ensemble, switching is cheap.
+BF, PDI and time tags can use buffered writes if the benchmark shows no interference
+with the RF stream.
+
+## 6. Zarr sink
+
+Replace the current sink with **Zarr**, one ensemble per chunk, no compression.
+
+### Why it fits
+
+An uncompressed Zarr chunk is raw bytes with no header and no padding. A chunk file is
+exactly one ensemble. Declared in Fortran order (Zarr v2 `order: "F"`, or a v3
+`transpose` codec), it matches MATLAB's column-major buffer with no copy. xarray, dask,
+napari and ConfUSIus read it directly. A crash keeps everything already written, and
+missing chunks read as the fill value.
+
+### Layout
+
+Zarr v3 with the `bytes` codec, flat chunk keys (`"separator": "."`):
+
+```text
+sub-01_ses-01_task-awake_run-01.zarr/
+├── zarr.json                      # group attributes: sequence, probe, BIDS entities
+├── rf/                            # int16   [nSamples, nTx, nRepeats, nChannels, nEns]
+├── bf/                            # complex64 [nz, nx, nRepeats, nEns]
+├── pdi/                           # float32 [nz, nx, nPDIPerEns, nEns]
+├── rf_timetag/                    # float64 [nTx * nRepeats, nEns]
+└── integrity/                     # uint8   [nEns], see workstream 2
+```
+
+Group attributes record `nTransmissions`, `nRepeats`, `nAccumulations`, the integer TX/RX
+period, realized rates, and the BIDS entities.
+
+### Open points
+
+- The array shape grows during a recording. Rewrite the metadata atomically (temporary
+  file, then rename) every few seconds and at the end. A repair command can rebuild it
+  from the chunk files after a crash.
+- Division of work: the EchoFrame writer gains a "file per record, no header" mode and
+  writes chunk files; EffUSIve writes the metadata (`jsonencode` in MATLAB). This is an
+  upstream EchoFrame proposal.
+- Whether the BIDS directory layout in `+effusive/+bids` still applies unchanged, and
+  whether a `.zarr` directory is acceptable for the data type.
+- Whether to ship a small reader helper in the Python package.
+
+## 7. Write benchmark
+
+A standalone harness under `utilities/`, run through a `just` recipe. It measures what
+matters for recording: can the sink keep up with realistic traffic from several
+concurrent streams, on this machine and on the acquisition host.
+
+### Workload
+
+Each stream has a record size and a period computed from a sequence configuration. For
+the default (30 angles, 300 repeats, 12 mm, 15 kHz):
+
+| Stream | Record | Period |
+|--------|--------|--------|
+| RF | 1.18 GB | 0.6 s |
+| BF | 157 MB | 0.6 s |
+| PDI | 0.26 MB | 0.6 s |
+| RF time tags | 72 kB | 0.6 s |
+
+A paced producer fills a ring of pre-allocated, aligned buffers (incompressible data)
+once per period, like the hardware. If the writer has not released the slot that is
+needed next, that is counted as an **overrun**: corruption or a hardware stall in
+production. Modes: paced at 1.0× and 1.25×, and unpaced for peak throughput. Runs are
+long enough to pass the SLC-cache cliff, clamped to half the free space.
+
+### Backends, per stream
+
+- Buffered `pwrite` with periodic `fdatasync`.
+- `O_DIRECT` with a thread pool (approximates glibc AIO).
+- `O_DIRECT` with `O_DSYNC`.
+- io_uring at depths 1 to 8 and block sizes 1, 4 and 16 MiB (via `fio` or a liburing
+  binding).
+
+Each of these as a single large file and as one file per ensemble (the Zarr layout).
+Backends are assigned **per stream**, for example RF on io_uring `O_DIRECT` with the
+others buffered, to measure interference between concurrent streams.
+
+### Metrics
+
+- Per stream: submit-to-complete latency (p50, p99, max), throughput per interval,
+  overrun count.
+- Aggregate: total throughput, CPU time (user and system), and `Dirty` and `Writeback`
+  from `/proc/meminfo`.
+- Latency of the small streams while RF is in flight.
+- System info: kernel, filesystem, device, free space, dirty-ratio sysctls.
+
+Output is CSV plus a plot. Run it on a fresh drive and again at about 80% full.
+
+### Relation to EchoFrame
+
+The harness runs where no MATLAB is needed. EchoFrame's `benchmark_storage` (endurance
+mode) stays the end-to-end reference for the real writer, and the harness is
+cross-checked against it once.
+
+## 8. Hardware accumulation
+
+### Why
+
+The RF data rate is `txrxFrameRate × bytes per TX/RX`, so it does not depend on the
+number of angles. Accumulating A repeats of each angle in the hardware's local memory
+(`Receive.mode = 1`) divides data volume, storage rate and GPU load by A. At equal TX/RX
+count per frame (for example 30 angles against 15 angles × 2), acquisition time, Doppler
+sampling rate and acoustic output are identical.
+
+### Backend
+
+- `nAccumulations` (A ≥ 1, default 1) in `configurePowerDopplerSequence`.
+- A second set of `Receive` structs with `mode=1` and matching `bufnum`, `framenum` and
+  `acqNum`. That is 2× the structs, not A×.
+- Per repeat and angle: one `mode=0` TX/RX, then A−1 `mode=1` TX/RX of the same angle.
+  Unrolled this is `nBuffers × (nRepeats × nTx × A + 4)` events. If VSX cannot take that,
+  use `loopCnt` and `loopTst` loops (the loop overhead against the TX/RX period must be
+  checked). Note that the stock Verasonics example re-runs the whole frame A times,
+  which is not what is wanted here.
+- `rowsPerFrame` is unchanged, so EchoFrame still sees
+  `[nSamples × nTx × nRepeats, nChannels]` int16.
+- `dopplerSamplingFrequency = txrx / (nTx × A)`, and ensemble time scales by A.
+  `TransmitSpec.txrxFrameRate = txrx / A`, because EchoFrame's MATLAB-side
+  storage-demand arithmetic assumes one TX/RX per slot.
+- A cheap `max|RF|` check on subsampled rows in Process 2, warning near int16 full
+  scale (the accumulator is 16 bits and clips).
+- Data are sums, so PDI power scales by A². Save `nAccumulations` so offline code can
+  normalize.
+
+### Python and UI
+
+- `n_accumulations` per probe in `default_config.toml`, `config.py`, `matlab_worker.py`,
+  `worker.py` and `commands.py`, mirroring `n_repeats`.
+- An "Accumulations" spinbox (1 to 16) in the startup-only group of the Sequence panel,
+  with a tooltip on noise averaging and saturation.
+- A read-only readout beside it: TX/RX per ensemble, ensemble duration, Doppler
+  sampling rate, RF GB per ensemble, GB/s. This is the tier-0 readout of
+  [workstream 3](#3-pre-flight-budget-and-drive-benchmark).
+
+### Hardware experiments (before relying on it)
+
+1. **Time tags.** Inspect `RF(1:2, :)` with A = 1, 2, 4. The tag words may be summed
+   into saturated garbage. If so, the integrity check of
+   [workstream 2](#2-rf-integrity-checking) needs another source of timing.
+2. **Saturation.** Measure `max|RF|` on tissue and skull at A = 1, 2, 4, 8.
+3. **Event count.** Does VSX accept the unrolled Event array?
+4. **Timing.** VSX warnings for missed `timeToNextAcq`.
+
+### Staging
+
+1. Refactor with A = 1, with the Event and Receive arrays checked identical to today's.
+2. Add A in simulate mode.
+3. Run the hardware experiments.
+4. Compare 30 angles against 15 angles × 2 in A/B/A/B blocks in one animal, same
+   voltage. Metrics: PDI SNR and CNR, temporal SNR, noise floor, speckle contrast, PSF,
+   vessel FWHM. It cannot be emulated offline, because summing different angles is not
+   the same as accumulating one angle.
+
+## Open questions
+
+- Is the glibc-AIO queue-depth-1 behaviour real on this kernel? (Workstream 7 answers.)
+- VSX limit on the number of events and on `Receive` structs.
+- Zarr version and BIDS compatibility (workstream 6).
+- Whether Windows hosts need the same treatment: overlapped I/O is already asynchronous
+  there, so only the Zarr layout and unpadded files apply.

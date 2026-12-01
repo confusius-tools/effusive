@@ -36,6 +36,7 @@ nav = [
         { "Event Timeline" = "architecture/event-timeline.md" },
         { "Shared Memory Protocol" = "architecture/shared-memory.md" },
         { "Runtime Control" = "architecture/runtime-control.md" },
+        { "Acquisition Roadmap" = "architecture/roadmap.md" },
     ]},
     { "MATLAB API" = [
         { "Overview" = "api/index.md" },
