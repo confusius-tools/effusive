@@ -351,8 +351,11 @@ sampling rate and acoustic output are identical.
   the 16-bit data (half of int16 full scale, one bit left for word growth). Summing two
   acquisitions of a full-scale signal therefore already reaches the int16 limit, and the
   accumulator clips there (Vantage Product Specification section 4.3, Sequence
-  Programming Manual `Receive.Apod`). Warn against 32767 / A, and consider scaling
-  `Receive.Apod` by 1 / A.
+  Programming Manual `Receive.Apod`). Warn against 32767 / A. Verasonics' own
+  accumulation example (`SetUpL7_4FlashAccum`, 5 accumulations) keeps `Receive.Apod = 1`
+  and does not rescale, relying on signals well below full scale. Scaling `Receive.Apod`
+  by 1 / A is possible (the range is -4 to 3.9997) but it is our own idea, not
+  something the examples do.
 - Data are sums, so PDI power scales by A². Save `nAccumulations` so offline code can
   normalize.
 
@@ -387,6 +390,12 @@ sampling rate and acoustic output are identical.
    the same as accumulating one angle.
 
 ## Open questions
+
+- A/D resolution of the NXT. The installed Product Specification (D00044 Rev. C, 2025)
+  says 14 bit for the Vantage product line and does not single out the NXT, so the
+  16384 full-scale figure above is unconfirmed for it. Measure it: with a strong
+  reflector and rising gain, the plateau of `max|RF|` at `Receive.Apod = 1` gives the
+  full-scale count (about 16384 for 14 bit). Keep it as a single named constant.
 
 - Is the glibc-AIO queue-depth-1 behaviour real on this kernel? (Workstream 7 answers.)
 - VSX limit on the number of events and on `Receive` structs.
