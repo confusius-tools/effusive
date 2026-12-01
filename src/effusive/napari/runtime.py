@@ -8,7 +8,7 @@ import time
 from typing import TYPE_CHECKING
 
 import numpy as np
-from napari.utils.notifications import show_error, show_warning
+from napari.utils.notifications import show_error, show_info, show_warning
 
 from effusive import config as cf_config
 from effusive import shared_memory
@@ -191,7 +191,6 @@ def check_rf_snapshot(widget: "EffusiveWidget") -> None:
         rf_display,
         depth_step_mm=depth_step_rf,
         lateral_step_mm=lateral_step_rf,
-        summary=summary,
     )
 
     timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
@@ -199,8 +198,12 @@ def check_rf_snapshot(widget: "EffusiveWidget") -> None:
         f"[{timestamp}] [viewer] RF snapshot updated ({n_samples}×{n_columns}): "
         f"{rf_clipping.format_clipping_summary(summary)}.\n"
     )
+    # The result is reported in a notification and in the log, not over the canvas.
+    message = f"RF snapshot: {rf_clipping.format_clipping_summary(summary)}."
     if summary.clipped:
-        show_warning(f"RF clipping: {rf_clipping.format_clipping_summary(summary)}.")
+        show_warning(message)
+    else:
+        show_info(message)
 
 
 def handle_worker_exit(widget: "EffusiveWidget") -> bool:

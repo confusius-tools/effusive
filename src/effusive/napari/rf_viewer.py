@@ -49,9 +49,6 @@ The selector names the splitter's own class: a `QSplitter` one would also match 
 `QtViewer`, which is a `QSplitter` too.
 """
 
-_CLIPPED_TEXT_COLOR = "#ff5555"
-_NORMAL_TEXT_COLOR = "white"
-
 _INITIAL_WIDTH_FRACTION = 1 / 3
 """Share of the central area given to the RF canvas the first time it is shown."""
 
@@ -173,12 +170,6 @@ class RfViewer:
         self._sized = False
 
         self.model.canvas.overlays.scale_bar.visible = True
-        overlay = self.model.canvas.overlays.text
-        overlay.visible = True
-        overlay.position = "top_left"
-        overlay.font_size = 14
-        overlay.color = _NORMAL_TEXT_COLOR
-        overlay.opacity = 0.8
 
         self._layer: Image | None = None
         self._sync_theme()
@@ -216,9 +207,8 @@ class RfViewer:
         *,
         depth_step_mm: float,
         lateral_step_mm: float,
-        summary: rf_clipping.ClippingSummary,
     ) -> None:
-        """Show a snapshot, and its clipping summary, in the RF canvas.
+        """Show a snapshot in the RF canvas.
 
         Parameters
         ----------
@@ -228,8 +218,6 @@ class RfViewer:
             Depth spacing of the rows, in millimetres.
         lateral_step_mm : float
             Lateral spacing of the channels, in millimetres.
-        summary : ClippingSummary
-            Clipping statistics of the snapshot, shown over the canvas.
         """
         scale = [depth_step_mm, lateral_step_mm]
         if self._layer is None:
@@ -257,10 +245,6 @@ class RfViewer:
             self._layer.contrast_limits = (0.0, 1.0)
             if shape_changed:
                 self.model.reset_view()
-
-        overlay = self.model.canvas.overlays.text
-        overlay.text = rf_clipping.format_clipping_summary(summary)
-        overlay.color = _CLIPPED_TEXT_COLOR if summary.clipped else _NORMAL_TEXT_COLOR
 
     def _sync_theme(self, event=None) -> None:
         """Follow the main viewer's theme."""

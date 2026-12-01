@@ -7,7 +7,6 @@ import pytest
 
 napari = pytest.importorskip("napari")
 
-from effusive.napari import rf_clipping  # noqa: E402
 from effusive.napari.rf_viewer import RfViewer  # noqa: E402
 
 
@@ -25,12 +24,7 @@ def _snapshot(peak: float) -> np.ndarray:
 
 
 def _show(rf_viewer: RfViewer, fraction: np.ndarray) -> None:
-    rf_viewer.set_snapshot(
-        fraction,
-        depth_step_mm=0.05,
-        lateral_step_mm=0.1,
-        summary=rf_clipping.summarize_clipping(fraction),
-    )
+    rf_viewer.set_snapshot(fraction, depth_step_mm=0.05, lateral_step_mm=0.1)
 
 
 def test_starts_hidden_and_leaves_the_main_viewer_alone(main_viewer) -> None:
@@ -73,18 +67,6 @@ def test_new_snapshot_updates_in_place_and_restores_the_limits(main_viewer) -> N
     assert len(rf_viewer.model.layers) == 1
     assert rf_viewer.model.layers[0] is layer
     assert tuple(layer.contrast_limits) == (0.0, 1.0)
-
-
-def test_summary_text_turns_red_when_clipped(main_viewer) -> None:
-    """The overlay reports the clipping and is red only when something clipped."""
-    rf_viewer = RfViewer(main_viewer)
-    overlay = rf_viewer.model.canvas.overlays.text
-    _show(rf_viewer, _snapshot(1.4))
-    assert "clipping at" in overlay.text
-    assert tuple(overlay.color)[:3] != (1.0, 1.0, 1.0)
-    _show(rf_viewer, _snapshot(0.5))
-    assert overlay.text.startswith("no clipping")
-    assert tuple(overlay.color)[:3] == (1.0, 1.0, 1.0)
 
 
 def test_close_gives_the_central_area_back(main_viewer) -> None:
