@@ -265,7 +265,7 @@ function setup()
     ReconSpec.nDims               = 2;
     ReconSpec.getBF               = logical(true);
     ReconSpec.getPDI              = logical(true);
-    ReconSpec.nBuffers            = 2;
+    ReconSpec.nBuffers            = ReceiveSpec.nBuffers;
     [ProbeSpec, ReceiveSpec, ReconSpec] = effusive.echoframe.initializeImageReconstruction( ...
         ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec ...
     );

@@ -32,7 +32,6 @@ function [ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec, PDISpec] = validateEc
     ReceiveSpec.FsIQ = ReceiveSpec.Fs / 2;
     ReceiveSpec.nElements = ProbeSpec.nElementsX;
     ReceiveSpec.Fc = ProbeSpec.Fc;
-    ReceiveSpec.nBuffers = int32(2);
 
     expectedProbeSpecFields = {
         'pitchX', 'double'; ...

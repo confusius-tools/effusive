@@ -89,6 +89,13 @@ function sequence = configurePowerDopplerSequence(probeName, options)
 %     Initial transmit voltage [V].
 % zerosEndWavelengths : float, default: 3
 %     Number of wavelengths to zero at the end of the TGC vector.
+% nBuffers : int, default: 4
+%     Depth of the Verasonics receive ring (number of RF ensembles held in host
+%     memory). It also sets the RF write-queue depth in EchoFrame: an ensemble
+%     handed to the asynchronous writer stays in the ring until it has been
+%     written, so a deeper ring lets the disk fall behind for longer without
+%     stalling the hardware. Host memory use is `nBuffers` times the RF ensemble
+%     size. Must be at least 2.
 %
 % Returns
 % -------
@@ -133,6 +140,7 @@ arguments
     options.svdRejectLowPercentage (1, 1) double = 1
     options.initialTransmitVoltage (1, 1) double = 1.6
     options.zerosEndWavelengths (1, 1) double = 3
+    options.nBuffers (1, 1) double {mustBeInteger, mustBeGreaterThanOrEqual(options.nBuffers, 2)} = 4
 end
 
     % Transducer setup.
@@ -183,7 +191,7 @@ end
         options.txrxFrameRate, ...
         options.tgcGain, ...
         options.tgcControlPoints, ...
-        2 ...
+        options.nBuffers ...
     );
 
     % System resource configuration (requires ReceiveSpec for buffer sizing).

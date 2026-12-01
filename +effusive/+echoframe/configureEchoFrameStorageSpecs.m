@@ -124,11 +124,18 @@ function [BFStorageSpec, PDIStorageSpec, RFTimeTagStorageSpec, RFStorageSpec] = 
     RFTimeTagStorageSpec.bufferSize = uint64(rfTimeTagDataSize);
     RFTimeTagStorageSpec.preallocateFullFile = StorageSpec.preallocateFullFile;
 
+    % RF is written straight out of the Verasonics receive ring, so a queued
+    % write is only safe while the ring has not wrapped onto it. Keep the queue
+    % depth equal to the ring depth, which leaves `nBuffers - 1` writes in
+    % flight. See `init_storage.m` in EchoFrame for the derivation.
+    rfQueueDepth = double(ReceiveSpec.nBuffers);
+    assertRfQueueFitsRing(rfQueueDepth, double(ReceiveSpec.nBuffers));
+
     rfFilename = resolveStorageFilename(StorageSpec, 'rfFilename', '_rf', 'rf_acq');
     RFStorageSpec = struct( ...
         save=logical(StorageSpec.saveRF), ...
         maxNumberBuffers=sharedMaxNumberBuffers, ...
-        numberOfBuffers=int32(16), ...
+        numberOfBuffers=int32(rfQueueDepth), ...
         dataType='int16', ...
         crop=logical(false), ...
         filepath=fullfile(StorageSpec.experimentStoragePath, rfFilename), ...
@@ -287,4 +294,37 @@ function [freeBytes, writeBudgetBytes] = resolveWriteBudgetBytes(storagePath, di
     fileInfo = java.io.File(storagePath);
     freeBytes = double(fileInfo.getUsableSpace());
     writeBudgetBytes = max(0, freeBytes - double(diskReserveBytes));
+end
+
+
+function assertRfQueueFitsRing(rfQueueDepth, nBuffers)
+% Error if the RF write queue could outlive the receive ring.
+%
+% Parameters
+% ----------
+% rfQueueDepth : double
+%     RF write-queue depth requested in `RFStorageSpec.numberOfBuffers`.
+% nBuffers : double
+%     Depth of the Verasonics receive ring.
+%
+% Notes
+% -----
+% `EF_RF_STORAGE_BUFFERS` is read by `echoframe_mex` on every `init` and
+% `re-init` and replaces the queue depth silently, so it is applied here too.
+% This is an error rather than a warning: a violation corrupts the stored RF
+% without any other sign.
+    rfDepth = rfQueueDepth;
+    depthOverride = str2double(getenv('EF_RF_STORAGE_BUFFERS'));
+    if ~isnan(depthOverride) && depthOverride > 0
+        rfDepth = depthOverride;
+    end
+
+    if rfDepth - 1 >= nBuffers
+        error('effusive:rfQueueExceedsRing', ...
+            ['RF write queue depth %d leaves %d writes in flight, which is not ' ...
+             'below the receive ring depth %d, so the hardware can overwrite RF ' ...
+             'that is still being written. Raise nBuffers or lower the queue ' ...
+             'depth (check the EF_RF_STORAGE_BUFFERS environment variable).'], ...
+            rfDepth, rfDepth - 1, nBuffers);
+    end
 end
