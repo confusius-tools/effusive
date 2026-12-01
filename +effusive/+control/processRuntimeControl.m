@@ -16,7 +16,7 @@ function processRuntimeControl()
 %
 % - `storeEchoFrameOutput` (logical): current save-to-disk flag used by MEX.
 % - `FrameRuntimeState` (struct): inter-callback bus; PDI used for z-stack,
-%   publishRfSnapshot set here on rising edge of show_rf.
+%   publishRfSnapshot set here on the first frame with data after show_rf is raised.
 % - `ExperimentSpec` (struct): needed by effusive.echoframe.configureEchoFrameStorageSpecs on storage re-init.
 % - `storageConfigApplied` (struct): last applied storage configuration.
 % - `StorageSpec` (struct): EchoFrame storage specification.
@@ -267,11 +267,13 @@ function processRuntimeControl()
         cfWriteAckId(sharedMemoryAck, 7, tgc_req_id_cmd);
     end
 
-    % --- RF snapshot: rising edge -> flag publishProcessedFrame ---
-    if show_rf_cmd && ~lastShowRfFlag && FrameRuntimeState.frameReady
+    % --- RF snapshot: serve the request on the first frame with data ---
+    [publishRfNow, lastShowRfFlag] = effusive.control.nextRfSnapshotState( ...
+        show_rf_cmd, lastShowRfFlag, FrameRuntimeState.frameReady ...
+    );
+    if publishRfNow
         FrameRuntimeState.publishRfSnapshot = true;
     end
-    lastShowRfFlag = show_rf_cmd;
 
     % --- Crop: apply new ROI ---
     cropReqChanged = crop_req_id_cmd ~= lastCropReqId;
