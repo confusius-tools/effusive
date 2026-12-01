@@ -22,6 +22,7 @@ from qtpy.QtWidgets import (
     QDockWidget,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
@@ -439,11 +440,23 @@ class EffusiveWidget(QWidget):
         self._pause_button.setToolTip("Pause the acquisition.")
         self._pause_button.toggled.connect(lambda p: _cmds.handle_pause(self, p))
 
+        self._record_button = QPushButton()
+        self._record_button.setCheckable(True)
+        self._record_button.setObjectName("record_btn_disabled")
+        self._record_button.setFixedSize(_BTN, _BTN)
+        self._record_button.setIconSize(QSize(18, 18))
+        self._record_button.setIcon(make_lucide_icon("record", accent, size=18))
+        self._record_button.setEnabled(False)
+        self._record_button.setVisible(False)
+        self._record_button.setToolTip("Record to disk.")
+        self._record_button.toggled.connect(lambda s: _cmds.handle_save(self, s))
+
         btn_col = QHBoxLayout()
         btn_col.setSpacing(4)
         btn_col.setContentsMargins(0, 0, 0, 0)
         btn_col.addWidget(self._run_button)
         btn_col.addWidget(self._pause_button)
+        btn_col.addWidget(self._record_button)
         title_row.addLayout(btn_col)
         layout.addLayout(title_row)
 
@@ -463,6 +476,7 @@ class EffusiveWidget(QWidget):
         self._processing_panel = ProcessingPanel(self)
         self._stack_panel = StackPanel(self)
         self._data_panel = DataPanel(self)
+        self._metadata_panel.add_data_section(self._data_panel)
         self._metadata_panel.refresh_previews()
 
         panel_list = [
@@ -471,7 +485,6 @@ class EffusiveWidget(QWidget):
             self._sequence_panel,
             self._processing_panel,
             self._stack_panel,
-            self._data_panel,
         ]
         tab_entries = [
             ("System", "cpu"),
@@ -479,8 +492,10 @@ class EffusiveWidget(QWidget):
             ("Sequence", "audio-waveform"),
             ("Acquisition", "sliders-horizontal"),
             ("Z-stack", "layers"),
-            ("Record", "aperture"),
         ]
+        # The storage folder is the one setting that blocks the first run, so open
+        # on it until it has been chosen.
+        initial_index = 0 if self._config.system.storage_path.strip() else 1
         btns: list[QPushButton] = []
         accent = ACCENT_DARK if self._is_dark() else ACCENT_LIGHT
 
@@ -490,7 +505,7 @@ class EffusiveWidget(QWidget):
             btn.setIconSize(QSize(16, 16))
             btn.setObjectName("accordion_header")
             btn.setCheckable(True)
-            btn.setChecked(i == 0)
+            btn.setChecked(i == initial_index)
             btn.setMinimumHeight(36)
             btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             layout.addWidget(btn)
@@ -499,7 +514,7 @@ class EffusiveWidget(QWidget):
                 QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
             )
             panel.setMinimumHeight(0)
-            panel.setVisible(i == 0)
+            panel.setVisible(i == initial_index)
             btns.append(btn)
             self._accordion_buttons.append((btn, icon_name))
         layout.addStretch(1)
@@ -594,7 +609,28 @@ class EffusiveWidget(QWidget):
         if self._run_button_state == "ready":
             worker_runtime.start_acquisition(self, _WORKER, TIMER_MS)
         elif self._run_button_state == "running":
+            if (
+                self._save_active or self._record_button.isChecked()
+            ) and not self._confirm_stop_while_recording():
+                return
             worker_runtime.stop_acquisition(self)
+
+    def _confirm_stop_while_recording(self) -> bool:
+        """Ask whether to shut down Effusive while a recording is in progress.
+
+        Returns
+        -------
+        bool
+            Whether the user chose to stop anyway.
+        """
+        answer = QMessageBox.question(
+            self,
+            "Recording in progress",
+            "Shutting down Effusive will end the current recording. Shut down anyway?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
 
     def open_debug_panel(self) -> None:
         """Open (or raise) the shared-memory debug panel.

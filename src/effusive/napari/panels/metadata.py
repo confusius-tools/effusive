@@ -120,6 +120,7 @@ class MetadataPanel(QWidget):
     def _setup_ui(self) -> None:
         widget = self._widget
         layout = QVBoxLayout(self)
+        self._content_layout = layout
         layout.setContentsMargins(12, 10, 12, 12)
         layout.setSpacing(8)
 
@@ -377,6 +378,51 @@ class MetadataPanel(QWidget):
         self._proc_edit.setEnabled(bids_mode and recording_enabled)
         self._run_spinbox.setEnabled(recording_enabled)
 
+    def add_data_section(self, section: QWidget) -> None:
+        """Insert the data-to-save section below the recording group.
+
+        Parameters
+        ----------
+        section : QWidget
+            Section to show at the end of the panel, above the trailing stretch.
+
+        Returns
+        -------
+        None
+            This helper mutates the panel layout in place.
+        """
+        layout = self._content_layout
+        layout.insertWidget(layout.count() - 1, section)
+
+    def advance_run_to_next_free(self) -> None:
+        """Move the run number to the next unused fUSI run for these labels.
+
+        Called after a recording ends, so the next recording does not collide with
+        the one that was just written.
+
+        Returns
+        -------
+        None
+            This helper updates the run spin box in place.
+        """
+        storage_root = self._storage_edit.text().strip()
+        if not storage_root:
+            return
+        try:
+            next_run = bids.next_free_run(
+                Path(storage_root),
+                datatype=bids.FUSI_DATATYPE,
+                subject=self._subject_edit.text().strip(),
+                session=self._session_edit.text().strip(),
+                task=self._task_edit.text().strip(),
+                acq=self._acq_edit.text().strip(),
+                proc=self._proc_edit.text().strip(),
+                start=self._run_spinbox.value(),
+            )
+        except ValueError:
+            return
+        self._run_spinbox.setValue(next_run)
+
     def _refresh_startup_gate(self) -> None:
         """Re-evaluate the Run button, which needs a storage folder to be set.
 
@@ -424,9 +470,6 @@ class MetadataPanel(QWidget):
             self._fusi_preview_label.set_full_text(empty_message)
             self._angio_preview_label.set_full_text(empty_message)
             self._storage_collision_label.setText("")
-            if hasattr(self._widget, "_data_panel"):
-                self._widget._data_panel.set_record_preview(empty_message)
-                self._widget._data_panel.set_record_collision_warning("")
             if hasattr(self._widget, "_stack_panel"):
                 self._widget._stack_panel.set_angio_preview(empty_message)
                 self._widget._stack_panel.set_angio_collision_warning("")
@@ -481,14 +524,12 @@ class MetadataPanel(QWidget):
         except ValueError:
             angio_collision = False
 
-        self._storage_collision_label.setText("")
+        self._storage_collision_label.setText(
+            "Path already exists for this entity set. Change the storage metadata."
+            if fusi_collision
+            else ""
+        )
 
-        if hasattr(self._widget, "_data_panel"):
-            self._widget._data_panel.set_record_collision_warning(
-                "Path already exists for this entity set. Change the storage metadata."
-                if fusi_collision
-                else ""
-            )
         if hasattr(self._widget, "_stack_panel"):
             self._widget._stack_panel.set_angio_collision_warning(
                 "Path already exists for this entity set. Change the storage metadata."
@@ -530,8 +571,6 @@ class MetadataPanel(QWidget):
         )
         self._fusi_row_label.setStyleSheet("color: #d14343;" if fusi_error else "")
         self._angio_row_label.setStyleSheet("color: #d14343;" if angio_error else "")
-        if hasattr(self._widget, "_data_panel"):
-            self._widget._data_panel.set_record_preview(fusi_preview)
         if hasattr(self._widget, "_stack_panel"):
             self._widget._stack_panel.set_angio_preview(angio_preview)
 

@@ -274,8 +274,7 @@ def get_jog_lock_reason(widget: "EffusiveWidget") -> str:
     """
     sp = widget._stack_panel
     record_locked = widget._save_active or (
-        widget._run_button_state == "running"
-        and widget._data_panel._save_button.isChecked()
+        widget._run_button_state == "running" and widget._record_button.isChecked()
     )
     if widget._run_button_state != "running":
         return "Start Effusive with the play button before moving the stack motor."
@@ -314,8 +313,7 @@ def refresh_stack_controls(widget: "EffusiveWidget") -> None:
     if not hasattr(sp, "_stack_action_button"):
         return
     record_locked = widget._save_active or (
-        widget._run_button_state == "running"
-        and widget._data_panel._save_button.isChecked()
+        widget._run_button_state == "running" and widget._record_button.isChecked()
     )
     motion_ready = (
         sp._stack_backend_combo.currentText() == "Dummy motor" or sp._stack_motor_homed

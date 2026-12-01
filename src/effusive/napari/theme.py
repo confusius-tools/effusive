@@ -265,7 +265,10 @@ QPushButton#run_btn_busy,
 QPushButton#run_btn_disabled,
 QPushButton#pause_btn_idle,
 QPushButton#pause_btn_paused,
-QPushButton#pause_btn_disabled {{
+QPushButton#pause_btn_disabled,
+QPushButton#record_btn_idle,
+QPushButton#record_btn_recording,
+QPushButton#record_btn_disabled {{
     border-radius: 4px;
     padding: 0px;
     border: none;
@@ -277,10 +280,10 @@ QPushButton#run_btn_start:hover {{
     background: {accent_hover};
 }}
 QPushButton#run_btn_stop {{
-    background: {danger};
+    background: {btn_bg};
 }}
 QPushButton#run_btn_stop:hover {{
-    background: {danger_hover};
+    background: {btn_hvr_bg};
 }}
 QPushButton#run_btn_busy,
 QPushButton#run_btn_disabled {{
@@ -305,19 +308,13 @@ QPushButton#pause_btn_disabled:disabled {{
     border: 1px dashed {disabled_bdr};
 }}
 QPushButton#record_btn_idle {{
-    background: {accent};
-    color: {accent_fg};
-    font-weight: bold;
-    padding: 6px;
+    background: {btn_bg};
 }}
 QPushButton#record_btn_idle:hover {{
-    background: {accent_hover};
+    background: {btn_hvr_bg};
 }}
 QPushButton#record_btn_recording {{
     background: {danger};
-    color: #ffffff;
-    font-weight: bold;
-    padding: 6px;
 }}
 QPushButton#record_btn_recording:hover {{
     background: {danger_hover};
@@ -325,10 +322,7 @@ QPushButton#record_btn_recording:hover {{
 QPushButton#record_btn_disabled,
 QPushButton#record_btn_disabled:disabled {{
     background: {disabled_bg};
-    color: {disabled_fg};
     border: 1px dashed {disabled_bdr};
-    font-weight: bold;
-    padding: 6px;
 }}
 QPushButton#stack_btn_start {{
     background: {accent};

@@ -209,7 +209,7 @@ def set_save_checkbox_state(widget: "EffusiveWidget", checked: bool) -> None:
     checked : bool
         Desired checked state.
     """
-    btn = widget._data_panel._save_button
+    btn = widget._record_button
     btn.blockSignals(True)
     btn.setChecked(checked)
     btn.blockSignals(False)
@@ -225,13 +225,20 @@ def set_record_button_state(widget: "EffusiveWidget", recording: bool) -> None:
     recording : bool
         Whether recording is currently active.
     """
-    btn = widget._data_panel._save_button
-    is_enabled = btn.isEnabled()
-    btn.setText("Stop Recording" if recording else "Record")
-    if not is_enabled:
+    btn = widget._record_button
+    is_dark = widget._is_dark()
+    if not btn.isEnabled():
         btn.setObjectName("record_btn_disabled")
+        disabled_fg = "#747486" if is_dark else "#8e8e9f"
+        btn.setIcon(make_lucide_icon("record", disabled_fg, size=18))
+    elif recording:
+        # Red is reserved for stopping the recording.
+        btn.setObjectName("record_btn_recording")
+        btn.setIcon(make_lucide_icon("square", "#ffffff", size=18))
     else:
-        btn.setObjectName("record_btn_recording" if recording else "record_btn_idle")
+        btn.setObjectName("record_btn_idle")
+        danger = "#f08b72" if is_dark else "#c84c3c"
+        btn.setIcon(make_lucide_icon("record", danger, size=18))
     _repolish(btn)
 
 
@@ -246,37 +253,37 @@ def sync_save_controls(widget: "EffusiveWidget") -> None:
     runtime_available = widget._run_button_state == "running"
     stack_locked = widget._stack_panel._stack_active
     paused = widget._pause_button.isChecked()
-    manual_save_requested = widget._data_panel._save_button.isChecked()
+    manual_save_requested = widget._record_button.isChecked()
     record_ready, record_reason = bids_record_ready(widget)
+    # The data choice is read at startup and at the start of each recording, so it
+    # can be edited before Effusive runs. It is locked only while recording or
+    # during a z-stack, and while the worker is stopping.
     set_save_controls_enabled(
         widget,
-        runtime_available
+        widget._run_button_state != "stopping"
         and not manual_save_requested
-        and not stack_locked
-        and record_ready,
+        and not stack_locked,
     )
-    widget._data_panel._save_button.setEnabled(
+    widget._record_button.setEnabled(
         runtime_available
         and not stack_locked
         and not (manual_save_requested and paused)
         and (manual_save_requested or record_ready)
     )
     if not runtime_available:
-        widget._data_panel._save_button.setToolTip(
+        widget._record_button.setToolTip(
             "Start Effusive with the play button before recording to disk."
         )
     elif stack_locked:
-        widget._data_panel._save_button.setToolTip(
-            "Locked during active z-stack acquisition."
-        )
+        widget._record_button.setToolTip("Locked during active z-stack acquisition.")
     elif manual_save_requested and paused:
-        widget._data_panel._save_button.setToolTip(
+        widget._record_button.setToolTip(
             "Resume acquisition before stopping recording."
         )
     elif manual_save_requested:
-        widget._data_panel._save_button.setToolTip("Stop saving data to disk.")
+        widget._record_button.setToolTip("Stop saving data to disk.")
     else:
-        widget._data_panel._save_button.setToolTip(record_reason)
+        widget._record_button.setToolTip(record_reason)
     set_record_button_state(widget, manual_save_requested)
 
 
@@ -411,8 +418,7 @@ def refresh_control_locks(widget: "EffusiveWidget") -> None:
 
     startup_enabled = widget._run_button_state == "ready"
     record_locked = widget._save_active or (
-        widget._run_button_state == "running"
-        and widget._data_panel._save_button.isChecked()
+        widget._run_button_state == "running" and widget._record_button.isChecked()
     )
     record_locked_controls_enabled = (
         widget._run_button_state != "stopping"
@@ -442,13 +448,18 @@ def refresh_control_locks(widget: "EffusiveWidget") -> None:
         icon_color = ("#1c1c27" if is_dark else "#ffffff") if run_ready else disabled_fg
         run_btn.setIcon(make_lucide_icon("play", icon_color, size=18))
     elif widget._run_button_state == "running":
-        run_btn.setToolTip("Stop Effusive.")
+        run_btn.setToolTip(
+            "Shut down Effusive and the MATLAB worker. Stop the recording first."
+            if widget._save_active or widget._record_button.isChecked()
+            else "Shut down Effusive and the MATLAB worker."
+        )
         run_btn.setObjectName("run_btn_stop")
-        run_btn.setIcon(make_lucide_icon("square", "#ffffff", size=18))
+        accent = ACCENT_DARK if is_dark else ACCENT_LIGHT
+        run_btn.setIcon(make_lucide_icon("power", accent, size=18))
     else:
         run_btn.setToolTip("Waiting for MATLAB worker to stop.")
         run_btn.setObjectName("run_btn_busy")
-        run_btn.setIcon(make_lucide_icon("square", disabled_fg, size=18))
+        run_btn.setIcon(make_lucide_icon("power", disabled_fg, size=18))
     _repolish(run_btn)
 
     set_lock_hint_state(
@@ -476,16 +487,6 @@ def refresh_control_locks(widget: "EffusiveWidget") -> None:
         live_locked,
     )
 
-    set_lock_hint_state(
-        widget._data_panel._record_lock_hint,
-        "Start Effusive with the play button before using recording controls."
-        if widget._run_button_state == "ready"
-        else "Recording controls are locked while a z-stack is active."
-        if widget._stack_panel._stack_active
-        else "Recording controls stay available while Effusive is running.",
-        widget._run_button_state == "ready" or widget._stack_panel._stack_active,
-    )
-
     widget._processing_panel._crop_action_button.setEnabled(
         widget._run_button_state == "running"
         and not record_locked
@@ -495,6 +496,8 @@ def refresh_control_locks(widget: "EffusiveWidget") -> None:
     widget._data_panel._snapshot_rf_button.setEnabled(
         widget._run_button_state == "running" and not widget._stack_panel._stack_active
     )
+
+    widget._record_button.setVisible(widget._run_button_state == "running")
 
     pause_btn = widget._pause_button
     pause_running = widget._run_button_state == "running"
@@ -530,7 +533,7 @@ def apply_runtime_flags(widget: "EffusiveWidget", runtime_flags: int) -> None:
             widget._pending_save_deadline_s = 0.0
 
     freeze_active = bool(runtime_flags & shared_memory.META_FLAG_FREEZE_ACTIVE)
-    save_button_checked = widget._data_panel._save_button.isChecked()
+    save_button_checked = widget._record_button.isChecked()
     if (
         save_active == widget._save_active
         and freeze_active == widget._freeze_active
@@ -538,9 +541,17 @@ def apply_runtime_flags(widget: "EffusiveWidget", runtime_flags: int) -> None:
     ):
         return
 
+    recording_just_ended = (
+        widget._save_active
+        and not save_active
+        and save_button_checked
+        and not widget._stack_panel._stack_active
+    )
     widget._save_active = save_active
     widget._freeze_active = freeze_active
     set_pause_button_state(widget, freeze_active)
+    if recording_just_ended:
+        widget._metadata_panel.advance_run_to_next_free()
 
     set_save_checkbox_state(widget, save_active)
 

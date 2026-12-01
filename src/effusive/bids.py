@@ -275,6 +275,67 @@ def build_bids_stem(
     return "_".join(parts)
 
 
+def next_free_run(
+    root: Path,
+    *,
+    datatype: str,
+    subject: str,
+    session: str,
+    task: str = "",
+    acq: str = "",
+    proc: str = "",
+    start: int = 1,
+    max_run: int = 9999,
+) -> int:
+    """Return the first run index at or after `start` whose BIDS stem is unused.
+
+    Parameters
+    ----------
+    root : Path
+        Storage root directory.
+    datatype : str
+        Datatype folder name, typically `fusi` or `angio`.
+    subject : str
+        Subject label without the `sub-` prefix.
+    session : str
+        Session label without the `ses-` prefix.
+    task : str, optional
+        Task label without the `task-` prefix.
+    acq : str, optional
+        Acquisition label without the `acq-` prefix.
+    proc : str, optional
+        Processing label without the `proc-` prefix.
+    start : int, default: 1
+        First run index to test.
+    max_run : int, default: 9999
+        Largest run index to return. Returned unchanged when every index up to
+        it is taken.
+
+    Returns
+    -------
+    int
+        Smallest unused run index in `[start, max_run]`.
+
+    Raises
+    ------
+    ValueError
+        If the entity labels are invalid.
+    """
+    run = start
+    while run < max_run and check_bids_run_collision(
+        root,
+        datatype=datatype,
+        subject=subject,
+        session=session,
+        task=task,
+        acq=acq,
+        run=run,
+        proc=proc,
+    ):
+        run += 1
+    return run
+
+
 def check_bids_run_collision(
     root: Path,
     *,

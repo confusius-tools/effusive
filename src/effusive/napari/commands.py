@@ -87,7 +87,7 @@ def handle_save(widget: "EffusiveWidget", saving: bool) -> None:
                 show_error(
                     "Path already exists for this entity set. Change the storage metadata."
                 )
-                btn = widget._data_panel._save_button
+                btn = widget._record_button
                 btn.blockSignals(True)
                 btn.setChecked(False)
                 btn.blockSignals(False)

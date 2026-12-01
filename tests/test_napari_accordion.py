@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from contextlib import ExitStack
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from qtpy.QtCore import QAbstractAnimation, QPoint, QPointF, QPropertyAnimation, Qt
@@ -26,6 +27,9 @@ class _Panel(QWidget):
     def refresh_previews(self) -> None:
         """Leave metadata previews unused in these layout tests."""
 
+    def add_data_section(self, section: QWidget) -> None:
+        """Ignore the embedded data section in these layout tests."""
+
 
 class AccordionTests(unittest.TestCase):
     """Ensure the latest section selection wins over interrupted animations."""
@@ -40,6 +44,9 @@ class AccordionTests(unittest.TestCase):
         self.widget = EffusiveWidget.__new__(EffusiveWidget)
         QWidget.__init__(self.widget)
         self.widget._accordion_buttons = []
+        self.widget._config = SimpleNamespace(
+            system=SimpleNamespace(storage_path="/data/effusive")
+        )
         self.animations: list[QPropertyAnimation] = []
         with ExitStack() as stack:
             for name in (
@@ -129,6 +136,16 @@ class AccordionTests(unittest.TestCase):
         self._finish_animations()
         self.assertFalse(any(panel.isVisible() for panel in self.panels))
         self.assertFalse(any(button.isChecked() for button in self.buttons))
+
+    def test_opens_on_storage_until_folder_chosen(self) -> None:
+        """Open on the Storage section while the storage folder is still empty."""
+        self.widget._config.system.storage_path = ""
+        container = self.widget._make_accordion()
+        try:
+            checked = [b.isChecked() for b in container.findChildren(QPushButton)]
+            self.assertEqual(checked, [False, True] + [False] * (len(checked) - 2))
+        finally:
+            container.deleteLater()
 
     def test_wheel_filter_installed_on_all_panels(self) -> None:
         """Protect sliders in every section of the accordion."""

@@ -163,7 +163,7 @@ def start_acquisition(
     dp = widget._data_panel
     widget.write_shared_memory_command(
         freeze=1 if widget._pause_button.isChecked() else 0,
-        save_to_disk=1 if dp._save_button.isChecked() else 0,
+        save_to_disk=1 if widget._record_button.isChecked() else 0,
         save_rf=1 if dp._save_rf_checkbox.isChecked() else 0,
         save_rf_time_tag=1 if dp._save_rf_time_tag_checkbox.isChecked() else 0,
         save_bf=1 if dp._save_bf_checkbox.isChecked() else 0,
