@@ -113,16 +113,30 @@ What each layer can see depends on what is stored. EchoFrame's saved timestamp s
 (`*_rftimestamps.dat`) holds **channel 0 only**, one value per TX/RX event, in seconds,
 copied at processing time.
 
-1. **Live check in Process 2**, on the `RF` array already in hand, on **every event of
-   every channel**: both tag words of every event, then the spread across channels and
-   the step between events. First and last events alone would miss corruption in the
-   middle of an ensemble, because the writer splits a buffer into blocks and a middle
-   block can be overwritten alone (a planted 601-event block in the middle was found by
-   the all-events check and missed by the first-and-last check). The all-events gather
-   took about 28 ms against 1.2 ms for first and last, on synthetic data on a
-   development CPU: about 5% of a 0.6 s ensemble, to be measured on the host. This is
-   the only layer that sees cross-channel corruption, and it works whether or not RF or
-   timestamps are saved.
+1. **Live check in Process 2**, on the `RF` array already in hand.
+    - **Delays** need only the first and last events: `last - first` should be
+      `(N - 1) x period`, and the first tag minus the previous ensemble's last tag should
+      be one period. Both take about 0.01 ms.
+    - **Corruption** is a chunk of the buffer that comes from another ensemble, so its tags
+      are whole ensembles away. It shows up by comparing the *same* event across channels,
+      not first against last: memory is channel by channel, so a channel's first and last
+      events are about 9 MB apart, and a foreign chunk in the middle leaves both intact.
+      Check both tag words of the **first event, the last event and every 64th event, on
+      every channel**, and flag any event whose tags differ across channels.
+    - Cost, median of 15 runs on synthetic data on a development CPU, to be re-measured on
+      the host: 0.47 ms for first, last and every 64th event, against 16.9 ms for every
+      event and 0.01 ms for first and last only. With corrupted blocks planted in the middle
+      of channels, every-64th found 100% of blocks of 100 events or more, 61% of 40 events
+      and 15% of 10, while first and last alone found none. Real corruption is far larger:
+      the writer submits each RF buffer as a single write (`nWritesPerBuffer = 1`), so a
+      disk-path race comes in chunks of about 1 MB, roughly 1000 events, and a DMA race
+      overwrites a contiguous region of megabytes.
+    - Checking every event is too slow for the acquisition loop, above all for 3D, where
+      channels and ensembles are much larger. Do it offline, or in EchoFrame, where the RF
+      is already on the GPU and a small kernel could check every tag in microseconds (an
+      upstream proposal).
+    - This is the only layer that sees cross-channel corruption, and it works whether or
+      not RF or timestamps are saved.
 2. **Timestamp-file check after a recording**, from `*_rftimestamps.dat` alone, so no RF
    is needed: event-to-event spacing, gaps between ensembles, lost time, monotonic
    order. It cannot see channel mismatches or the RF write path. If the file was not
