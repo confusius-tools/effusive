@@ -237,6 +237,12 @@ function setup()
         );
     end
 
+    % Only real hardware tags its RF. Simulation and RcvData playback carry
+    % none, and checking them would report corruption that is not there.
+    % TODO: skip the check when hardware accumulation is on, once it is
+    % supported, until the effect of accumulation on the tags is known.
+    ReceiveSpec.hasTimeTags = (simulateMode == 0);
+
     triggerOutEventIndex = sequence.triggerOutEventIndex;
 
     %% Control variables (read by processRFEnsembleBlock and processRuntimeControl).
@@ -311,6 +317,7 @@ function setup()
     );
 
     %% Initialize EchoFrame MEX.
+    effusive.echoframe.configureEchoFrameEnvironment();
     if initialStorageConfig.initialized
         [BFStorageSpec, PDIStorageSpec, RFTimeTagStorageSpec, RFStorageSpec] = effusive.echoframe.configureEchoFrameStorageSpecs( ...
             'init', ...

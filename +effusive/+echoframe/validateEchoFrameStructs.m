@@ -110,6 +110,21 @@ function [ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec, PDISpec] = validateEc
         ReceiveSpec, expectedReceiveSpecFields, 'ReceiveSpec' ...
     );
 
+    % Optional fields describing the hardware time tags in the RF. EchoFrame
+    % checks every ensemble against them when `hasTimeTags` is true.
+    optionalReceiveSpecFields = {
+        'hasTimeTags', 'logical'; ...
+        'transmitReceiveTimeMus', 'double'; ...
+    };
+    for iField = 1:size(optionalReceiveSpecFields, 1)
+        fieldName = optionalReceiveSpecFields{iField, 1};
+        if isfield(ReceiveSpec, fieldName)
+            ReceiveSpec.(fieldName) = castField( ...
+                ReceiveSpec.(fieldName), optionalReceiveSpecFields{iField, 2} ...
+            );
+        end
+    end
+
     % Support old ReconSpec format where `nx` stored both dimensions.
     nxSize = size(ReconSpec.nx);
     if nxSize(2) > 1
@@ -153,6 +168,8 @@ function valueOut = castField(valueIn, expectedType)
             valueOut = int32(valueIn);
         case 'single'
             valueOut = single(valueIn);
+        case 'double'
+            valueOut = double(valueIn);
         case 'logical'
             valueOut = logical(valueIn);
         case 'char'

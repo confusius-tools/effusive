@@ -80,6 +80,9 @@ Done in simulate mode: start, record with all streams, pause and resume during a
 recording, stop. Simulate mode produces an ensemble only every few seconds, so it says
 nothing about write pressure or the DMA race. On hardware:
 
+- Effusive sets `EF_STORAGE_SLOT_RINGS_{BF,PDI,TIMETAG}=1` and `EF_PIN_RF=1` before
+  EchoFrame initializes. Check that `timings.rf_transfer` drops with the page lock, and
+  that the BF slot ring (one beamformed frame per slot) fits in memory.
 - Start at the default size and check that VSX accepts the Event array.
 - Run for several minutes without saving and watch for missed `timeToNextAcq` warnings.
 - Record for 3 minutes with every stream on, then run `check_storage_headroom` and
@@ -115,8 +118,8 @@ copied at processing time.
 
 1. **Live check, on the GPU in EchoFrame**, on the RF in device memory. It reads the tag
    of **every event on every channel** and reports (EchoFrame, `time_tag_check_gpu` and
-   `time_tag_check`, behind `echoframe_mex('set_time_tag_check', ...)` and
-   `echoframe_mex('time_tag_report')`):
+   `time_tag_check`, described by the optional `ReceiveSpec.hasTimeTags` field and read
+   with `echoframe_mex('time_tag_report')`):
     - **Corruption** is a part of the buffer that comes from another ensemble, so its tags
       are whole ensembles away from the rest: channels that disagree on the tag of an
       event, spans that differ between channels, or time stepping backwards. Every event
@@ -144,8 +147,12 @@ copied at processing time.
     - **Verified** against a plain CPU reading of the same tags: 728 patterns, shapes and
       random-tag cases agree exactly in every field, and the MATLAB harness
       `verify_time_tag_check` passes through the MEX on the GPU.
-    - A fixed hardware rate is assumed for the step check, so effusive passes the integer
-      TX/RX period of [workstream 4](#4-quantized-txrx-period).
+    - **Settings are facts about the data, not a switch.** `ReceiveSpec` gains the optional
+      fields `hasTimeTags` (default false), `transmitReceiveTimeMus` (the expected step,
+      which effusive already sets as the integer passed to `timeToNextAcq`, see
+      [workstream 4](#4-quantized-txrx-period)) and `timeTagTickSeconds` (default 25 µs, from
+      the Verasonics manual, shared with the stored timestamps). There is no enable flag:
+      the check runs whenever `hasTimeTags` is true.
     - This is the only layer that sees cross-channel corruption, and it works whether or
       not RF or timestamps are saved.
 2. **Timestamp-file check after a recording**, from `*_rftimestamps.dat` alone, so no RF
