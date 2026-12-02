@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from effusive import bids
+from effusive import bids, txrx_timing
 from effusive.napari import controls
 
 if TYPE_CHECKING:
@@ -297,34 +297,27 @@ def handle_transmit_frequency(widget: "EffusiveWidget", value: int) -> None:
         widget.schedule_flag_reset("freq_update_flag", 0)
 
 
-def handle_frame_rate(widget: "EffusiveWidget", value: int) -> None:
-    """Handle a frame rate change from the frame rate slider.
+def handle_txrx_period(widget: "EffusiveWidget", period_us: int) -> None:
+    """Handle a TX/RX period change from the frame rate slider.
 
     Parameters
     ----------
     widget : EffusiveWidget
-        Widget instance owning the frame rate controls and command channel.
-    value : int
-        New frame rate in Hz.
+        Widget instance owning the frame rate controls.
+    period_us : int
+        New time between TX/RX events [us].
 
     Returns
     -------
     None
-        This helper updates the frame rate spin box and writes a shared-memory command.
+        This helper updates the frame rate spin box and the probe defaults. The
+        period only applies when the sequence is built at startup, so no command is
+        sent to MATLAB.
     """
-    widget._sequence_panel._fps_spinbox.blockSignals(True)
-    widget._sequence_panel._fps_spinbox.setValue(value)
-    widget._sequence_panel._fps_spinbox.blockSignals(False)
+    widget._sequence_panel._fps_spinbox.set_period_us(period_us)
     probe = _current_probe_cfg(widget)
     if probe is not None:
-        probe.txrx_frame_rate_hz = value
-    if widget._shared_memory_segments:
-        widget.write_shared_memory_command(
-            frame_rate_update_flag=1, frame_rate_hz=value
-        )
-        ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-        widget._log_queue.put(f"[{ts}] [viewer] Frame rate → {value} Hz.\n")
-        widget.schedule_flag_reset("frame_rate_update_flag", 0)
+        probe.txrx_frame_rate_hz = txrx_timing.period_to_rate(period_us)
 
 
 def handle_pulse_length(widget: "EffusiveWidget", value: int) -> None:

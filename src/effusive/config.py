@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING
 import platformdirs
 import tomli_w
 
+from effusive import txrx_timing
+
 if TYPE_CHECKING:
     from effusive.napari.widget import EffusiveWidget
 
@@ -43,8 +45,10 @@ class ProbeConfig:
     ----------
     transmit_frequency_mhz : float
         Default transmit centre frequency in MHz.
-    txrx_frame_rate_hz : int
-        Default TX/RX frame rate in Hz.
+    txrx_frame_rate_hz : float
+        Default TX/RX frame rate in Hz. It is rounded to a rate the sequencer can
+        realize, which takes whole microseconds between TX/RX events, so a saved
+        rate may have decimals.
     n_transmissions : int
         Default number of plane-wave transmissions per ensemble.
     n_repeats : int
@@ -54,7 +58,7 @@ class ProbeConfig:
     """
 
     transmit_frequency_mhz: float
-    txrx_frame_rate_hz: int
+    txrx_frame_rate_hz: float
     n_transmissions: int
     n_repeats: int
     planewave_opening_angle_deg: int
@@ -503,7 +507,7 @@ def update_config_from_widget(widget: "EffusiveWidget") -> None:
     if hasattr(widget, "_sequence_panel"):
         sp = widget._sequence_panel
         probe.transmit_frequency_mhz = sp._freq_slider.value() / 1000.0
-        probe.txrx_frame_rate_hz = sp._fps_slider.value()
+        probe.txrx_frame_rate_hz = txrx_timing.period_to_rate(sp._fps_slider.value())
         probe.n_transmissions = sp._tx_count_slider.value()
         probe.n_repeats = sp._ensemble_slider.value()
         probe.planewave_opening_angle_deg = sp._angle_slider.value()

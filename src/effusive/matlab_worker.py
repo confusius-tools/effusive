@@ -47,7 +47,7 @@ JSON config keys (all optional, defaults shown):
 - `voltage`: Acquisition voltage (V). Default: 1.6.
 - `transmitAperturePercentage`: Initial TX aperture [%]. Default: 100.
 - `receiveAperturePercentage`: Initial RX aperture [%]. Default: 100.
-- `txrxFrameRate`: Acquisition frame rate [Hz]. Default: probe-specific.
+- `txrxPeriodUs`: Integer time between TX/RX events [us]. Default: probe-specific.
 - `transmitPulseLength`: Pulse length [half cycles]. Default: 3.
 - `nTransmissions`: Number of compounded transmit angles. Default: probe-specific.
 - `nRepeats`: Ensemble size. Default: probe-specific.
@@ -72,7 +72,7 @@ import warnings
 from multiprocessing import resource_tracker, shared_memory
 from pathlib import Path
 
-from effusive import bids
+from effusive import bids, txrx_timing
 from effusive import config as cf_config
 from effusive.matlab_installation import get_matlab_root
 from effusive.shared_memory import (
@@ -149,7 +149,9 @@ def _defaults_from_config(probe_name: str | None = None) -> dict:
         "voltage": acq.voltage_v,
         "transmitAperturePercentage": acq.tx_aperture_percent,
         "receiveAperturePercentage": acq.rx_aperture_percent,
-        "txrxFrameRate": probe.txrx_frame_rate_hz,
+        "txrxPeriodUs": txrx_timing.quantize_txrx_rate(
+            probe.txrx_frame_rate_hz
+        ).period_us,
         "transmitPulseLength": default_cfg.sequence.transmit_pulse_length,
         "nTransmissions": probe.n_transmissions,
         "nRepeats": probe.n_repeats,
@@ -306,7 +308,7 @@ def main(cfg: dict) -> None:
         cfg["transmitAperturePercentage"]
     )
     eng.workspace["receiveAperturePercentage"] = float(cfg["receiveAperturePercentage"])
-    eng.workspace["txrxFrameRate"] = float(cfg["txrxFrameRate"])
+    eng.workspace["txrxPeriodUs"] = float(int(cfg["txrxPeriodUs"]))
     eng.workspace["transmitPulseLength"] = float(cfg["transmitPulseLength"])
     eng.workspace["nTransmissions"] = float(cfg["nTransmissions"])
     eng.workspace["nRepeats"] = float(cfg["nRepeats"])

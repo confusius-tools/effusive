@@ -5,8 +5,10 @@ from __future__ import annotations
 import typing
 
 from qtpy import QtGui
-from qtpy.QtCore import QSize, Qt
-from qtpy.QtWidgets import QLabel, QWidget
+from qtpy.QtCore import QSize, Qt, Signal
+from qtpy.QtWidgets import QDoubleSpinBox, QLabel, QWidget
+
+from effusive import txrx_timing
 
 
 class ElidedPathLabel(QLabel):
@@ -92,3 +94,212 @@ class ElidedPathLabel(QLabel):
             self._full_text, Qt.TextElideMode.ElideRight, available
         )
         self.setText(elided)
+
+
+class TxrxRateSpinBox(QDoubleSpinBox):
+    """Frame-rate spin box that only takes rates the sequencer can realize.
+
+    The sequencer takes the time between TX/RX events in whole microseconds, so the
+    box works on that period and shows the rate it gives, in Hz. An arrow step moves
+    the period by one microsecond, and a typed rate snaps to the realized one when
+    editing finishes, not while typing.
+
+    Parameters
+    ----------
+    period_us : int
+        Initial period [us].
+    min_period_us : int, default: 20
+        Shortest allowed period [us], which is the fastest rate.
+    max_period_us : int, default: 1000
+        Longest allowed period [us], which is the slowest rate.
+    parent : QWidget, optional
+        Optional parent widget.
+
+    Attributes
+    ----------
+    period_changed : Signal
+        Emitted with the new period [us] when the user changes it. Setting it from
+        code does not emit.
+    """
+
+    period_changed = Signal(int)
+
+    _EXPLANATION = (
+        "The sequencer takes the time between TX/RX events in whole microseconds, "
+        "so the frame rate is 1e6 / period. A typed rate is rounded to the next "
+        "longer period, so the realized rate never exceeds the one you ask for."
+    )
+
+    def __init__(
+        self,
+        period_us: int,
+        min_period_us: int = 20,
+        max_period_us: int = 1000,
+        parent: QWidget | None = None,
+    ) -> None:
+        """Initialize the spin box on a period.
+
+        Parameters
+        ----------
+        period_us : int
+            Initial period [us].
+        min_period_us : int, default: 20
+            Shortest allowed period [us].
+        max_period_us : int, default: 1000
+            Longest allowed period [us].
+        parent : QWidget, optional
+            Optional parent widget.
+
+        Returns
+        -------
+        None
+            This initializer does not return a value.
+        """
+        super().__init__(parent)
+        self.setDecimals(1)
+        self.setSuffix(" Hz")
+        # valueChanged then fires when editing finishes, not for every keystroke.
+        self.setKeyboardTracking(False)
+        self._min_period_us = min_period_us
+        self._max_period_us = max_period_us
+        self._snap_note = ""
+        self._period_us = self._clamp_period(period_us)
+        self._update_range()
+        self._show_period()
+        self.editingFinished.connect(self._snap_typed_rate)
+
+    def period_us(self) -> int:
+        """Return the current period.
+
+        Returns
+        -------
+        int
+            Time between TX/RX events [us].
+        """
+        return self._period_us
+
+    def set_period_us(self, period_us: int) -> None:
+        """Set the period from code, without emitting `period_changed`.
+
+        Parameters
+        ----------
+        period_us : int
+            Time between TX/RX events [us], clamped to the allowed range.
+
+        Returns
+        -------
+        None
+            This method updates the displayed rate in place.
+        """
+        period_us = self._clamp_period(period_us)
+        if period_us == self._period_us:
+            # Already shown, and a rate that was just rounded keeps its explanation.
+            return
+        self._period_us = period_us
+        self._snap_note = ""
+        self._show_period()
+
+    def set_period_limits(self, min_period_us: int, max_period_us: int) -> None:
+        """Change the allowed periods, keeping the current one inside them.
+
+        Parameters
+        ----------
+        min_period_us : int
+            Shortest allowed period [us].
+        max_period_us : int
+            Longest allowed period [us].
+
+        Returns
+        -------
+        None
+            This method updates the range in place and does not emit.
+        """
+        self._min_period_us = min_period_us
+        self._max_period_us = max_period_us
+        self._period_us = self._clamp_period(self._period_us)
+        self._update_range()
+        self._show_period()
+
+    def stepBy(self, steps: int) -> None:
+        """Move the period by one microsecond per step, a faster rate going up.
+
+        Parameters
+        ----------
+        steps : int
+            Number of arrow steps; positive steps raise the rate.
+
+        Returns
+        -------
+        None
+            This method updates the period and emits `period_changed`.
+        """
+        self._change_period(self._period_us - steps, note="")
+
+    def _update_range(self) -> None:
+        """Set the rate range that the period limits give."""
+        self.setRange(
+            txrx_timing.period_to_rate(self._max_period_us),
+            txrx_timing.period_to_rate(self._min_period_us),
+        )
+
+    def _show_period(self) -> None:
+        """Display the rate of the current period and refresh the tooltip."""
+        self.blockSignals(True)
+        self.setValue(txrx_timing.period_to_rate(self._period_us))
+        self.blockSignals(False)
+        text = self._EXPLANATION
+        if self._snap_note:
+            text += f"\n\n{self._snap_note}"
+        self.setToolTip(text)
+
+    def _change_period(self, period_us: int, note: str) -> None:
+        """Apply a period chosen by the user and announce it if it changed.
+
+        Parameters
+        ----------
+        period_us : int
+            New period [us], clamped to the allowed range.
+        note : str
+            What to add to the tooltip, such as how a typed rate was rounded.
+
+        Returns
+        -------
+        None
+            This method updates the display and emits when the period changed.
+        """
+        period_us = self._clamp_period(period_us)
+        changed = period_us != self._period_us
+        self._period_us = period_us
+        self._snap_note = note
+        self._show_period()
+        if changed:
+            self.period_changed.emit(period_us)
+
+    def _clamp_period(self, period_us: int) -> int:
+        """Keep a period inside the allowed range.
+
+        Parameters
+        ----------
+        period_us : int
+            Period [us].
+
+        Returns
+        -------
+        int
+            The period, clamped to the allowed range.
+        """
+        return min(max(period_us, self._min_period_us), self._max_period_us)
+
+    def _snap_typed_rate(self) -> None:
+        """Round the typed rate to a realizable one once editing is finished."""
+        typed_hz = self.value()
+        period_us = self._clamp_period(
+            txrx_timing.quantize_txrx_rate(typed_hz).period_us
+        )
+        realized_hz = txrx_timing.period_to_rate(period_us)
+        note = ""
+        if abs(typed_hz - realized_hz) > txrx_timing.RATE_SNAP_HZ:
+            note = (
+                f"{typed_hz:,.1f} Hz \u2192 {realized_hz:,.1f} Hz ({period_us} \u00b5s)"
+            )
+        self._change_period(period_us, note)

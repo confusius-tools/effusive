@@ -27,7 +27,7 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 | 1 | [Receive ring and RF queue depth](#1-receive-ring-and-rf-queue-depth) | Code done and simulate-tested; hardware test pending |
 | 2 | [RF integrity checking](#2-rf-integrity-checking) | Designed |
 | 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Designed |
-| 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | Designed |
+| 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | Implemented, hardware check pending |
 | 5 | [Storage backend: io_uring, padding, O_DIRECT](#5-storage-backend) | Needs benchmark |
 | 6 | [Zarr sink](#6-zarr-sink) | Designed, needs EchoFrame change |
 | 7 | [Write benchmark](#7-write-benchmark) | Designed |
@@ -258,6 +258,25 @@ the manual does not say. To be measured on the system. The notes in
 - The tooltip always explains that the sequencer takes whole microseconds. After a snap
   it adds the typed and realized values, for example "15,000 Hz → 14,925.4 Hz (67 µs)".
 - The minimum period respects the depth round-trip.
+
+### Implemented
+
+- `effusive.txrx_timing`: `quantize_txrx_rate`, `period_to_rate` and
+  `min_txrx_period_us`, with tests. A request within 0.05 Hz above a realizable rate
+  snaps to it, so that the rate shown to 0.1 Hz can be typed back without drifting a
+  microsecond down.
+- `TxrxRateSpinBox` and the inverted period slider in the Sequence panel. The slider
+  and the spin box cover 20 to 1000 µs (1 to 50 kHz). The shortest period also respects
+  the round trip to the imaging depth (65 µs at 50 mm). VSX checks the rest.
+- MATLAB receives `txrxPeriodUs`. `configurePowerDopplerSequence` derives the realized
+  rate from it, so `TransmitSpec.txrxFrameRate`, `dopplerSamplingFrequency` and
+  `acquisitionTime` follow the integer period. The saved probe default is the realized
+  rate.
+- The frame rate is startup-only, so no runtime command was needed. The old
+  `frame_rate_hz` command was not read by MATLAB and was not a `cf_cmd` field, so it was
+  removed.
+- Hardware check: start at 12 kHz and confirm that VSX takes 84 µs and the
+  stored time tags step by 84 µs (about 3.4 ticks).
 
 ## 5. Storage backend
 

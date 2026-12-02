@@ -47,7 +47,7 @@ def build_worker_config(widget: "EffusiveWidget") -> dict:
     config["voltage"] = pp._voltage_slider.value() / 10.0
     config["transmitAperturePercentage"] = pp._tx_aperture_slider.value()
     config["receiveAperturePercentage"] = pp._rx_aperture_slider.value()
-    config["txrxFrameRate"] = sp._fps_slider.value()
+    config["txrxPeriodUs"] = sp._fps_slider.value()
     config["transmitPulseLength"] = sp._pulse_slider.value()
     config["nTransmissions"] = sp._tx_count_slider.value()
     config["nRepeats"] = sp._ensemble_slider.value()

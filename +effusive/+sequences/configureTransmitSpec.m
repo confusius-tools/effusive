@@ -9,7 +9,7 @@ function TransmitSpec = configureTransmitSpec( ...
 % numElements : int
 %     Number of transducer elements.
 % txrxFrameRate : float
-%     TX/RX frame rate [Hz].
+%     Realized TX/RX frame rate [Hz], `1e6 / txrxPeriodUs`.
 %
 %     !!! danger
 %         This parameter affects acoustic safety. Do not change without

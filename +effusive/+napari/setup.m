@@ -20,7 +20,7 @@ function setup()
 % - `voltage` (double): Initial transmit voltage [V].
 % - `transmitAperturePercentage` (double): Initial TX aperture [%].
 % - `receiveAperturePercentage` (double): Initial RX aperture [%].
-% - `txrxFrameRate` (double): Acquisition frame rate [Hz].
+% - `txrxPeriodUs` (double): Integer time between TX/RX events [us].
 % - `transmitPulseLength` (double): Pulse length [half cycles].
 % - `nTransmissions` (double): Number of compounded angles.
 % - `nRepeats` (double): Ensemble size.
@@ -84,7 +84,7 @@ function setup()
     voltage                     = evalin('base', 'voltage');
     transmitAperturePercentage  = evalin('base', 'transmitAperturePercentage');
     receiveAperturePercentage   = evalin('base', 'receiveAperturePercentage');
-    txrxFrameRate               = evalin('base', 'txrxFrameRate');
+    txrxPeriodUs                = evalin('base', 'txrxPeriodUs');
     transmitPulseLength         = evalin('base', 'transmitPulseLength');
     nTransmissions              = evalin('base', 'nTransmissions');
     nRepeats                    = evalin('base', 'nRepeats');
@@ -188,7 +188,7 @@ function setup()
     samplingMode = cfDefaultSamplingMode(probeName);
     sequence = effusive.sequences.configurePowerDopplerSequence( ...
         probeName, ...
-        txrxFrameRate=txrxFrameRate, ...
+        txrxPeriodUs=txrxPeriodUs, ...
         transmitPulseLength=transmitPulseLength, ...
         transmitFrequency=transmitFrequency, ...
         transmitAperturePercentage=transmitAperturePercentage, ...

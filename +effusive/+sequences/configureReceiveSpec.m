@@ -1,7 +1,7 @@
 function ReceiveSpec = configureReceiveSpec( ...
     numElements, numRcvChannels, transFrequencyMHz, lensCorrection, c0, ...
     samplingMode, aperturePercentage, startDepthMm, desiredEndDepthMm, ...
-    nTransmissions, nRepeats, txrxFrameRate, tgcGain, tgcControlPoints, nBuffers ...
+    nTransmissions, nRepeats, txrxPeriodUs, tgcGain, tgcControlPoints, nBuffers ...
 )
 % Configure the EchoFrame receive specification struct.
 %
@@ -30,8 +30,8 @@ function ReceiveSpec = configureReceiveSpec( ...
 %     Number of plane-wave transmit angles per ensemble.
 % nRepeats : int
 %     Ensemble size (number of full angle sweeps).
-% txrxFrameRate : float
-%     TX/RX frame rate [Hz].
+% txrxPeriodUs : integer
+%     Time between TX/RX events in whole microseconds.
 % tgcGain : float
 %     TGC gain applied uniformly when tgcControlPoints contains NaN.
 % tgcControlPoints : double (1, 8)
@@ -56,7 +56,7 @@ arguments
     desiredEndDepthMm (1,1) double
     nTransmissions (1,1) double
     nRepeats (1,1) double
-    txrxFrameRate (1,1) double
+    txrxPeriodUs (1,1) double {mustBeInteger, mustBePositive}
     tgcGain (1,1) double
     tgcControlPoints (1,8) double
     nBuffers (1,1) double
@@ -114,7 +114,8 @@ end
     ReceiveSpec.lensOffset = lensCorrection * 4 * ReceiveSpec.samples_per_wavelength;
 
     % Acquisition timing.
-    ReceiveSpec.transmitReceiveTimeMus = round(1e6 / txrxFrameRate);
+    txrxFrameRate = 1e6 / txrxPeriodUs;
+    ReceiveSpec.transmitReceiveTimeMus = txrxPeriodUs;
     ReceiveSpec.dopplerSamplingFrequency = txrxFrameRate / nTransmissions;
     ReceiveSpec.acquisitionTime = ...
         ReceiveSpec.transmitReceiveTimeMus * nTransmissions * nRepeats * 1e-6;
