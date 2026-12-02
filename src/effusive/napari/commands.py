@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from effusive import bids, txrx_timing
-from effusive.napari import controls
+from effusive.napari import controls, preflight
 
 if TYPE_CHECKING:
     from effusive.napari.widget import EffusiveWidget
@@ -96,6 +96,14 @@ def handle_save(widget: "EffusiveWidget", saving: bool) -> None:
                 return
         except ValueError:
             pass
+        if not preflight.allow_recording(widget, storage_root):
+            btn = widget._record_button
+            btn.blockSignals(True)
+            btn.setChecked(False)
+            btn.blockSignals(False)
+            controls.sync_save_controls(widget)
+            controls.refresh_control_locks(widget)
+            return
         bids.write_bids_meta_sidecar(
             task=mp._task_edit.text().strip(),
             acq=mp._acq_edit.text().strip(),

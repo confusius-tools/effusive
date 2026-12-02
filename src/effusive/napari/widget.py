@@ -494,6 +494,7 @@ class EffusiveWidget(QWidget):
         self._stack_panel = StackPanel(self)
         self._data_panel = DataPanel(self)
         self._metadata_panel.add_data_section(self._data_panel)
+        self._sequence_panel.attach_data_panel(self._data_panel)
         self._metadata_panel.refresh_previews()
 
         panel_list = [

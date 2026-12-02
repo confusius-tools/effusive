@@ -15,6 +15,7 @@ from qtpy.QtWidgets import QLabel, QWidget
 
 from effusive import bids, shared_memory
 from effusive.napari import crop as crop_helpers
+from effusive.napari import preflight
 from effusive.napari import stack as stack_helpers
 from effusive.napari.theme import ACCENT_DARK, ACCENT_LIGHT, make_lucide_icon
 
@@ -64,6 +65,31 @@ def bids_startup_ready(widget: "EffusiveWidget") -> tuple[bool, str]:
     except ValueError as error:
         return False, str(error)
     return True, "Start or stop Effusive."
+
+
+def startup_ready(widget: "EffusiveWidget", fresh: bool = False) -> tuple[bool, str]:
+    """Return whether Effusive may start: the metadata is complete and the budget fits.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget instance that owns the storage identity fields and the Sequence panel.
+    fresh : bool, default: False
+        Read the memory of the machine again before judging the budget, as when Run
+        is pressed. The GPU may be busier than when the controls last changed.
+
+    Returns
+    -------
+    tuple of bool and str
+        Pair `(ready, reason)` where `reason` is suitable for a tooltip.
+    """
+    ready, reason = bids_startup_ready(widget)
+    if not ready:
+        return ready, reason
+    blocked = preflight.startup_block_reason(widget, fresh=fresh)
+    if blocked is not None:
+        return False, blocked
+    return True, reason
 
 
 def bids_record_ready(widget: "EffusiveWidget") -> tuple[bool, str]:
@@ -152,7 +178,7 @@ def set_run_button_state(widget: "EffusiveWidget", state: str) -> None:
     widget._run_button_state = state
     widget._run_button.setObjectName(object_name)
     if state == "ready":
-        enabled = bids_startup_ready(widget)[0]
+        enabled = startup_ready(widget)[0]
     widget._run_button.setEnabled(enabled)
     _repolish(widget._run_button)
     refresh_control_locks(widget)
@@ -460,7 +486,7 @@ def refresh_control_locks(widget: "EffusiveWidget") -> None:
         record_locked or widget._stack_panel._stack_active
     )
 
-    run_ready, run_reason = bids_startup_ready(widget)
+    run_ready, run_reason = startup_ready(widget)
     run_btn = widget._run_button
     is_dark = widget._is_dark()
     disabled_fg = "#747486" if is_dark else "#8e8e9f"

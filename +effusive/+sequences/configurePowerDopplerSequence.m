@@ -202,6 +202,7 @@ end
 
     % System resource configuration (requires ReceiveSpec for buffer sizing).
     Resource = effusive.sequences.configureResource(ReceiveSpec, options.c0);
+    effusive.sequences.assertReceiveBufferFits(Resource);
 
     % Image reconstruction specification.
     ReconSpec = struct( ...

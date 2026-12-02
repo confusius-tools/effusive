@@ -1,0 +1,528 @@
+{
+ "receive": [
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 256,
+   "n_samples_iq": 128,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 256,
+   "n_samples_iq": 128,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 256,
+   "n_samples_iq": 128,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 512,
+   "n_samples_iq": 256,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 512,
+   "n_samples_iq": 256,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 512,
+   "n_samples_iq": 256,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 896,
+   "n_samples_iq": 448,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 896,
+   "n_samples_iq": 448,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 896,
+   "n_samples_iq": 448,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 2176,
+   "n_samples_iq": 1088,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 2176,
+   "n_samples_iq": 1088,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 15.625,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 2048,
+   "n_samples_iq": 1024,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 256,
+   "n_samples_iq": 128,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 256,
+   "n_samples_iq": 128,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 256,
+   "n_samples_iq": 128,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 640,
+   "n_samples_iq": 320,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 640,
+   "n_samples_iq": 320,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 640,
+   "n_samples_iq": 320,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 1024,
+   "n_samples_iq": 512,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 1024,
+   "n_samples_iq": 512,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 1024,
+   "n_samples_iq": 512,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 2560,
+   "n_samples_iq": 1280,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 2560,
+   "n_samples_iq": 1280,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS67BW",
+   "frequency_mhz": 28.0,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 2432,
+   "n_samples_iq": 1216,
+   "samples_per_wavelength": 1.3333333333333333
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 384,
+   "n_samples_iq": 192,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 384,
+   "n_samples_iq": 192,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 384,
+   "n_samples_iq": 192,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 768,
+   "n_samples_iq": 384,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 640,
+   "n_samples_iq": 320,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 640,
+   "n_samples_iq": 320,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 1152,
+   "n_samples_iq": 576,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 1152,
+   "n_samples_iq": 576,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 1152,
+   "n_samples_iq": 576,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 2816,
+   "n_samples_iq": 1408,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 2688,
+   "n_samples_iq": 1344,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 20.0,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 2688,
+   "n_samples_iq": 1344,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 256,
+   "n_samples_iq": 128,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 256,
+   "n_samples_iq": 128,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 5.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 256,
+   "n_samples_iq": 128,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 384,
+   "n_samples_iq": 192,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 384,
+   "n_samples_iq": 192,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 12.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 384,
+   "n_samples_iq": 192,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 640,
+   "n_samples_iq": 320,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 640,
+   "n_samples_iq": 320,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 20.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 640,
+   "n_samples_iq": 320,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1480.0,
+   "n_samples": 1408,
+   "n_samples_iq": 704,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1510.0,
+   "n_samples": 1408,
+   "n_samples_iq": 704,
+   "samples_per_wavelength": 2.0
+  },
+  {
+   "mode": "BS100BW",
+   "frequency_mhz": 10.0,
+   "depth_mm": 50.0,
+   "sound_speed_m_s": 1540.0,
+   "n_samples": 1408,
+   "n_samples_iq": 704,
+   "samples_per_wavelength": 2.0
+  }
+ ],
+ "gpu": [
+  {
+   "n_samples_iq": 256,
+   "n_transmissions": 30,
+   "n_repeats": 300,
+   "nz": 256,
+   "nx": 256,
+   "breakdown": {
+    "rfPadded": 2359296000.0,
+    "rfFourier": 2359296000.0,
+    "bf": 157286400.0,
+    "delayIndices": 3932160.0,
+    "interpWeights": 7864320.0,
+    "pdi": 262144.0,
+    "covariance": 360000.0,
+    "cufftExtra": 235929600.0
+   },
+   "estimated_bytes": 6661494611.2
+  },
+  {
+   "n_samples_iq": 256,
+   "n_transmissions": 15,
+   "n_repeats": 300,
+   "nz": 256,
+   "nx": 256,
+   "breakdown": {
+    "rfPadded": 1179648000.0,
+    "rfFourier": 1179648000.0,
+    "bf": 157286400.0,
+    "delayIndices": 1966080.0,
+    "interpWeights": 3932160.0,
+    "pdi": 262144.0,
+    "covariance": 360000.0,
+    "cufftExtra": 117964800.0
+   },
+   "estimated_bytes": 3433387859.2000003
+  },
+  {
+   "n_samples_iq": 512,
+   "n_transmissions": 30,
+   "n_repeats": 200,
+   "nz": 512,
+   "nx": 256,
+   "breakdown": {
+    "rfPadded": 3145728000.0,
+    "rfFourier": 3145728000.0,
+    "bf": 209715200.0,
+    "delayIndices": 7864320.0,
+    "interpWeights": 15728640.0,
+    "pdi": 524288.0,
+    "covariance": 160000.0,
+    "cufftExtra": 314572800.0
+   },
+   "estimated_bytes": 8892027622.4
+  },
+  {
+   "n_samples_iq": 128,
+   "n_transmissions": 5,
+   "n_repeats": 100,
+   "nz": 128,
+   "nx": 256,
+   "breakdown": {
+    "rfPadded": 65536000.0,
+    "rfFourier": 65536000.0,
+    "bf": 26214400.0,
+    "delayIndices": 327680.0,
+    "interpWeights": 655360.0,
+    "pdi": 131072.0,
+    "covariance": 40000.0,
+    "cufftExtra": 6553600.0
+   },
+   "estimated_bytes": 214492345.6
+  },
+  {
+   "n_samples_iq": 256,
+   "n_transmissions": 30,
+   "n_repeats": 300,
+   "nz": 256,
+   "nx": 128,
+   "breakdown": {
+    "rfPadded": 2359296000.0,
+    "rfFourier": 2359296000.0,
+    "bf": 78643200.0,
+    "delayIndices": 3932160.0,
+    "interpWeights": 7864320.0,
+    "pdi": 131072.0,
+    "covariance": 360000.0,
+    "cufftExtra": 235929600.0
+   },
+   "estimated_bytes": 6559088057.6
+  }
+ ]
+}

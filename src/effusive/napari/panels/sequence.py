@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import time
 from typing import TYPE_CHECKING
 
 from qtpy.QtCore import Qt
@@ -20,8 +21,9 @@ from qtpy.QtWidgets import (
 )
 
 from effusive import config as cf_config
-from effusive import txrx_timing
+from effusive import budget, txrx_timing
 from effusive.napari import commands
+from effusive.napari import preflight
 from effusive.napari.components import LogPeriodSlider, TxrxRateSpinBox
 from effusive.napari.panels.common import (
     add_labeled_form_row,
@@ -32,6 +34,9 @@ from effusive.napari.panels.common import (
 
 if TYPE_CHECKING:
     from effusive.napari.widget import EffusiveWidget
+
+RESOURCES_MAX_AGE_S = 3.0
+"""How long a reading of the host and GPU memory is reused by the readout."""
 
 # The frame-rate controls span the sequencer's shortest period to 1 kHz. The shortest
 # period actually reachable is set by the imaging depth, see `_update_period_limits`.
@@ -319,6 +324,33 @@ class SequencePanel(QWidget):
 
         layout.addLayout(form)
 
+        # What the controls ask of the host, the GPU and the drive.
+        self.budget: budget.AcquisitionBudget | None = None
+        self._resources = budget.SystemResources()
+        self._resources_read_at = float("-inf")
+        self._data_panel = None
+        self._budget_label = QLabel()
+        self._budget_label.setTextFormat(Qt.TextFormat.RichText)
+        self._budget_label.setWordWrap(True)
+        self._budget_label.setObjectName("budget_readout")
+        self._budget_label.setToolTip(
+            "What the current settings ask of the host memory, the GPU and the drive. "
+            "Errors stop Effusive from starting; warnings do not."
+        )
+        layout.addWidget(self._budget_label)
+        for signal in (
+            self._freq_slider.valueChanged,
+            self._tx_count_slider.valueChanged,
+            self._ensemble_slider.valueChanged,
+            self._depth_spinbox.valueChanged,
+            self._sound_speed_spinbox.valueChanged,
+            self._fps_slider.period_changed,
+            self._fps_spinbox.period_changed,
+            self._probe_combo.currentTextChanged,
+        ):
+            signal.connect(lambda *_: self.refresh_budget())
+        self.refresh_budget()
+
         self._sequence_reset_button = QPushButton("Reset to defaults")
         self._sequence_reset_button.clicked.connect(self.reset_to_defaults)
         layout.addWidget(self._sequence_reset_button)
@@ -347,6 +379,79 @@ class SequencePanel(QWidget):
         """Show a period on both frame-rate controls without announcing it."""
         self._fps_slider.set_period_us(period_us)
         self._fps_spinbox.set_period_us(period_us)
+
+    def attach_data_panel(self, data_panel) -> None:
+        """Follow the streams chosen for recording, which set the data rate.
+
+        Parameters
+        ----------
+        data_panel : DataPanel
+            Panel with the save checkboxes. It is built after this one.
+
+        Returns
+        -------
+        None
+            This method connects the checkboxes and refreshes the readout.
+        """
+        self._data_panel = data_panel
+        for checkbox in (
+            data_panel._save_rf_checkbox,
+            data_panel._save_rf_time_tag_checkbox,
+            data_panel._save_bf_checkbox,
+            data_panel._save_pdi_checkbox,
+        ):
+            checkbox.toggled.connect(lambda *_: self.refresh_budget())
+        self.refresh_budget()
+
+    def acquisition_inputs(self) -> budget.AcquisitionInputs:
+        """Read what the controls ask of the acquisition.
+
+        Returns
+        -------
+        budget.AcquisitionInputs
+            The sequence settings and the streams chosen for recording.
+        """
+        data = self._data_panel
+        return budget.AcquisitionInputs(
+            frequency_mhz=self._freq_slider.value() / 1000.0,
+            sampling_mode=budget.default_sampling_mode(self._probe_combo.currentText()),
+            n_transmissions=self._tx_count_slider.value(),
+            n_repeats=self._ensemble_slider.value(),
+            txrx_period_us=self._fps_slider.period_us(),
+            depth_mm=self._depth_spinbox.value(),
+            sound_speed_m_s=self._sound_speed_spinbox.value(),
+            save_rf=True if data is None else data._save_rf_checkbox.isChecked(),
+            save_bf=True if data is None else data._save_bf_checkbox.isChecked(),
+            save_pdi=True if data is None else data._save_pdi_checkbox.isChecked(),
+            save_time_tags=True
+            if data is None
+            else data._save_rf_time_tag_checkbox.isChecked(),
+            rf_queue_depth=preflight.rf_queue_depth_override(),
+        )
+
+    def refresh_budget(self, fresh_resources: bool = False) -> None:
+        """Recompute the pre-flight budget and show it.
+
+        Parameters
+        ----------
+        fresh_resources : bool, default: False
+            Read the memory of the machine again. Otherwise a reading of the last few
+            seconds is reused, so that dragging a slider does not call `nvidia-smi`
+            at every step.
+
+        Returns
+        -------
+        None
+            This method updates `budget` and the readout in place.
+        """
+        now = time.monotonic()
+        if fresh_resources or now - self._resources_read_at > RESOURCES_MAX_AGE_S:
+            self._resources = budget.query_system_resources()
+            self._resources_read_at = now
+        self.budget = budget.compute_acquisition_budget(
+            self.acquisition_inputs(), self._resources
+        )
+        self._budget_label.setText(preflight.format_readout(self.budget))
 
     def _on_sound_speed_changed(self, value: float) -> None:
         """Keep the config and the frame-rate limit in step with the speed of sound.

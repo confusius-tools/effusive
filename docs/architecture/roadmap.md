@@ -26,7 +26,7 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 |---|------------|--------|
 | 1 | [Receive ring and RF queue depth](#1-receive-ring-and-rf-queue-depth) | Code done and simulate-tested; hardware test pending |
 | 2 | [RF integrity checking](#2-rf-integrity-checking) | Layer 1 implemented, hardware check pending; layers 2 and 3 designed |
-| 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Designed |
+| 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Tiers 0 and 1 implemented, for review; tier 2 needs the write benchmark |
 | 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | Implemented, hardware check pending |
 | 5 | [Storage backend: io_uring, padding, O_DIRECT](#5-storage-backend) | Needs benchmark |
 | 6 | [Zarr sink](#6-zarr-sink) | Designed, needs EchoFrame change |
@@ -257,6 +257,54 @@ the manual does not say. To be measured on the system. The notes in
   when free space changes a lot. Tier 1 uses the cached rate to predict the maximum
   continuous duration before the drive falls behind.
 - After each recording, run EchoFrame's `check_storage_headroom` and surface its summary.
+
+### Implemented
+
+**Tier 0, the budget.** `effusive.budget.compute_acquisition_budget` is a pure function of
+the controls and of what it could read about the machine. The Sequence panel shows its
+result under the controls as a green, amber or red readout, and it updates as any control
+changes, including the streams chosen for recording. It checks:
+
+| Check | Error when | Warning when |
+|-------|------------|--------------|
+| Receive buffer limit | one RF ensemble is above 2 GiB | above 90% of it |
+| Pinned host memory (receive ring and BF slots) | above 80% of the host RAM | above 50% |
+| GPU memory (EchoFrame's `check_gpu_memory_fit` arithmetic, 1.3× headroom) | the estimate exceeds the free VRAM | above 85% of it |
+| RF write queue against the receive ring | `EF_RF_STORAGE_BUFFERS` is deeper than the ring | |
+| TX/RX period against the depth round trip | the period is shorter | |
+
+It also says, always, how much RF one ensemble is, the data rate of the hardware, and what
+the streams chosen for recording write per second. Free VRAM comes from `nvidia-smi`, as
+in EchoFrame, and a reading is reused for 3 s, so dragging a slider does not call it at
+every step. Pressing Run reads it again. **An error disables Run** with the reason in its
+tooltip, and the start is refused with the reason in the log. Warnings do not block.
+
+The thresholds of the host memory (50% and 80%) and of the GPU warning (85%) are
+judgement calls, not measurements. Everything else is a limit of the hardware or of
+EchoFrame.
+
+The arithmetic is not trusted to match MATLAB by inspection:
+`tests/fixtures/budget_from_matlab.json` holds values computed by `configureReceiveSpec`
+(48 combinations of probe mode, frequency, depth and speed of sound) and by EchoFrame's
+`check_gpu_memory_fit` (5 sizes). `tests/test_budget.py` checks the Python against it and
+`tests/matlab/PreflightTest.m` checks that MATLAB still gives those values. MATLAB also
+asserts the 2 GiB limit where the sequence is built (`assertReceiveBufferFits`).
+
+**Tier 1, recording.** When a recording starts, the free space of the drive that holds the
+storage folder is compared with the write rate of the streams chosen, with a 10% margin:
+less than a minute of recording is refused, less than ten minutes draws a warning, and the
+log is not touched otherwise. A folder that does not exist yet is judged by its nearest
+existing parent.
+
+**Not implemented.** Tier 2, the drive benchmark, and with it the check of the data rate
+against what the drive can sustain: the readout gives the rate, but nothing yet says
+whether the drive keeps up. The after-recording `check_storage_headroom` summary is not
+surfaced either. Both wait for the write benchmark
+([workstream 7](#7-write-benchmark)).
+
+**What the first numbers say.** On a 12 GB GPU that also drives a desktop, the GPU, not
+the 2 GiB receive limit, is what binds: the default needs about 6.7 GB, and 11 GB at 500
+repeats, long before one ensemble reaches 2 GiB.
 
 ## 4. Quantized TX/RX period
 

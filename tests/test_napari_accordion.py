@@ -30,6 +30,9 @@ class _Panel(QWidget):
     def add_data_section(self, section: QWidget) -> None:
         """Ignore the embedded data section in these layout tests."""
 
+    def attach_data_panel(self, data_panel: QWidget) -> None:
+        """Ignore the data panel, which only feeds the pre-flight readout."""
+
 
 class AccordionTests(unittest.TestCase):
     """Ensure the latest section selection wins over interrupted animations."""

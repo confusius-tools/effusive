@@ -159,6 +159,7 @@ class TxrxRateSpinBox(QDoubleSpinBox):
         super().__init__(parent)
         self.setDecimals(1)
         self.setSuffix(" Hz")
+        self.setGroupSeparatorShown(True)
         # valueChanged then fires when editing finishes, not for every keystroke.
         self.setKeyboardTracking(False)
         self._min_period_us = min_period_us

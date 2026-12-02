@@ -105,7 +105,7 @@ def start_acquisition(
     None
         This helper mutates widget state in place.
     """
-    run_ready, run_reason = controls.bids_startup_ready(widget)
+    run_ready, run_reason = controls.startup_ready(widget, fresh=True)
     if not run_ready:
         ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
         widget._log_queue.put(f"[{ts}] [viewer] Start rejected: {run_reason}\n")
