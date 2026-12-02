@@ -188,3 +188,10 @@ for k = 0:2
     fprintf('event %d: tag %d (%.1f us)\n', k, tag, tag * 25);
 end
 ```
+
+## If MATLAB dies with `Eigen decomposition failed`
+
+An intermittent EchoFrame abort (`Eigen decomposition failed, info = N`, usually close to
+the covariance size) ends MATLAB from inside the PDI step. It was reproduced on a
+simulated sequence without any storage. If it happens on hardware, note how many
+ensembles had been processed and send the MATLAB log together with the sequence settings.

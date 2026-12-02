@@ -26,11 +26,11 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 |---|------------|--------|
 | 1 | [Receive ring and RF queue depth](#1-receive-ring-and-rf-queue-depth) | Code done and simulate-tested; hardware test pending |
 | 2 | [RF integrity checking](#2-rf-integrity-checking) | Layer 1 implemented, hardware check pending; layers 2 and 3 designed |
-| 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Tiers 0 and 1 implemented, for review; tier 2 needs the write benchmark |
+| 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Tiers 0 and 1 implemented, including the DMA throughput check; tier 2 needs the effusive integration of the benchmark |
 | 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | Implemented, hardware check pending |
 | 5 | [Storage backend: io_uring, padding, O_DIRECT](#5-storage-backend) | Needs benchmark |
 | 6 | [Zarr sink](#6-zarr-sink) | Designed, needs EchoFrame change |
-| 7 | [Write benchmark](#7-write-benchmark) | Designed |
+| 7 | [Write benchmark](#7-write-benchmark) | End-to-end `storage_endurance` in EchoFrame; effusive integration pending |
 | 8 | [Hardware accumulation](#8-hardware-accumulation) | Designed, needs hardware experiments |
 | 9 | [RF snapshot clipping display](#9-rf-snapshot-clipping-display) | Implemented, hardware check pending |
 | 10 | [EchoFrame options as specs, not environment variables](#10-echoframe-options-as-specs) | Idea |
@@ -253,12 +253,13 @@ the manual does not say. To be measured on the system. The notes in
   as a green/amber/red readout in the Sequence panel. MATLAB re-asserts the hard limits
   at startup against shared test fixtures. Errors (data-loss conditions) block;
   warnings do not.
+- **DMA throughput belongs in tier 0.** RF rate against `system.dma_bandwidth_gib_s`:
+  warn above 70%, error above 95%.
 - **GPU fit belongs in tier 0.** The out-of-memory failure above would have been
   caught by it. Port the arithmetic of EchoFrame's `check_gpu_memory_fit`, and query
   free VRAM with `nvidia-smi`.
-- Tier 2 uses the Python write benchmark ([Write benchmark](#7-write-benchmark)) when no
-  MATLAB is needed, and EchoFrame's `benchmark_storage` (endurance mode) when the real
-  end-to-end path is the question. Results are cached with a timestamp and invalidated
+- Tier 2 uses EchoFrame's `storage_endurance` ([Write benchmark](#7-write-benchmark)),
+  the real end-to-end path. Results are cached with a timestamp and invalidated
   when free space changes a lot. Tier 1 uses the cached rate to predict the maximum
   continuous duration before the drive falls behind.
 - After each recording, run EchoFrame's `check_storage_headroom` and surface its summary.
@@ -509,56 +510,52 @@ period, realized rates, and the BIDS entities.
 
 ## 7. Write benchmark
 
-A standalone harness under `utilities/`, run through a `just` recipe. It measures what
-matters for recording: can the sink keep up with realistic traffic from several
-concurrent streams, on this machine and on the acquisition host.
+**Redefined:** the question is not "how fast can the drive write" but "can this machine
+run the sequence end to end": beamforming, PDI and saving together. The benchmark is
+EchoFrame's `storage_endurance` (also what `benchmark_storage` endurance mode runs), and
+effusive consumes its result. A standalone write-only harness would miss the GPU and the
+interference between stages, so it is dropped.
 
-### Workload
+### What it does
 
-Each stream has a record size and a period computed from a sequence configuration. For
-the default (30 angles, 300 repeats, 12 mm, 15 kHz):
+- Builds random-looking RF of the exact size of the configured sequence, so neither the
+  page cache nor compression flatter the drive. A small pool of distinct buffers is
+  cycled; valid continuous time tags are planted in place.
+- Runs the production writer of the current OS through the MEX (Linux or Windows), in a
+  closed loop with the real `process(RF, true)`, for a configurable volume.
+- Stream sets: RF only, BF only, RF + BF, the effusive default, and all four.
+- Reports the settled rate (after the SLC cache is exhausted), the rate needed by the
+  sequence, and a verdict: `sustainable` (margin at least 1.25 and the ring never
+  overrun), `marginal`, `not_sustainable` or `does_not_fit`. The result is also written
+  as machine-readable JSON.
 
-| Stream | Record | Period |
-|--------|--------|--------|
-| RF | 1.10 GiB | 0.6 s |
-| BF | 150 MiB | 0.6 s |
-| PDI | 0.25 MiB | 0.6 s |
-| RF time tags | 70 KiB | 0.6 s |
+### Receive ring replay
 
-A paced producer fills a ring of pre-allocated, aligned buffers (incompressible data)
-once per period, like the hardware. If the writer has not released the slot that is
-needed next, that is counted as an **overrun**: corruption or a hardware stall in
-production. Modes: paced at 1.0× and 1.25×, and unpaced for peak throughput. Runs are
-long enough to pass the SLC-cache cliff, clamped to half the free space.
+The measured service and write times are replayed against the receive ring: acquisition
+of ensemble k runs during `[kT, (k+1)T]`, the data arrive after the DMA delay, are
+processed in order, and the slot is released once the write completes. The replay reports
+the buffers required and the slot lifetime (p50, p99, max). An **overrun** means the
+hardware would have overwritten a frame still held.
 
-### Backends, per stream
+### DMA
 
-- Buffered `pwrite` with periodic `fdatasync`.
-- `O_DIRECT` with a thread pool (approximates glibc AIO).
-- `O_DIRECT` with `O_DSYNC`.
-- io_uring at depths 1 to 8 and block sizes 1, 4 and 16 MiB (via `fio` or a liburing
-  binding).
+The Verasonics host link is a hardware limit that cannot be measured from software, so
+it is modelled:
 
-Each of these as a single large file and as one file per ensemble (the Zarr layout).
-Backends are assigned **per stream**, for example RF on io_uring `O_DIRECT` with the
-others buffered, to measure interference between concurrent streams.
+- **Throughput check** (pre-flight, tier 0): RF rate over the link bandwidth
+  (`system.dma_bandwidth_gib_s`, default 6 GiB/s for a Gen3 x8 link). Warn above 70%,
+  error above 95%. A split adapter such as the 260-D halves the effective bandwidth:
+  set the option accordingly.
+- **Slot lifetime** (ring replay): the DMA time delays the arrival of each ensemble, so
+  it lengthens how long a slot is held. It is not added to the processing time, because
+  the transfer overlaps the next acquisition.
 
-### Metrics
+### Still open
 
-- Per stream: submit-to-complete latency (p50, p99, max), throughput per interval,
-  overrun count.
-- Aggregate: total throughput, CPU time (user and system), and `Dirty` and `Writeback`
-  from `/proc/meminfo`.
-- Latency of the small streams while RF is in flight.
-- System info: kernel, filesystem, device, free space, dirty-ratio sysctls.
-
-Output is CSV plus a plot. Run it on a fresh drive and again at about 80% full.
-
-### Relation to EchoFrame
-
-The harness runs where no MATLAB is needed. EchoFrame's `benchmark_storage` (endurance
-mode) stays the end-to-end reference for the real writer, and the harness is
-cross-checked against it once.
+- A known intermittent EchoFrame abort (`Eigen decomposition failed` in the PDI
+  covariance step) can end a benchmark run; see the hardware test plan.
+- io_uring and Zarr backends wait for the measurements this benchmark produces.
+- Tier 2 integration in the Sequence panel (button, subprocess, cached result).
 
 ## 8. Hardware accumulation
 

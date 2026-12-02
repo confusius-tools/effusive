@@ -336,7 +336,9 @@ class SequencePanel(QWidget):
 
         # What the controls ask of the host and GPU.
         self.budget: budget.AcquisitionBudget | None = None
-        self._resources = budget.SystemResources()
+        self._resources = budget.SystemResources(
+            dma_bandwidth_bytes_s=self._dma_bandwidth_bytes_s()
+        )
         self._resources_read_at = float("-inf")
         self._data_panel: DataPanel | None = None
         group = preflight.PreflightGroup()
@@ -478,6 +480,16 @@ class SequencePanel(QWidget):
             rf_queue_depth=preflight.rf_queue_depth_override(),
         )
 
+    def _dma_bandwidth_bytes_s(self) -> float:
+        """Return the DMA bandwidth from the configuration, in bytes per second.
+
+        Returns
+        -------
+        float
+            Bandwidth of the link that carries the RF to the host.
+        """
+        return self._widget._config.system.dma_bandwidth_gib_s * 1024**3
+
     def refresh_budget(self, fresh_resources: bool = False) -> None:
         """Recompute the pre-flight budget and show it.
 
@@ -498,7 +510,9 @@ class SequencePanel(QWidget):
         if idle and (
             fresh_resources or now - self._resources_read_at > RESOURCES_MAX_AGE_S
         ):
-            self._resources = budget.query_system_resources()
+            self._resources = budget.query_system_resources(
+                self._widget._config.system.dma_bandwidth_gib_s
+            )
             self._resources_read_at = now
         self.budget = budget.compute_acquisition_budget(
             self.acquisition_inputs(), self._resources, check_startup=idle

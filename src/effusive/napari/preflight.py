@@ -70,10 +70,15 @@ class PreflightGroup(QGroupBox):
             This method updates the labels in place.
         """
         self._checks.setText(format_readout(result, dark=dark))
+        dma = (
+            f" · DMA {result.dma_utilization:.0%}"
+            if result.dma_utilization is not None
+            else ""
+        )
         self._ensemble.setText(
             f"RF ensemble: {result.ensemble_period_s:.3g} s · "
             f"{budget.format_bytes(result.rf_ensemble_bytes)} · "
-            f"{budget.format_bytes(result.rf_rate_bytes_s)}/s"
+            f"{budget.format_bytes(result.rf_rate_bytes_s)}/s{dma}"
         )
 
 

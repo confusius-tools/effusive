@@ -226,6 +226,62 @@ def test_checks_that_need_the_machine_are_skipped_when_it_is_unknown() -> None:
     assert result.status == "ok"
 
 
+def _with_dma(gib_s: float | None) -> SystemResources:
+    return replace(
+        ROOMY, dma_bandwidth_bytes_s=None if gib_s is None else gib_s * 2**30
+    )
+
+
+def test_the_dma_utilization_is_the_rf_rate_over_the_link() -> None:
+    result = budget.compute_acquisition_budget(DEFAULT, _with_dma(6.0))
+    # 1.10 GiB every 0.603 s is 1.82 GiB/s, 30% of 6 GiB/s.
+    assert result.dma_utilization == pytest.approx(1_179_648_000 / 0.603 / (6 * 2**30))
+    assert result.dma_utilization == pytest.approx(0.3036, abs=1e-3)
+    # The DMA of one ensemble runs in the background: it is the time a frame is held.
+    assert result.dma_seconds == pytest.approx(1_179_648_000 / (6 * 2**30))
+    assert "dma" not in {f.key for f in result.findings}
+
+
+def test_without_a_dma_bandwidth_nothing_is_said_about_it() -> None:
+    result = budget.compute_acquisition_budget(DEFAULT, _with_dma(None))
+    assert result.dma_utilization is None
+    assert result.dma_seconds is None
+    assert "dma" not in {f.key for f in result.findings}
+
+
+def test_a_dma_link_above_70_percent_warns_and_above_95_fails() -> None:
+    # The default needs 1.82 GiB/s.
+    warn = budget.compute_acquisition_budget(DEFAULT, _with_dma(2.4))  # 76%
+    assert _keys(warn, "warning") == {"dma"}
+    message = next(f.message for f in warn.findings if f.key == "dma")
+    assert "1.82 GiB/s of the 2.40 GiB/s link (76%)" in message
+    fail = budget.compute_acquisition_budget(DEFAULT, _with_dma(1.8))  # 101%
+    assert _keys(fail, "error") == {"dma"}
+    assert "cannot move it to the host" in next(
+        f.message for f in fail.errors if f.key == "dma"
+    )
+    between = budget.compute_acquisition_budget(DEFAULT, _with_dma(2.0))  # 91%
+    assert _keys(between, "error") == set()
+    assert _keys(between, "warning") == {"dma"}
+
+
+def test_halving_the_link_for_a_split_adapter_doubles_the_utilization() -> None:
+    # The 260-D adapter splits the lanes for a 128-channel array. At the default
+    # sequence that is 61%, which is still below the warning.
+    full = budget.compute_acquisition_budget(DEFAULT, _with_dma(6.0))
+    split = budget.compute_acquisition_budget(DEFAULT, _with_dma(3.0))
+    assert split.dma_utilization == pytest.approx(2 * full.dma_utilization)
+    assert "dma" not in {f.key for f in split.findings}
+
+
+def test_the_dma_figures_are_there_while_running_but_the_startup_checks_are_not() -> None:
+    running = budget.compute_acquisition_budget(
+        DEFAULT, _with_dma(1.8), check_startup=False
+    )
+    assert running.dma_utilization is not None
+    assert running.findings == ()
+
+
 def test_the_findings_come_with_errors_first() -> None:
     result = budget.compute_acquisition_budget(
         replace(DEFAULT, n_repeats=600, txrx_period_us=10), ROOMY

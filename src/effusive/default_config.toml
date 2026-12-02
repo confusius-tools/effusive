@@ -9,6 +9,7 @@ simulate_mode = true
 udp_control_enabled = true
 udp_control_port = 1025
 rf_clipping_level = 16384
+dma_bandwidth_gib_s = 6.0
 
 [probe_defaults.L22-14v]
 transmit_frequency_mhz = 15.625

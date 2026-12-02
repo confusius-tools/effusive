@@ -96,6 +96,55 @@ class ReadoutTextTests(unittest.TestCase):
         self.assertIn("&lt;b&gt;bold&lt;/b&gt; &amp; more", preflight.format_readout(result))
 
 
+class DmaConfigTests(unittest.TestCase):
+    """The DMA link is a setting, and the readout shows how much of it is used."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Keep a Qt application alive for all tests."""
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_the_shipped_bandwidth_is_six_gibibytes_per_second(self) -> None:
+        self.assertEqual(config.load_default_config().system.dma_bandwidth_gib_s, 6.0)
+
+    def test_a_config_written_before_the_setting_still_builds(self) -> None:
+        system = config.SystemConfig(default_probe="L22-14v", storage_path="")
+        self.assertEqual(system.dma_bandwidth_gib_s, 6.0)
+
+    def _panel(self, resources: budget.SystemResources) -> tuple[MagicMock, SequencePanel]:
+        owner = MagicMock()
+        owner._config = config.load_default_config()
+        owner._worker_cfg = {}
+        owner._run_button_state = "ready"
+        owner._is_dark.return_value = False
+        with (
+            patch.object(budget, "query_system_resources", return_value=resources) as query,
+            patch.object(config, "save_config"),
+            patch.object(controls, "refresh_control_locks"),
+            patch.object(stack_helpers, "refresh_stack_controls"),
+        ):
+            panel = SequencePanel(owner)
+        owner._sequence_panel = panel
+        self.addCleanup(panel.deleteLater)
+        return query, panel
+
+    def test_the_panel_passes_the_configured_bandwidth_to_the_query(self) -> None:
+        query, _ = self._panel(ROOMY)
+        query.assert_called_with(6.0)
+
+    def test_the_readout_shows_how_much_of_the_link_is_used(self) -> None:
+        with_dma = replace(ROOMY, dma_bandwidth_bytes_s=6 * 2**30)
+        _, panel = self._panel(with_dma)
+        group = panel._preflight_groups[0]
+        self.assertTrue(group._ensemble.text().endswith(" · DMA 30%"))
+
+    def test_a_link_too_slow_for_the_rate_blocks_the_start(self) -> None:
+        slow = replace(ROOMY, dma_bandwidth_bytes_s=1.5 * 2**30)
+        _, panel = self._panel(slow)
+        self.assertEqual(panel.budget.status, "error")
+        self.assertIn("dma", {f.key for f in panel.budget.errors})
+
+
 class QueueOverrideTests(unittest.TestCase):
     """The RF write queue can be set apart from the ring through the environment."""
 

@@ -72,6 +72,15 @@ to hold the operating system, MATLAB and napari."""
 GPU_WARNING_FRACTION = 0.85
 """A GPU estimate above this share of the free VRAM draws a warning."""
 
+DMA_WARNING_FRACTION = 0.7
+"""The RF rate above this share of the DMA link draws a warning: the link is rarely
+used at its full theoretical rate, and a burst has no room."""
+
+DMA_ERROR_FRACTION = 0.95
+"""The RF rate above this share of the DMA link draws an error. The paper on
+continuous Verasonics acquisitions calls the DMA rate an absolute limit that cannot
+be exceeded."""
+
 DISK_FREE_ERROR_S = 60.0
 """Recording is refused when the free space holds less than this much recording."""
 
@@ -301,11 +310,16 @@ class SystemResources:
         Free GPU memory now, or None when unknown.
     gpu_total_bytes : int, optional
         Total GPU memory, or None when unknown.
+    dma_bandwidth_bytes_s : float, optional
+        Bandwidth of the DMA link from the Verasonics hardware to the host [bytes/s],
+        or None when it is not set. It is a property of the hardware and the host
+        slot, not something that can be read, so it comes from the configuration.
     """
 
     host_ram_bytes: int | None = None
     gpu_free_bytes: int | None = None
     gpu_total_bytes: int | None = None
+    dma_bandwidth_bytes_s: float | None = None
 
 
 @dataclass(frozen=True)
@@ -354,6 +368,12 @@ class AcquisitionBudget:
         transient workspace.
     findings : tuple[Finding, ...]
         Everything the checks found, errors first.
+    dma_utilization : float, optional
+        The RF rate as a share of the DMA link, or None when the bandwidth is not set.
+    dma_seconds : float, optional
+        Time the DMA of one ensemble takes, or None when the bandwidth is not set. It
+        runs in the background, so it is the time a receive frame is held, not time
+        added to the processing.
     """
 
     n_samples: int
@@ -369,6 +389,8 @@ class AcquisitionBudget:
     host_ring_bytes: int
     gpu_estimate_bytes: float
     findings: tuple[Finding, ...]
+    dma_utilization: float | None = None
+    dma_seconds: float | None = None
 
     @property
     def status(self) -> Literal["ok", "warning", "error"]:
@@ -551,6 +573,7 @@ def compute_acquisition_budget(
     # the worker ever took at the default size.
     gpu_estimate = sum(gpu.values()) + GPU_CONTEXT_BYTES + GPU_TRANSIENT_BYTES
 
+    dma_bandwidth = resources.dma_bandwidth_bytes_s
     findings: list[Finding] = []
     if check_startup:
         _check_super_frame(findings, rf_bytes)
@@ -558,6 +581,7 @@ def compute_acquisition_budget(
         _check_period(findings, inputs)
         _check_host_ram(findings, host_ring, resources)
         _check_gpu(findings, gpu_estimate, resources)
+        _check_dma(findings, rf_bytes / period_s, resources)
         findings.sort(key=lambda f: ("error", "warning", "info").index(f.severity))
 
     return AcquisitionBudget(
@@ -574,6 +598,10 @@ def compute_acquisition_budget(
         host_ring_bytes=host_ring,
         gpu_estimate_bytes=gpu_estimate,
         findings=tuple(findings),
+        dma_utilization=(
+            rf_bytes / period_s / dma_bandwidth if dma_bandwidth else None
+        ),
+        dma_seconds=rf_bytes / dma_bandwidth if dma_bandwidth else None,
     )
 
 
@@ -631,6 +659,31 @@ def _check_period(findings: list[Finding], inputs: AcquisitionInputs) -> None:
                 f"{inputs.depth_mm:.1f} mm.",
             )
         )
+
+
+def _check_dma(
+    findings: list[Finding], rf_rate_bytes_s: float, resources: SystemResources
+) -> None:
+    """Check the RF rate against the DMA link that carries it to the host."""
+    bandwidth = resources.dma_bandwidth_bytes_s
+    if not bandwidth:
+        return
+    share = rf_rate_bytes_s / bandwidth
+    text = (
+        f"DMA: RF needs {format_bytes(rf_rate_bytes_s)}/s of the "
+        f"{format_bytes(bandwidth)}/s link ({share:.0%})."
+    )
+    if share > DMA_ERROR_FRACTION:
+        findings.append(
+            Finding(
+                "error",
+                "dma",
+                f"{text} The hardware cannot move it to the host. Reduce the frame "
+                "rate, the angles, the repeats or the depth.",
+            )
+        )
+    elif share > DMA_WARNING_FRACTION:
+        findings.append(Finding("warning", "dma", text))
 
 
 def _check_host_ram(
@@ -782,8 +835,16 @@ def gpu_memory_bytes() -> tuple[int, int] | None:
     return int(free_mib * 1024**2), int(total_mib * 1024**2)
 
 
-def query_system_resources() -> SystemResources:
+def query_system_resources(
+    dma_bandwidth_gib_s: float | None = None,
+) -> SystemResources:
     """Read what the machine has to give.
+
+    Parameters
+    ----------
+    dma_bandwidth_gib_s : float, optional
+        Bandwidth of the DMA link in GiB/s, from the configuration, since it cannot
+        be read from the machine.
 
     Returns
     -------
@@ -795,6 +856,9 @@ def query_system_resources() -> SystemResources:
         host_ram_bytes=host_ram_bytes(),
         gpu_free_bytes=gpu[0] if gpu else None,
         gpu_total_bytes=gpu[1] if gpu else None,
+        dma_bandwidth_bytes_s=(
+            dma_bandwidth_gib_s * 1024**3 if dma_bandwidth_gib_s else None
+        ),
     )
 
 
