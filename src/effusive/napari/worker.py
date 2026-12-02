@@ -360,6 +360,7 @@ def finish_stop(widget: "EffusiveWidget") -> None:
     widget._pending_stack_resume_frame_reset = False
     widget._stack_completion_freeze_seen = False
     widget._set_viewer_info_overlay("")
+    widget._set_viewer_integrity_overlay(None)
     widget._crop_roi = None
     widget._last_rf_counter = 0
     widget._waiting_for_snapshot = False

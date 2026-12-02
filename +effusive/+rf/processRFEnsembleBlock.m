@@ -79,6 +79,8 @@ function processRFEnsembleBlock(RF)
         );
         [PDI, Bmode] = echoframe_mex('process', RF, storeEchoFrameOutput);
         assignin('base', 'updateCropping', 0);
+        % Re-initializing storage stalls the hardware.
+        effusive.rf.expectTimeTagPause();
         FrameRuntimeState = cfPopulateFrame(FrameRuntimeState, RF, PDI, Bmode, isVDAS);
 
     elseif ExperimentSpec.updateExperiment
@@ -97,12 +99,18 @@ function processRFEnsembleBlock(RF)
         [PDI, Bmode] = echoframe_mex('process', RF, storeEchoFrameOutput);
         ExperimentSpec.updateExperiment = false;
         assignin('base', 'ExperimentSpec', ExperimentSpec);
+        % Re-initializing storage stalls the hardware.
+        effusive.rf.expectTimeTagPause();
         FrameRuntimeState = cfPopulateFrame(FrameRuntimeState, RF, PDI, Bmode, isVDAS);
 
     else
         [PDI, Bmode] = echoframe_mex('process', RF, storeEchoFrameOutput);
         FrameRuntimeState = cfPopulateFrame(FrameRuntimeState, RF, PDI, Bmode, isVDAS);
     end
+
+    % Count the verdict of the ensemble just processed. It runs here, not in
+    % publishProcessedFrame, which skips ensembles without a frame to show.
+    effusive.rf.updateTimeTagIntegrity();
 
     assignin('base', 'FrameRuntimeState', FrameRuntimeState);
 end

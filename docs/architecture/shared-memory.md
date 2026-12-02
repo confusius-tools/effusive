@@ -18,7 +18,7 @@ previous run.
 
 | Logical name | Runtime example | Size | Written by | Read by | Purpose |
 |------|------|------|-----------|---------|---------|
-| `cf_meta` | `cf_meta_20260519_153012_123456` | 44 bytes | MATLAB (setup + publish) | Python | Frame counter, image dimensions, depth axes, runtime flags, hardware timestamp |
+| `cf_meta` | `cf_meta_20260519_153012_123456` | 60 bytes | MATLAB (setup + publish) | Python | Frame counter, image dimensions, depth axes, runtime flags, hardware timestamp, RF time-tag integrity counts |
 | `cf_bmode` | `cf_bmode_...` | 1 MB | MATLAB (publish) | Python | Raw B-mode image (float32, un-normalized) |
 | `cf_pdi` | `cf_pdi_...` | 1 MB | MATLAB (publish) | Python | Raw PDI image (float32, un-normalized) |
 | `cf_cmd` | `cf_cmd_...` | 116 bytes | Python | MATLAB | Operator commands and request IDs |
@@ -30,9 +30,9 @@ Image segments (`cf_bmode`, `cf_pdi`) are allocated for the maximum supported im
 
 ## Segment Layouts
 
-### `cf_meta` / `cf_meta_*` (44 bytes)
+### `cf_meta` / `cf_meta_*` (60 bytes)
 
-Written by `effusive.napari.setup` (dimensions and axes) and by `publishProcessedFrame` (counter, flags, timestamp) each frame.
+Written by `effusive.napari.setup` (dimensions and axes) and by `publishProcessedFrame` (counter, flags, timestamp, integrity counts) each frame.
 
 ```
 [0:8]    uint64   frame_counter       incremented every published frame
@@ -44,7 +44,15 @@ Written by `effusive.napari.setup` (dimensions and axes) and by `publishProcesse
 [28:32]  float32  x_end_mm            lateral axis end (mm)
 [32:36]  uint32   runtime_flags       bitmask (see below)
 [36:44]  float64  ensemble_time_s     hardware ensemble timestamp (s); 0 if unavailable
+[44:48]  uint32   n_corrupted         ensembles with corrupted RF time tags
+[48:52]  uint32   n_delayed           late ensembles, not counting the one after a pause
+[52:56]  float32  lost_time_s         total time lost to the late ensembles (s)
+[56:60]  uint32   last_corrupted      number of the last corrupted ensemble, or 0
 ```
+
+The integrity counts (`TimeTagIntegrity` in `shared_memory.py`) restart when a recording starts
+and ends. They mean something only when `META_FLAG_TIME_TAGS_CHECKED` is set, which is the case on
+hardware only.
 
 Runtime flag bits:
 
@@ -52,6 +60,7 @@ Runtime flag bits:
 |-----|----------|---------|
 | 0 | `META_FLAG_SAVE_ACTIVE` | EchoFrame is currently saving to disk |
 | 1 | `META_FLAG_FREEZE_ACTIVE` | Acquisition is frozen in VSX |
+| 2 | `META_FLAG_TIME_TAGS_CHECKED` | The RF time tags are checked, so the integrity counts mean something |
 
 ### `cf_bmode` / `cf_bmode_*` and `cf_pdi` / `cf_pdi_*` (1 MB each)
 

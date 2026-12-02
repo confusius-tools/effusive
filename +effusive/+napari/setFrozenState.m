@@ -38,4 +38,7 @@ function freezeBtn = setFrozenState(frozen, cachedHandle, resumeAck)
     if ~isempty(freezeBtn)
         set(freezeBtn, 'Value', double(frozen));
     end
+
+    % The pause makes the next ensemble late by design.
+    effusive.rf.expectTimeTagPause();
 end

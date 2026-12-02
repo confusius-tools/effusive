@@ -49,13 +49,26 @@ META_FORMAT = "<QiiffffId"
 #   [28:32]  float32 x_end_mm          lateral axis end (mm)
 #   [32:36]  uint32  runtime_flags     bitmask of META_FLAG_* values
 #   [36:44]  float64 ensemble_time_s   hardware ensemble timestamp (s)
-META_SIZE = struct.calcsize(META_FORMAT)  # 44 bytes
+
+META_INTEGRITY_FORMAT = "<IIfI"
+# RF time-tag integrity counts, kept apart from `META_FORMAT` so that the first 44
+# bytes keep their layout. They follow it, at byte 44.
+#   [44:48]  uint32  n_corrupted       ensembles with corrupted time tags
+#   [48:52]  uint32  n_delayed         late ensembles, without the one after a pause
+#   [52:56]  float32 lost_time_s       total time lost to the late ensembles (s)
+#   [56:60]  uint32  last_corrupted    number of the last corrupted ensemble, or 0
+META_INTEGRITY_OFFSET = struct.calcsize(META_FORMAT)  # 44 bytes
+META_SIZE = META_INTEGRITY_OFFSET + struct.calcsize(META_INTEGRITY_FORMAT)  # 60 bytes
 
 META_FLAG_SAVE_ACTIVE = 1 << 0
 """Runtime flag bit indicating that EchoFrame is actively saving to disk."""
 
 META_FLAG_FREEZE_ACTIVE = 1 << 1
 """Runtime flag bit indicating that acquisition is currently frozen in VSX."""
+
+META_FLAG_TIME_TAGS_CHECKED = 1 << 2
+"""Runtime flag bit indicating that the RF time tags are checked, so the integrity
+counts mean something. It is set on hardware only."""
 
 CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIII"
 # Byte layout (80 bytes, 40 unpacked values, little-endian):
@@ -247,6 +260,46 @@ class RfHeader(NamedTuple):
     depth_step_mm: float
     lateral_start_mm: float
     lateral_step_mm: float
+
+
+class TimeTagIntegrity(NamedTuple):
+    """RF time-tag integrity counts of the current recording or live view.
+
+    Attributes
+    ----------
+    n_corrupted : int
+        Ensembles with corrupted time tags: a mix of two moments, as a DMA race leaves.
+    n_delayed : int
+        Late ensembles, not counting the one after a pause.
+    lost_time_s : float
+        Total time lost to the late ensembles [s].
+    last_corrupted : int
+        Number of the last corrupted ensemble, counted from the last restart of the
+        counts, or 0.
+    """
+
+    n_corrupted: int
+    n_delayed: int
+    lost_time_s: float
+    last_corrupted: int
+
+
+def unpack_integrity(buffer: bytes | bytearray | memoryview) -> TimeTagIntegrity:
+    """Unpack the integrity counts of a `cf_meta` buffer.
+
+    Parameters
+    ----------
+    buffer : bytes or bytearray or memoryview
+        The `cf_meta` segment, or any buffer that holds it from byte 0.
+
+    Returns
+    -------
+    TimeTagIntegrity
+        The counts at byte `META_INTEGRITY_OFFSET`.
+    """
+    return TimeTagIntegrity(
+        *struct.unpack_from(META_INTEGRITY_FORMAT, buffer, META_INTEGRITY_OFFSET)
+    )
 
 
 def unpack_rf_header(buffer: bytes | bytearray | memoryview) -> RfHeader:
@@ -478,6 +531,19 @@ class ShmReader:
         buf = self._meta.buf
         assert buf is not None
         return struct.unpack_from(META_FORMAT, buf, 0)
+
+    def read_integrity(self) -> TimeTagIntegrity:
+        """Read the RF time-tag integrity counts from shared memory.
+
+        Returns
+        -------
+        TimeTagIntegrity
+            The counts MATLAB last published. They mean something only when
+            `META_FLAG_TIME_TAGS_CHECKED` is set in the runtime flags.
+        """
+        buf = self._meta.buf
+        assert buf is not None
+        return unpack_integrity(buf)
 
     # -- Image data ---------------------------------------------------------
 

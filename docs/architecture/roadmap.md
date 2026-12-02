@@ -25,7 +25,7 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 | # | Workstream | Status |
 |---|------------|--------|
 | 1 | [Receive ring and RF queue depth](#1-receive-ring-and-rf-queue-depth) | Code done and simulate-tested; hardware test pending |
-| 2 | [RF integrity checking](#2-rf-integrity-checking) | Designed |
+| 2 | [RF integrity checking](#2-rf-integrity-checking) | Layer 1 implemented, hardware check pending; layers 2 and 3 designed |
 | 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Designed |
 | 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | Implemented, hardware check pending |
 | 5 | [Storage backend: io_uring, padding, O_DIRECT](#5-storage-backend) | Needs benchmark |
@@ -171,24 +171,45 @@ under accumulation until the tags there are understood.
 
 ### UI
 
-Text at the **bottom left of the viewer**, with the existing `Live view` / `Recording`
-status and time text, not next to the buttons. It is hidden while everything is healthy
-and appears when something is wrong:
+Implemented. Text at the **bottom left of the viewer**, under the existing `Live view` /
+`Recording` status and time text, not next to the buttons. It is hidden while everything
+is healthy and appears when something is wrong:
 
-- Amber: `Acquisition delayed: 2 gaps, 1.2 s lost`.
-- Red: `RF corrupted in 3 ensembles (last: #118)`.
+- Amber: `Acquisition delayed: 2 gaps, 1.2 s lost` (milliseconds below one second).
+- Red: `RF corrupted in 3 ensembles (last: #118)`. Corruption outranks delay, and when
+  both happened the text shows both, in red.
+
+It appears on hardware only (`ReceiveSpec.hasTimeTags`), because simulation carries no
+tags.
 
 A pause makes the next ensemble late by design: after a freeze/resume, or a storage
-re-initialization (crop, new experiment), effusive ignores one `delayed` verdict. The
-report carries `hasPreviousEnsemble` and the gap, so EchoFrame needs no special
-handling. `corrupted` is never ignored, and a stall inside that one ensemble is lost
-with the gap, which is rare enough not to matter.
+re-initialization (a recording starting or ending, crop, new experiment), effusive ignores
+one `delayed` verdict. The report carries `hasPreviousEnsemble` and the gap, so EchoFrame
+needs no special handling. `corrupted` is never ignored, and a stall inside that one
+ensemble is lost with the gap, which is rare enough not to matter.
 
-The counts restart when a recording starts and when acquisition starts, so the text
-always describes what is on screen. Each event is also written to the log (ensemble
-number, time, and the size of the gap or the channel spread), and the end of a recording
-prints a one-line summary. The log file of the session is the interim record. The debug
-panel can show the last step against expected and the per-channel spread.
+The counts restart when a recording starts and when it ends, as well as when acquisition
+starts, so the text describes the recording in progress, or the live view otherwise. Each
+corrupted or delayed ensemble is written to the log with what was wrong (the events with
+disagreeing channels and the first of them, a step backwards, or the time lost before and
+inside the ensemble). The first 20 of each kind are logged, then every 100th, so a
+persistent fault does not flood the log, and all of them are counted. The end of a
+recording logs one summary line, for example
+`RF time tags: 300 ensembles checked, 1 corrupted, 2 delayed (0.20 s lost).`
+
+Ensembles are numbered by the checked ensembles since the last restart, not by the
+displayed frame number: an ensemble that has no frame to show, such as the one that
+applies an SVD threshold update, is counted and numbered but never displayed.
+
+How it works: `effusive.rf.updateTimeTagIntegrity` reads `echoframe_mex('time_tag_report')`
+after every processed ensemble, and the pure `effusive.rf.nextTimeTagIntegrity` folds it
+into the counts. `publishProcessedFrame` writes the counts to `cf_meta` (bytes 45 to 60,
+and bit 2 of the runtime flags), and the viewer formats them (`effusive.napari.integrity`).
+The MATLAB logic has `matlab.unittest` tests in `tests/matlab`.
+
+Hardware check: with the rebuilt MEX, run on the system with the log visible, freeze and
+resume (no amber), record for a few minutes (no text while healthy), then provoke a delay
+(for example a long pause of the host) and confirm the amber text and the log line.
 
 ### Policy for a corrupt ensemble
 
@@ -573,7 +594,7 @@ Overlapping PDIs (an ensemble shift below the ensemble size) are out of scope.
 |-----------|-------|-----------|------|----------------|
 | Speed of sound `c0` | config, 1510 m/s | `TransmitSpec.c0`, `ReconSpec.c0`, VSX `speedOfSound` | Startup | **Yes**, see below |
 | SVD lower (noise) threshold | not set, 0 | `PDISpec.lowerThreshold`, runtime `updatePDInoiseThreshold&process` | Live | **Yes**: beside the upper threshold as a two-handle range. Cheap, and it needs no restart |
-| Lateral grid `extraVoxelsX` | 128, so 256 pixels across the 128-element aperture | `ReconSpec.extraVoxelsX` | Startup | Yes, as an **interpolation factor**, not a field of view (see below) |
+| Lateral grid `extraVoxelsX` | 128, so 256 pixels across the 128-element aperture | `ReconSpec.extraVoxelsX` | Startup | Not for now. If it is exposed later, as an **interpolation factor**, not a field of view (see below) |
 | Axial grid `extraVoxelsZ` | 0, so one pixel per IQ sample | same | Startup | With the lateral grid |
 | SVD method | `Covariance` | `Covariance` or `Full` | Startup | No: a developer option |
 | Frequency filter | off | `ReconSpec.filterFrequencies` | Startup | No, until its effect is understood |
@@ -588,7 +609,7 @@ at the wrap point ... so the IFFT interpolates"). They do **not** widen the fiel
 view: `xAxis` spans the same aperture width whatever the grid, and with the default 128
 extra voxels the 256 lateral pixels are half a pitch apart. The image gets smoother, with
 no new information, and the BF and PDI frames double in size (157 MB per ensemble of BF at
-the default size, against 79 MB with no padding). Expose it as a lateral interpolation
+the default size, against 79 MB with no padding). If it is exposed later, make it a lateral interpolation
 factor (1×, 2×, 4×) rather than a voxel count, and show the resulting size, since it is a
 cost to the drive and the GPU as much as a display choice. Whether 2× is wanted for
 registration or display is a decision for the users of the images.
@@ -611,8 +632,8 @@ registration or display is a decision for the users of the images.
 
 ### Where it goes
 
-- **Sequence panel** (startup): speed of sound, and the lateral interpolation factor when
-  it is exposed.
+- **Sequence panel** (startup): speed of sound. The interpolation factor is not exposed
+  for now.
 - **Processing panel** (live): the SVD range, with the lower (noise) threshold.
 - A separate "Beamforming" group is not worth it with so few controls.
 

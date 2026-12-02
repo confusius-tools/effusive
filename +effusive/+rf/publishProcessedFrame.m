@@ -128,7 +128,7 @@ function publishProcessedFrame()
     end
 
     % Update cf_meta: frame counter (bytes 1:8), runtime flags (33:36),
-    % ensemble time tag (37:44).
+    % ensemble time tag (37:44), RF time-tag integrity counts (45:60).
     storeEchoFrameOutput = evalin('base', 'storeEchoFrameOutput');
     freezeActive         = logical(evalin('base', 'freeze'));
     BidsRuntimeState     = evalin('base', 'BidsRuntimeState');
@@ -142,12 +142,14 @@ function publishProcessedFrame()
     frame_ctr = typecast(meta_raw(1:8), 'uint64') + uint64(1);
     new_meta  = meta_raw;
     new_meta(1:8)   = typecast(frame_ctr, 'uint8');
+    timeTagsChecked = evalin('base', 'timeTagCheckActive');
     new_meta(33:36) = typecast( ...
-        effusive.napari.metaRuntimeFlags(storeEchoFrameOutput, freezeActive), 'uint8' ...
+        effusive.napari.metaRuntimeFlags(storeEchoFrameOutput, freezeActive, timeTagsChecked), 'uint8' ...
     );
     new_meta(37:44) = typecast(double(FrameRuntimeState.ensemble_time_s), 'uint8');
+    new_meta(45:60) = effusive.napari.metaIntegrityBytes(evalin('base', 'TimeTagIntegrity'));
     src_meta  = py.numpy.frombuffer(py.bytes(new_meta), py.numpy.uint8);
-    % On Windows, shared memory is page-aligned (4096 bytes) but we only need 44.
+    % On Windows, shared memory is page-aligned (4096 bytes) but we only need 60.
     meta_buf  = py.numpy.ndarray( ...
         py.tuple({int32(numel(new_meta))}), ...
         dtype=py.numpy.uint8, buffer=sharedMemoryMeta.buf ...

@@ -176,6 +176,10 @@ class EffusiveWidget(QWidget):
         self._viewer_info_overlay.color = "#e5e7eb"  # type: ignore
         self.viewer.canvas.overlays["cf_status"] = self._viewer_status_overlay
         self.viewer.canvas.overlays["cf_info"] = self._viewer_info_overlay
+        # Hidden unless the RF time tags show a problem.
+        self._viewer_integrity_overlay = self._create_viewer_text_overlay()
+        self._integrity_overlay_state: tuple[str, str] | None = None
+        self.viewer.canvas.overlays["cf_integrity"] = self._viewer_integrity_overlay
         self._set_viewer_status_overlay("cf_status_ready")
         self.viewer.events.theme.connect(self._on_theme_changed)
         self.viewer.layers.events.removed.connect(self._on_layer_removed)
@@ -360,6 +364,31 @@ class EffusiveWidget(QWidget):
         self._viewer_status_overlay.text = display_text
         self._viewer_status_overlay.color = color  # type: ignore
         self._viewer_status_overlay.visible = True
+
+    def _set_viewer_integrity_overlay(self, state: tuple[str, str] | None) -> None:
+        """Show or hide the RF time-tag integrity text.
+
+        Parameters
+        ----------
+        state : tuple[str, str] or None
+            The text and its colour, or None to hide the overlay.
+
+        Returns
+        -------
+        None
+            This helper mutates overlay state in place, and only when it changed.
+        """
+        if state == self._integrity_overlay_state:
+            return
+        self._integrity_overlay_state = state
+        if state is None:
+            self._viewer_integrity_overlay.visible = False
+            self._viewer_integrity_overlay.text = ""
+            return
+        text, color = state
+        self._viewer_integrity_overlay.text = text
+        self._viewer_integrity_overlay.color = color  # type: ignore
+        self._viewer_integrity_overlay.visible = True
 
     def _set_viewer_info_overlay(self, text: str) -> None:
         """Update bottom-left time/frame overlay text.

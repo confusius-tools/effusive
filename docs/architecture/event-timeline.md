@@ -89,8 +89,8 @@ The save-enable flag (`storeEchoFrameOutput`) is updated at the **end** of Proce
 `publishProcessedFrame` runs last in the buffer cycle. It skips silently if `FrameRuntimeState.frameReady` is false (which happens when the SVD-update branch ran in Process 2 and produced no display output). Otherwise it:
 
 1. Writes the raw B-mode and PDI float32 arrays into `cf_bmode` and `cf_pdi` (napari log-compresses each to dB relative to its own per-frame peak on its decoupled polling tick).
-2. If `publishRfSnapshot` was set by Process 3, writes a 16-byte header plus the raw RF slice into `cf_rf`.
-3. Updates `cf_meta`: increments the frame counter, writes runtime flags (save active, freeze state), and writes the hardware ensemble timestamp.
+2. If `publishRfSnapshot` was set by Process 3, writes a 32-byte header plus the raw RF slice into `cf_rf`.
+3. Updates `cf_meta`: increments the frame counter, writes runtime flags (save active, freeze state, time tags checked), the hardware ensemble timestamp, and the RF time-tag integrity counts.
 4. Accumulates per-frame timing and prints a summary every 200 frames.
 
 ### Reset and jump

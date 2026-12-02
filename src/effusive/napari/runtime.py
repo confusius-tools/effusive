@@ -12,7 +12,7 @@ from napari.utils.notifications import show_error, show_info, show_warning
 
 from effusive import config as cf_config
 from effusive import shared_memory
-from effusive.napari import controls, rf_clipping
+from effusive.napari import controls, integrity, rf_clipping
 from effusive.napari import stack as stack_helpers
 from effusive.napari import worker as worker_module
 
@@ -142,6 +142,38 @@ def request_rf_snapshot(widget: "EffusiveWidget") -> None:
     widget._waiting_for_snapshot = True
     ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
     widget._log_queue.put(f"[{ts}] [viewer] Requesting RF snapshot.\n")
+
+
+def refresh_integrity_overlay(widget: "EffusiveWidget", runtime_flags: int) -> None:
+    """Show the RF time-tag integrity text when the acquisition has a problem.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget that owns the viewer overlays and the shared-memory reader.
+    runtime_flags : int
+        Runtime flags from `cf_meta`. The counts are shown only when they say the
+        time tags are checked, which is the case on hardware only.
+
+    Returns
+    -------
+    None
+        This helper updates the overlay in place.
+    """
+    if (
+        widget._run_button_state != "running"
+        or not runtime_flags & shared_memory.META_FLAG_TIME_TAGS_CHECKED
+    ):
+        widget._set_viewer_integrity_overlay(None)
+        return
+    reader = widget._shared_memory_reader
+    if reader is None:
+        return
+    try:
+        counts = reader.read_integrity()
+    except Exception:
+        return
+    widget._set_viewer_integrity_overlay(integrity.format_integrity(counts))
 
 
 def check_rf_snapshot(widget: "EffusiveWidget") -> None:
@@ -303,6 +335,7 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
     previous_save_active = widget._save_active
     previous_stack_active = widget._stack_panel._stack_active
     controls.apply_runtime_flags(widget, int(runtime_flags))
+    refresh_integrity_overlay(widget, int(runtime_flags))
     if widget._run_button_state == "running":
         desired_freeze = bool(widget._pause_button.isChecked())
         if desired_freeze != widget._freeze_active:

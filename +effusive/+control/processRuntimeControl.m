@@ -419,6 +419,8 @@ function processRuntimeControl()
                 effusive.util.logMessage( ...
                     'Storage prepared -> %s', StorageSpec.experimentStoragePath ...
                 );
+                % The counts describe the recording that starts now.
+                effusive.rf.restartTimeTagIntegrity(false);
             catch ME
                 effusive.util.logMessage( ...
                     'Storage re-init failed for %s: %s', StorageSpec.experimentStoragePath, ME.message ...
@@ -446,6 +448,7 @@ function processRuntimeControl()
             );
             StorageSpec.experimentStoragePath = '';
             assignin('base', 'StorageSpec', StorageSpec);
+            effusive.rf.restartTimeTagIntegrity(BidsRuntimeState.saveActive);
             BidsRuntimeState.saveActive = false;
             BidsRuntimeState.acqTime = '';
             assignin('base', 'BidsRuntimeState', BidsRuntimeState);

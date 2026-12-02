@@ -433,6 +433,9 @@ function setup()
     );
     assignin('base', 'FrameRuntimeState',        FrameRuntimeState);
     assignin('base', 'BidsRuntimeState',         BidsRuntimeState);
+    % RF time-tag integrity counts, shown in the viewer. Checked on hardware only.
+    assignin('base', 'timeTagCheckActive',       logical(ReceiveSpec.hasTimeTags));
+    assignin('base', 'TimeTagIntegrity',         effusive.rf.newTimeTagIntegrity());
 
     %% Save base workspace MAT file required by VSX startup
     % setup is a function, so plain save() would only capture local
