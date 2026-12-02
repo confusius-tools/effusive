@@ -33,6 +33,7 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 | 7 | [Write benchmark](#7-write-benchmark) | Designed |
 | 8 | [Hardware accumulation](#8-hardware-accumulation) | Designed, needs hardware experiments |
 | 9 | [RF snapshot clipping display](#9-rf-snapshot-clipping-display) | Implemented, hardware check pending |
+| 10 | [EchoFrame options as specs, not environment variables](#10-echoframe-options-as-specs) | Idea |
 
 Suggested order: 1 → 4 → 7 → 2 → 3 → 5/6 (decided by 7) → 8.
 
@@ -500,6 +501,22 @@ The clipping level is a setting rather than a derived value because the stored f
 count of a given converter is not documented beyond the 14-bit case (16384, half of the
 int16 range). If the NXT stores its 16-bit converter differently, change the level to the
 measured plateau (see the open questions).
+
+## 10. EchoFrame options as specs
+
+EchoFrame configures some behaviour with environment variables (slot rings, RF queue
+depth, RF pinning) and the rest with MATLAB structs. Effusive now sets three of them
+on purpose (`EF_STORAGE_SLOT_RINGS_*`, `EF_PIN_RF`), so they are settings, not
+diagnostics. The idea:
+
+- Move the slot rings, the RF queue depth and RF pinning into `StorageSpec`.
+- Move the diagnostics (log level, write verification, write delay, statistics) into a
+  separate options spec.
+- Keep the variables as an override for developers, if at all.
+
+Each new spec changes the positional `echoframe_mex('init', ...)` signature and needs
+binding in C++, the MEX, Python and MATLAB, so this is its own piece of EchoFrame
+work.
 
 ## Open questions
 
