@@ -55,7 +55,20 @@ class PreflightGroup(QGroupBox):
         layout.addWidget(self._ensemble)
 
     def set_budget(self, result: budget.AcquisitionBudget, *, dark: bool) -> None:
-        """Show the diagnostics alongside the planned RF ensemble."""
+        """Show the diagnostics alongside the planned RF ensemble.
+
+        Parameters
+        ----------
+        result : budget.AcquisitionBudget
+            The budget of the controls as they are.
+        dark : bool
+            Use colors suitable for a dark background.
+
+        Returns
+        -------
+        None
+            This method updates the labels in place.
+        """
         self._checks.setText(format_readout(result, dark=dark))
         self._ensemble.setText(
             f"RF ensemble: {result.ensemble_period_s:.3g} s · "

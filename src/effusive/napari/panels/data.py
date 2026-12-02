@@ -85,7 +85,19 @@ class DataPanel(QWidget):
         layout.addWidget(save_group)
 
     def set_write_rate(self, bytes_per_second: float) -> None:
-        """Show the estimated throughput for the selected recording streams."""
+        """Show the estimated throughput for the selected recording streams.
+
+        Parameters
+        ----------
+        bytes_per_second : float
+            Estimated write rate of the selected streams [bytes/s]. Zero or less
+            says that no stream is selected.
+
+        Returns
+        -------
+        None
+            This method updates the label in place.
+        """
         text = (
             f"Estimated write rate: {budget.format_bytes(bytes_per_second)}/s"
             if bytes_per_second > 0

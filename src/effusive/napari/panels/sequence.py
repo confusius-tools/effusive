@@ -392,12 +392,35 @@ class SequencePanel(QWidget):
         self.refresh_budget()
 
     def attach_preflight_group(self, group: preflight.PreflightGroup) -> None:
-        """Display the sequence's startup budget in another panel."""
+        """Display the sequence's startup budget in another panel.
+
+        Parameters
+        ----------
+        group : preflight.PreflightGroup
+            Group in another panel that shows the same readout.
+
+        Returns
+        -------
+        None
+            This method adds the group and renders the current budget in it.
+        """
         self._preflight_groups.append(group)
         self.refresh_preflight_text()
 
     def set_preflight_active(self, active: bool) -> None:
-        """Show startup checks only when idle; recheck after the worker stops."""
+        """Show startup checks only when idle; recheck after the worker stops.
+
+        Parameters
+        ----------
+        active : bool
+            True while Effusive is idle, so a start is possible.
+
+        Returns
+        -------
+        None
+            This method shows or hides the readouts and, when idle, reads the machine
+            again.
+        """
         for group in self._preflight_groups:
             group.setVisible(active)
         if active:
