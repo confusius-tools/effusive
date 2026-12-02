@@ -177,6 +177,12 @@ and appears when something is wrong:
 - Amber: `Acquisition delayed: 2 gaps, 1.2 s lost`.
 - Red: `RF corrupted in 3 ensembles (last: #118)`.
 
+A pause makes the next ensemble late by design: after a freeze/resume, or a storage
+re-initialization (crop, new experiment), effusive ignores one `delayed` verdict. The
+report carries `hasPreviousEnsemble` and the gap, so EchoFrame needs no special
+handling. `corrupted` is never ignored, and a stall inside that one ensemble is lost
+with the gap, which is rare enough not to matter.
+
 The counts restart when a recording starts and when acquisition starts, so the text
 always describes what is on screen. Each event is also written to the log (ensemble
 number, time, and the size of the gap or the channel spread), and the end of a recording
