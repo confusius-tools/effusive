@@ -191,7 +191,9 @@ end
 
 ## If MATLAB dies with `Eigen decomposition failed`
 
-An intermittent EchoFrame abort (`Eigen decomposition failed, info = N`, usually close to
-the covariance size) ends MATLAB from inside the PDI step. It was reproduced on a
-simulated sequence without any storage. If it happens on hardware, note how many
-ensembles had been processed and send the MATLAB log together with the sequence settings.
+This was traced to lookup tables built for a different number of transmissions than
+the sequence (EchoFrame reads past a table that is too short). On hardware the tables
+come from the real `TX` structs, so it should not happen; EchoFrame now refuses such
+tables at init with an explicit message. If you ever see the abort, note how many
+ensembles had been processed and send the MATLAB log together with the sequence
+settings.

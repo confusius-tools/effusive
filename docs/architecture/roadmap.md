@@ -552,8 +552,6 @@ it is modelled:
 
 ### Still open
 
-- A known intermittent EchoFrame abort (`Eigen decomposition failed` in the PDI
-  covariance step) can end a benchmark run; see the hardware test plan.
 - io_uring and Zarr backends wait for the measurements this benchmark produces.
 - Tier 2 integration in the Sequence panel (button, subprocess, cached result).
 
