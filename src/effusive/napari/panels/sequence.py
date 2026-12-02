@@ -23,6 +23,7 @@ from qtpy.QtWidgets import (
 from effusive import budget, txrx_timing
 from effusive import config as cf_config
 from effusive.napari import commands, preflight
+from effusive.napari.endurance_test import EnduranceTest
 from effusive.napari.components import LogPeriodSlider, TxrxRateSpinBox
 from effusive.napari.panels.common import (
     add_labeled_form_row,
@@ -344,6 +345,9 @@ class SequencePanel(QWidget):
         group = preflight.PreflightGroup()
         self._preflight_groups = [group]
         layout.addWidget(group)
+        self.endurance = EnduranceTest(widget, self)
+        self.endurance.changed.connect(self.refresh_endurance)
+        group.test_button.clicked.connect(self.endurance.toggle)
         for signal in (
             self._freq_slider.valueChanged,
             self._tx_count_slider.valueChanged,
@@ -410,6 +414,7 @@ class SequencePanel(QWidget):
             This method adds the group and renders the current budget in it.
         """
         self._preflight_groups.append(group)
+        group.test_button.clicked.connect(self.endurance.toggle)
         self.refresh_preflight_text()
 
     def set_preflight_active(self, active: bool) -> None:
@@ -529,6 +534,17 @@ class SequencePanel(QWidget):
             dark = self._widget._is_dark()
             for group in self._preflight_groups:
                 group.set_budget(self.budget, dark=dark)
+        self.refresh_endurance()
+
+    def refresh_endurance(self) -> None:
+        """Show the system test in every pre-flight group, in the viewer theme."""
+        dark = self._widget._is_dark()
+        for group in self._preflight_groups:
+            group.set_endurance(
+                self.endurance.status_html(dark=dark),
+                self.endurance.button_text(),
+                busy=self.endurance.running,
+            )
 
     def _on_sound_speed_changed(self, value: float) -> None:
         """Keep the config and depth limit in step with the speed of sound.

@@ -101,6 +101,7 @@ class ProcessingPanelTests(unittest.TestCase):
         ensemble.setValue(owner._worker_cfg.get("nRepeats", 300))
         owner._run_button_state = "ready"
         owner._is_dark.return_value = False
+        owner._metadata_panel._storage_edit.text.return_value = ""
         owner.next_command_request_id.side_effect = lambda group: {
             "svd": 1,
             "svd_lower": 2,

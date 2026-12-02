@@ -191,6 +191,7 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         self.owner._worker_cfg = {}
         self.owner._run_button_state = "ready"
         self.owner._is_dark.return_value = False
+        self.owner._metadata_panel._storage_edit.text.return_value = ""
         with (
             patch.object(config, "save_config"),
             patch.object(controls, "refresh_control_locks"),
@@ -294,6 +295,7 @@ class SoundSpeedControlTests(unittest.TestCase):
         self.owner._worker_cfg = {}
         self.owner._run_button_state = "ready"
         self.owner._is_dark.return_value = False
+        self.owner._metadata_panel._storage_edit.text.return_value = ""
         with (
             patch.object(config, "save_config"),
             patch.object(controls, "refresh_control_locks"),

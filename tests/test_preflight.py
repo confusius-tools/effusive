@@ -117,6 +117,7 @@ class DmaConfigTests(unittest.TestCase):
         owner._worker_cfg = {}
         owner._run_button_state = "ready"
         owner._is_dark.return_value = False
+        owner._metadata_panel._storage_edit.text.return_value = ""
         with (
             patch.object(budget, "query_system_resources", return_value=resources) as query,
             patch.object(config, "save_config"),
@@ -174,6 +175,7 @@ class PanelBudgetTests(unittest.TestCase):
         self.owner._worker_cfg = {}
         self.owner._run_button_state = "ready"
         self.owner._is_dark.return_value = False
+        self.owner._metadata_panel._storage_edit.text.return_value = ""
         patcher = patch.object(budget, "query_system_resources", return_value=ROOMY)
         self.query = patcher.start()
         self.addCleanup(patcher.stop)

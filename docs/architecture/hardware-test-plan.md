@@ -155,6 +155,25 @@ valid, or it is a multiple of the count, so the tag is summed and must be exclud
 
 **Send:** the three tags for each count.
 
+## 10. System test
+
+1. Stop the acquisition, choose the real storage folder, and set the sequence you
+   recorded with in step 5 (the default, 30 angles × 300 repeats, all streams).
+2. In **Pre-flight checks**, press **Test this machine**. It writes about 100 GiB and
+   takes minutes. The text under the button should change from `not run for these
+   settings` to a verdict, and survive closing and reopening the viewer.
+3. Change one setting (for example the ensemble size): the verdict should go back to
+   `not run for these settings`. Change it back: the verdict returns.
+4. Press the button again and cancel it after a few seconds. It should say `cancelled`,
+   and `effusive_benchmark` should be gone from the storage folder.
+
+**Pass:** the verdict agrees with what you saw in step 5. `can run this sequence`
+means the long recording finished with no overrun, and `cannot sustain` means it
+did not. A disagreement is the useful result: send it.
+
+**Send:** the text of the verdict, the `System test:` lines of the log, and the outcome
+of the recording in step 5.
+
 ## Snippets
 
 Time-tag steps of a recording (`*_rftimestamps.dat`). It uses EchoFrame's reader from

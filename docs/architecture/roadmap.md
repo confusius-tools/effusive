@@ -26,11 +26,11 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 |---|------------|--------|
 | 1 | [Receive ring and RF queue depth](#1-receive-ring-and-rf-queue-depth) | Code done and simulate-tested; hardware test pending |
 | 2 | [RF integrity checking](#2-rf-integrity-checking) | Layer 1 implemented, hardware check pending; layers 2 and 3 designed |
-| 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Tiers 0 and 1 implemented, including the DMA throughput check; tier 2 needs the effusive integration of the benchmark |
+| 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Tiers 0 and 1 implemented, including the DMA throughput check; tier 2 is the system test button, to be validated on hardware |
 | 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | Implemented, hardware check pending |
 | 5 | [Storage backend: io_uring, padding, O_DIRECT](#5-storage-backend) | Needs benchmark |
 | 6 | [Zarr sink](#6-zarr-sink) | Designed, needs EchoFrame change |
-| 7 | [Write benchmark](#7-write-benchmark) | End-to-end `storage_endurance` in EchoFrame; effusive integration pending |
+| 7 | [Write benchmark](#7-write-benchmark) | Implemented in effusive (pre-flight button); to be validated on hardware |
 | 8 | [Hardware accumulation](#8-hardware-accumulation) | Designed, needs hardware experiments |
 | 9 | [RF snapshot clipping display](#9-rf-snapshot-clipping-display) | Implemented, hardware check pending |
 | 10 | [EchoFrame options as specs, not environment variables](#10-echoframe-options-as-specs) | Idea |
@@ -258,8 +258,8 @@ the manual does not say. To be measured on the system. The notes in
 - **GPU fit belongs in tier 0.** The out-of-memory failure above would have been
   caught by it. Port the arithmetic of EchoFrame's `check_gpu_memory_fit`, and query
   free VRAM with `nvidia-smi`.
-- Tier 2 uses EchoFrame's `storage_endurance` ([Write benchmark](#7-write-benchmark)),
-  the real end-to-end path. Results are cached with a timestamp and invalidated
+- Tier 2 is the **system test** button of the pre-flight panel
+  ([Write benchmark](#7-write-benchmark)), the real end-to-end path. Results are cached with a timestamp and invalidated
   when free space changes a lot. Tier 1 uses the cached rate to predict the maximum
   continuous duration before the drive falls behind.
 - After each recording, run EchoFrame's `check_storage_headroom` and surface its summary.
@@ -511,10 +511,27 @@ period, realized rates, and the BIDS entities.
 ## 7. Write benchmark
 
 **Redefined:** the question is not "how fast can the drive write" but "can this machine
-run the sequence end to end": beamforming, PDI and saving together. The benchmark is
-EchoFrame's `storage_endurance` (also what `benchmark_storage` endurance mode runs), and
-effusive consumes its result. A standalone write-only harness would miss the GPU and the
-interference between stages, so it is dropped.
+run the sequence end to end": beamforming, PDI and saving together. A write-only harness
+would miss the GPU and the interference between stages, so it is dropped.
+
+### Where it lives
+
+Users get EchoFrame as compiled binaries, so the benchmark is part of effusive and needs
+only the `echoframe_mex` it already uses.
+
+- `+effusive/+benchmark/measureEndurance.m` builds the sequence and the EchoFrame
+  structs as `effusive.napari.setup` does (no VSX, no hardware), initializes
+  `echoframe_mex` with the same storage specifications and environment, and returns the
+  time of each `process()` call.
+- `effusive.endurance` replays those times against the receive ring, judges them, and
+  remembers the verdict per sequence and drive (30 days, invalidated when the free
+  space changes by more than 25%). It is pure Python with pytest tests.
+- `effusive.endurance_worker` runs MATLAB in a subprocess, `effusive.endurance_run`
+  starts it, and the **Test this machine** button of the Pre-flight group shows the
+  verdict beside the pre-flight checks.
+
+EchoFrame's `storage_endurance` stays the reference this was adapted from, and is what
+`benchmark_storage` endurance mode runs.
 
 ### What it does
 
@@ -553,7 +570,7 @@ it is modelled:
 ### Still open
 
 - io_uring and Zarr backends wait for the measurements this benchmark produces.
-- Tier 2 integration in the Sequence panel (button, subprocess, cached result).
+- Whether a verdict should gate starting or recording, or stay informational.
 
 ## 8. Hardware accumulation
 

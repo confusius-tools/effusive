@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from napari.utils.notifications import show_error, show_warning
 from qtpy.QtCore import Qt
-from qtpy.QtWidgets import QGroupBox, QLabel, QVBoxLayout
+from qtpy.QtWidgets import QGroupBox, QLabel, QPushButton, QVBoxLayout
 
 from effusive import budget
 
@@ -51,8 +51,20 @@ class PreflightGroup(QGroupBox):
         self._checks.setToolTip("Errors block startup; warnings do not.")
         self._ensemble = QLabel()
         self._ensemble.setWordWrap(True)
+        self._test = QLabel()
+        self._test.setTextFormat(Qt.TextFormat.RichText)
+        self._test.setWordWrap(True)
+        self.test_button = QPushButton("Test this machine")
+        self.test_button.setToolTip(
+            "Beamform, compute power Doppler and write random RF of this sequence's exact "
+            "size to the storage folder, to find out whether the machine can sustain it. "
+            "It writes about 100 GiB and takes minutes, and needs the GPU: stop the "
+            "acquisition first."
+        )
         layout.addWidget(self._checks)
         layout.addWidget(self._ensemble)
+        layout.addWidget(self._test)
+        layout.addWidget(self.test_button)
 
     def set_budget(self, result: budget.AcquisitionBudget, *, dark: bool) -> None:
         """Show the diagnostics alongside the planned RF ensemble.
@@ -80,6 +92,27 @@ class PreflightGroup(QGroupBox):
             f"{budget.format_bytes(result.rf_ensemble_bytes)} · "
             f"{budget.format_bytes(result.rf_rate_bytes_s)}/s{dma}"
         )
+
+    def set_endurance(self, status_html: str, button_text: str, *, busy: bool) -> None:
+        """Show the state of the system test.
+
+        Parameters
+        ----------
+        status_html : str
+            Rich text saying what the test found, or that it is running or failed.
+        button_text : str
+            Label of the test button.
+        busy : bool
+            True while the test runs, when the button cancels it.
+
+        Returns
+        -------
+        None
+            This method updates the label and the button in place.
+        """
+        self._test.setText(status_html)
+        self.test_button.setText(button_text)
+        self.test_button.setProperty("busy", busy)
 
 
 def format_readout(result: budget.AcquisitionBudget, *, dark: bool = True) -> str:

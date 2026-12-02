@@ -1,0 +1,271 @@
+"""The system test of the pre-flight panel, which finds out if the machine can run a sequence.
+
+The measuring is done by `effusive.endurance_worker` in a subprocess, the verdict by
+`effusive.endurance`. This module owns the state of one test, remembers verdicts per
+sequence and drive, and tells the pre-flight groups what to show.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import datetime
+import html
+import subprocess
+import threading
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from qtpy.QtCore import QObject, Signal
+
+from effusive import budget, endurance, endurance_run
+from effusive.napari import worker as worker_helpers
+
+if TYPE_CHECKING:
+    from effusive.napari.widget import EffusiveWidget
+
+_VERDICT_TEXT = {
+    "sustainable": ("ok", "can run this sequence"),
+    "marginal": ("warning", "can run this sequence, with little to spare"),
+    "not_sustainable": ("error", "cannot sustain this sequence"),
+    "does_not_fit": ("error", "cannot keep up with this sequence, even at the start"),
+}
+
+
+def describe(verdict: endurance.EnduranceVerdict) -> str:
+    """Summarize a verdict in a sentence.
+
+    Parameters
+    ----------
+    verdict : endurance.EnduranceVerdict
+        The verdict to describe.
+
+    Returns
+    -------
+    str
+        What the machine can do and the numbers behind it.
+    """
+    _, text = _VERDICT_TEXT[verdict.verdict]
+    rate = budget.format_bytes(verdict.settled_bytes_s)
+    need = budget.format_bytes(verdict.need_bytes_s)
+    detail = (
+        f"settled at {rate}/s for {need}/s needed ({verdict.margin:.2f}×), "
+        f"receive ring {verdict.replay.required_buffers} deep"
+    )
+    if verdict.turned_at is not None:
+        detail += f", fell behind after {verdict.turned_at} ensembles"
+    if verdict.replay.overruns:
+        detail += f", {verdict.replay.overruns} ring overruns"
+    return f"{text} ({detail})"
+
+
+class EnduranceTest(QObject):
+    """State and actions of the system test.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget that provides the controls, the configuration and the log.
+    parent : QObject, optional
+        Qt parent.
+    """
+
+    changed = Signal()
+    _finished = Signal(object, object)
+
+    def __init__(self, widget: "EffusiveWidget", parent: QObject | None = None) -> None:
+        """Start idle, with nothing measured."""
+        super().__init__(parent)
+        self._widget = widget
+        self._cache = endurance.EnduranceCache()
+        self._process: subprocess.Popen[str] | None = None
+        self._cancelled = False
+        self._error = ""
+        self._progress = ""
+        self.running = False
+        self._finished.connect(self._on_finished)
+
+    def _log(self, message: str) -> None:
+        """Write a line to the viewer log."""
+        stamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
+        self._widget._log_queue.put(f"[{stamp}] [viewer] System test: {message}\n")
+
+    def _sequence_and_folder(self) -> tuple[dict[str, Any], Path] | None:
+        """Describe what is tested, or None when the storage folder is not set."""
+        folder_text = self._widget._metadata_panel._storage_edit.text().strip()
+        if not folder_text:
+            return None
+        sequence_panel = self._widget._sequence_panel
+        sequence = dataclasses.asdict(sequence_panel.acquisition_inputs())
+        sequence["probe"] = sequence_panel._probe_combo.currentText()
+        return sequence, Path(folder_text).expanduser()
+
+    def cached(self) -> endurance.CachedVerdict | None:
+        """Return the remembered verdict for the current settings, if still valid.
+
+        Returns
+        -------
+        endurance.CachedVerdict or None
+            The verdict measured on this sequence and drive, or None.
+        """
+        described = self._sequence_and_folder()
+        if described is None:
+            return None
+        sequence, folder = described
+        free = budget.free_disk_bytes(str(folder))
+        if free is None:
+            return None
+        return self._cache.lookup(endurance.signature(sequence, folder), free)
+
+    def blocked_reason(self) -> str | None:
+        """Say why the test cannot start now.
+
+        Returns
+        -------
+        str or None
+            The reason, or None when it can start.
+        """
+        widget = self._widget
+        if widget._run_button_state != "ready":
+            return "Stop the acquisition first."
+        if self._sequence_and_folder() is None:
+            return "Choose a storage folder first."
+        system = widget._config.system
+        if not system.echoframe_mex_root.strip():
+            return "Set the EchoFrame MEX folder in System."
+        if not system.vantage_root.strip():
+            return "Set the Vantage folder in System."
+        return None
+
+    def button_text(self) -> str:
+        """Return the label of the test button for the current state.
+
+        Returns
+        -------
+        str
+            "Cancel the test" while it runs, "Test this machine" otherwise.
+        """
+        return "Cancel the test" if self.running else "Test this machine"
+
+    def status_html(self, *, dark: bool) -> str:
+        """Render the state of the test as rich text.
+
+        Parameters
+        ----------
+        dark : bool
+            Use colors suitable for a dark background.
+
+        Returns
+        -------
+        str
+            One line: running, failed, a verdict, or that nothing was measured.
+        """
+        colors = (
+            {"ok": "#44d17a", "warning": "#f0b04a", "error": "#ff5a5a"}
+            if dark
+            else {"ok": "#16713b", "warning": "#855600", "error": "#b22222"}
+        )
+        if self.running:
+            return f"<b>System test:</b> running… {html.escape(self._progress)}"
+        if self._error:
+            return (
+                f'<span style="color:{colors["error"]}"><b>System test failed:</b> '
+                f"{html.escape(self._error)}</span>"
+            )
+        cached = self.cached()
+        if cached is None:
+            return "<b>System test:</b> not run for these settings"
+        severity, _ = _VERDICT_TEXT[cached.verdict.verdict]
+        age = datetime.datetime.fromtimestamp(cached.measured_at).strftime(
+            "%Y-%m-%d %H:%M"
+        )
+        return (
+            f'<span style="color:{colors[severity]}"><b>System test:</b> '
+            f"{html.escape(describe(cached.verdict))}</span> "
+            f"<i>(measured {age})</i>"
+        )
+
+    def toggle(self) -> None:
+        """Start the test, or cancel it while it runs."""
+        if self.running:
+            self.cancel()
+            return
+        reason = self.blocked_reason()
+        if reason is not None:
+            self._error = reason
+            self.changed.emit()
+            return
+        self.start()
+
+    def start(self) -> None:
+        """Run the benchmark in a subprocess without blocking the viewer."""
+        widget = self._widget
+        described = self._sequence_and_folder()
+        assert described is not None  # noqa: S101 (checked by `blocked_reason`)
+        sequence, folder = described
+        config = worker_helpers.build_worker_config(widget)
+        config.update(
+            samplingMode=sequence["sampling_mode"],
+            saveRF=bool(sequence["save_rf"]),
+            saveBF=bool(sequence["save_bf"]),
+            savePDI=bool(sequence["save_pdi"]),
+            saveRFTimeTag=bool(sequence["save_time_tags"]),
+            enduranceGiB=endurance_run.DEFAULT_ENDURANCE_GIB,
+            storagePath=str(folder),
+        )
+        self.running = True
+        self._cancelled = False
+        self._error = ""
+        self._progress = ""
+        self._log("started.")
+        self.changed.emit()
+        threading.Thread(
+            target=self._work, args=(config, sequence, folder), daemon=True
+        ).start()
+
+    def cancel(self) -> None:
+        """Stop a running test."""
+        self._cancelled = True
+        if self._process is not None:
+            worker_helpers.kill_worker_tree(self._process)
+
+    def _work(
+        self, config: dict[str, Any], sequence: dict[str, Any], folder: Path
+    ) -> None:
+        """Run on a thread: measure, judge and report through `_finished`."""
+        try:
+            raw = endurance_run.run_worker(
+                config, on_line=self._on_line, on_start=self._remember_process
+            )
+            times = endurance_run.times_from_result(
+                raw, self._widget._config.system.dma_bandwidth_gib_s * 1024**3
+            )
+            verdict = endurance.judge(times)
+            free = budget.free_disk_bytes(str(folder)) or 0
+            self._cache.store(endurance.signature(sequence, folder), verdict, free)
+            self._finished.emit(verdict, "")
+        except Exception as exc:
+            self._finished.emit(None, str(exc))
+
+    def _remember_process(self, process: subprocess.Popen[str]) -> None:
+        """Keep the process so that `cancel` can end it."""
+        self._process = process
+
+    def _on_line(self, line: str) -> None:
+        """Forward a line of the worker to the log."""
+        self._log(line)
+        self._progress = line.removeprefix("[endurance] ")
+
+    def _on_finished(
+        self, verdict: endurance.EnduranceVerdict | None, error: str
+    ) -> None:
+        """Back on the Qt thread: record the outcome and refresh the readouts."""
+        self.running = False
+        self._process = None
+        if self._cancelled:
+            self._error = "cancelled."
+        elif verdict is None:
+            self._error = error.splitlines()[0] if error else "unknown error."
+            self._log(f"failed: {error}")
+        else:
+            self._log(describe(verdict))
+        self.changed.emit()

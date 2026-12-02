@@ -43,6 +43,7 @@ class PanelFormTests(unittest.TestCase):
                 owner._sequence_panel._ensemble_slider.value.return_value = 300
                 owner._run_button_state = "ready"
                 owner._is_dark.return_value = False
+                owner._metadata_panel._storage_edit.text.return_value = ""
                 with (
                     patch.object(config, "save_config"),
                     patch.object(controls, "refresh_control_locks"),
@@ -71,6 +72,7 @@ class PanelFormTests(unittest.TestCase):
         owner._worker_cfg = {}
         owner._run_button_state = "ready"
         owner._is_dark.return_value = False
+        owner._metadata_panel._storage_edit.text.return_value = ""
         with (
             patch.object(config, "save_config"),
             patch.object(controls, "refresh_control_locks") as refresh,
@@ -91,6 +93,7 @@ class PanelFormTests(unittest.TestCase):
         owner._config = config.load_default_config()
         owner._worker_cfg = {}
         owner._is_dark.return_value = False
+        owner._metadata_panel._storage_edit.text.return_value = ""
         with patch.object(config, "save_config"):
             panel = SystemPanel(owner)
         try:
