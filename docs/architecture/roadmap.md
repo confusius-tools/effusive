@@ -565,19 +565,33 @@ four things reach the UI today: the imaging depth and ensemble size (Sequence, s
 only), and the SVD upper threshold and TGC (Processing, live). The speed of sound is a
 config value (`[sequence] sound_speed_m_s`, workstream 4) with no control.
 
+Overlapping PDIs (an ensemble shift below the ensemble size) are out of scope.
+
 ### What is fixed in code, and what EchoFrame supports
 
 | Parameter | Today | EchoFrame | Kind | Worth exposing |
 |-----------|-------|-----------|------|----------------|
 | Speed of sound `c0` | config, 1510 m/s | `TransmitSpec.c0`, `ReconSpec.c0`, VSX `speedOfSound` | Startup | **Yes**, see below |
 | SVD lower (noise) threshold | not set, 0 | `PDISpec.lowerThreshold`, runtime `updatePDInoiseThreshold&process` | Live | **Yes**: beside the upper threshold as a two-handle range. Cheap, and it needs no restart |
-| Lateral grid `extraVoxelsX` | 128 (256 pixels across 128 channels) | `ReconSpec.extraVoxelsX/Z` | Startup | Yes, as a resolution versus size choice: it sets the BF and PDI frame size, storage and GPU memory, so it belongs with the budget of [workstream 3](#3-pre-flight-budget-and-drive-benchmark) |
-| Axial grid `extraVoxelsZ` | 0 | same | Startup | With the lateral grid |
-| PDI ensemble size and shift | both equal `nRepeats`: one PDI per acquisition, no overlap | `PDISpec.ensembleSize`, `shiftSize` | Startup | Maybe: a shift below the ensemble size gives overlapping PDIs and more images per acquisition, but it changes storage preallocation and the display rate |
+| Lateral grid `extraVoxelsX` | 128, so 256 pixels across the 128-element aperture | `ReconSpec.extraVoxelsX` | Startup | Yes, as an **interpolation factor**, not a field of view (see below) |
+| Axial grid `extraVoxelsZ` | 0, so one pixel per IQ sample | same | Startup | With the lateral grid |
 | SVD method | `Covariance` | `Covariance` or `Full` | Startup | No: a developer option |
 | Frequency filter | off | `ReconSpec.filterFrequencies` | Startup | No, until its effect is understood |
 | Apodization tapers | 0.1 transmit, 0.2 receive | per-element vectors | Startup | No |
 | TGC kernel and margins | fixed in `initializeImageReconstruction` | derived `tgcVector` | Startup | No |
+
+### Grid size
+
+`extraVoxelsX` and `extraVoxelsZ` zero-pad the spatial-frequency data before the inverse
+FFT, so the reconstruction interpolates (EchoFrame's kernel says so: "the zero-padding
+at the wrap point ... so the IFFT interpolates"). They do **not** widen the field of
+view: `xAxis` spans the same aperture width whatever the grid, and with the default 128
+extra voxels the 256 lateral pixels are half a pitch apart. The image gets smoother, with
+no new information, and the BF and PDI frames double in size (157 MB per ensemble of BF at
+the default size, against 79 MB with no padding). Expose it as a lateral interpolation
+factor (1×, 2×, 4×) rather than a voxel count, and show the resulting size, since it is a
+cost to the drive and the GPU as much as a display choice. Whether 2× is wanted for
+registration or display is a decision for the users of the images.
 
 ### Speed of sound
 
@@ -589,17 +603,18 @@ config value (`[sequence] sound_speed_m_s`, workstream 4) with no control.
   only storage and cropping at runtime. So the control goes in the Sequence panel, by the
   imaging depth, and locks while running like the rest. The depth limit on the frame rate
   already follows it (workstream 4).
-- **Open question:** a live "reconstruction sound speed", changing only what the
-  beamformer assumes while the acquired window stays fixed, would let users sharpen an
-  image by eye. It needs EchoFrame to rebuild its Fourier tables on the GPU without a
-  restart, so it is an EchoFrame feature, not a UI change.
+- **One value.** The control feeds one setting. VSX (`speedOfSound`), `TransmitSpec.c0`
+  and `ReconSpec.c0` each carry a copy because each struct belongs to a different
+  system, so `setup.m` should check that the copies agree. Different speeds for transmit
+  and reconstruction have no use here: steering uses the speed to set the delays, and the
+  reconstruction must assume the same one to compound the angles consistently.
 
 ### Where it goes
 
-- **Sequence panel** (startup): speed of sound, and the grid when it is exposed.
-- **Processing panel** (live): the SVD range.
-- A separate "Beamforming" group is not worth it with so few controls. Revisit if the
-  grid, the ensemble shift and the live sound speed all arrive.
+- **Sequence panel** (startup): speed of sound, and the lateral interpolation factor when
+  it is exposed.
+- **Processing panel** (live): the SVD range, with the lower (noise) threshold.
+- A separate "Beamforming" group is not worth it with so few controls.
 
 ## Open questions
 
