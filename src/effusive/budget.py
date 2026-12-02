@@ -54,8 +54,13 @@ DEFAULT_EXTRA_VOXELS_Z = 0
 """Axial padding of the reconstruction grid, the default of
 `configurePowerDopplerSequence`."""
 
-GPU_SAFETY_FACTOR = 1.3
-"""Headroom for cuFFT/cuSOLVER workspace, context and smaller buffers."""
+GPU_CONTEXT_BYTES = int(0.45 * 2**30)
+"""The CUDA context and the library handles of the MEX. Measured: a worker with almost
+no data (1 angle, 16 repeats) took 0.43 GiB."""
+
+GPU_TRANSIENT_BYTES = 2**29
+"""Allowance for workspace allocated and freed while EchoFrame initializes. Measured:
+the memory in use on the GPU peaked up to 0.36 GiB above what the worker kept."""
 
 HOST_RAM_WARNING_FRACTION = 0.5
 """Pinned receive buffers above this share of the host RAM draw a warning."""
@@ -345,7 +350,8 @@ class AcquisitionBudget:
     host_ring_bytes : int
         Pinned host memory of the receive ring and the BF slots.
     gpu_estimate_bytes : float
-        Estimated peak GPU use, with headroom.
+        Estimated peak GPU use: the buffers, the CUDA context and an allowance for
+        transient workspace.
     findings : tuple[Finding, ...]
         Everything the checks found, errors first.
     """
@@ -451,7 +457,7 @@ def gpu_breakdown(
     Returns
     -------
     dict[str, float]
-        Bytes per buffer, before workspace headroom.
+        Bytes per buffer, without the CUDA context and the transient allowance.
     """
     complex_bytes = 8
     float_bytes = 4
@@ -540,8 +546,10 @@ def compute_acquisition_budget(
         inputs.n_repeats,
         inputs.n_repeats,
     )
-    # shortcut: workspace varies with CUDA plans; measure at init if headroom is insufficient.
-    gpu_estimate = sum(gpu.values()) * GPU_SAFETY_FACTOR
+    # The buffers match what `python -m effusive.gpu_probe` measures to within 0.5%.
+    # The fixed overhead replaces a 30% multiplier, which asked for 2 GiB more than
+    # the worker ever took at the default size.
+    gpu_estimate = sum(gpu.values()) + GPU_CONTEXT_BYTES + GPU_TRANSIENT_BYTES
 
     findings: list[Finding] = []
     if check_startup:

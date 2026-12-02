@@ -68,12 +68,13 @@ of the paper, and it corrupts stored RF without any other sign.
 
 `nBuffers` does not change GPU memory: in the current EchoFrame source it only sizes the
 storage write queues. The default ensemble (30 angles × 300 repeats) needs about 8.1 GiB
-of GPU memory for its buffers, and about 10.5 GiB with a 30% margin. EchoFrame's own
+of GPU memory for its buffers, and about 9.0 GiB with the CUDA context and an allowance
+for transient workspace. EchoFrame's own
 `check_gpu_memory_fit` gives only 6.2 GiB for it, because it leaves out the raw and the
 formatted RF (3.3 GiB), which is why it did not predict the out-of-memory failures. On a
 12 GiB GPU that also drives a desktop, `echoframe_mex('init')` fails with a CUDA
-out-of-memory error; use a smaller ensemble there (for example 114 repeats, or 200 with
-7.0 GiB). The pre-flight budget ([workstream 3](#3-pre-flight-budget-and-drive-benchmark))
+out-of-memory error; use a smaller ensemble there (for example 114 repeats, or 250 with
+7.7 GiB). The pre-flight budget ([workstream 3](#3-pre-flight-budget-and-drive-benchmark))
 counts the real buffers.
 
 This is the failure the tier-0 GPU-fit check of
@@ -274,7 +275,7 @@ resource checks run again after the worker stops, not during acquisition. The bu
 |-------|------------|--------------|
 | Receive buffer limit | one RF ensemble is above 2 GiB | above 90% of it |
 | Pinned host memory (receive ring and BF slots) | above 80% of the host RAM | above 50% |
-| GPU memory (EchoFrame Fourier and covariance-PDI buffers, with 30% workspace headroom) | the estimate exceeds the free VRAM | above 85% of it |
+| GPU memory (EchoFrame Fourier and covariance-PDI buffers, plus the CUDA context and an allowance for transient workspace) | the estimate exceeds the free VRAM | above 85% of it |
 | RF write queue against the receive ring | `EF_RF_STORAGE_BUFFERS` is deeper than the ring | |
 | TX/RX period against the round trip to the end of the receive window (VSX acquires a deeper window than the depth requested) | the period is shorter | |
 
@@ -308,13 +309,50 @@ whether the drive keeps up. The after-recording `check_storage_headroom` summary
 surfaced either. Both wait for the write benchmark
 ([workstream 7](#7-write-benchmark)).
 
+**Checking the memory estimate.** It was measured, not assumed. On an RTX 5070, with the
+MEX of the EchoFrame branch and the effusive default of 256 IQ samples, 128 channels and a
+256 × 256 grid, the memory the MATLAB worker held after `init` (per process, from
+`nvidia-smi`) was:
+
+| Angles × repeats | Measured | Buffers + 0.45 GiB context | EchoFrame's `check_gpu_memory_fit` |
+|------------------|----------|----------------------------|-------------------------------------|
+| 1 × 16 | 0.43 GiB | 0.48 GiB | 0.02 GiB |
+| 5 × 100 | 0.97 GiB | 1.00 GiB | 0.31 GiB |
+| 10 × 100 | 1.40 GiB | 1.43 GiB | 0.57 GiB |
+| 15 × 150 | 2.55 GiB | 2.56 GiB | 1.23 GiB |
+| 20 × 200 | 4.11 GiB | 4.12 GiB | 2.16 GiB |
+| 30 × 200 | 5.82 GiB | 5.83 GiB | 3.19 GiB |
+| 30 × 250 | 7.19 GiB | 7.13 GiB | 3.98 GiB |
+| 30 × 300 | out of memory with 8.1 GiB free | needs 8.5 GiB | 4.8 GiB |
+
+The buffers of the model plus a fixed CUDA context of about 0.45 GiB reproduce what the
+worker held to within 64 MiB at every size. The old estimate was about 55% of it, which is
+why it passed what then ran out of memory. The earlier 30% multiplier asked for about
+2 GiB more than the default needs, and it would have refused 250 repeats on a GPU with
+8 GiB free, where it runs, so it was replaced by the measured fixed overhead: the context
+(0.45 GiB) and 0.5 GiB for workspace that is allocated and freed during `init`, which
+raised the memory in use on the GPU by up to 0.36 GiB above what the worker kept. The
+measurements are in `tests/test_budget.py`.
+
+To check it on any machine, with the GPU otherwise idle:
+
+```bash
+uv run python -m effusive.gpu_probe            # uses the saved settings
+uv run python -m effusive.gpu_probe --repeats 200 --angles 30   # or name them
+```
+
+then press Run in Effusive. It watches `nvidia-smi`, counts only the processes that
+appear, and reports what the worker took next to the estimate for the same settings. It
+says so when the estimate is too low. What it cannot see is memory that other programs
+take later, which is why the check also warns above 85% of the free memory.
+
 **Units.** Every size and rate in the readouts is in binary units (GiB, MiB, KiB), as
 `nvidia-smi` and the 2 GiB receive limit are, so no message mixes GB with GiB. The storage
 panel follows the same convention.
 
 **What the first numbers say.** On a 12 GiB GPU that also drives a desktop, the GPU, not
 the 2 GiB receive limit, is what binds. For the L22-14v at 15.625 MHz, 12 mm and 30
-angles, the estimate with headroom is about 10.5 GiB at 300 repeats or 7.0 GiB at 200.
+angles, the estimate is about 9.0 GiB at 300 repeats, 7.7 GiB at 250 and 6.3 GiB at 200.
 Simulation uses the same EchoFrame reconstruction path.
 
 ## 4. Quantized TX/RX period

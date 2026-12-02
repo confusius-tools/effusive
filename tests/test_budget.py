@@ -163,7 +163,8 @@ def test_the_bf_slots_are_pinned_only_when_beamformed_data_is_saved() -> None:
 
 
 def test_gpu_memory_fails_when_the_estimate_does_not_fit() -> None:
-    # The reported sequence needs about 11.26 GB, headroom included.
+    # The default needs 8.07 GiB of buffers and 0.95 GiB of context and allowance,
+    # 9.0 GiB or 9.68 GB in all.
     def keys(free_gb: float | None) -> tuple[set[str], set[str], set[str]]:
         resources = replace(
             ROOMY, gpu_free_bytes=None if free_gb is None else int(free_gb * 1e9)
@@ -172,9 +173,51 @@ def test_gpu_memory_fails_when_the_estimate_does_not_fit() -> None:
         return _keys(result, "error"), _keys(result, "warning"), _keys(result, "info")
 
     assert keys(9.3)[0] == {"gpu"}  # The previous estimate cleared this much VRAM.
-    assert keys(12.5)[1] == {"gpu"}  # 90% of the free memory.
+    assert keys(11.0)[1] == {"gpu"}  # 88% of the free memory.
     assert "gpu" not in keys(16.0)[0] | keys(16.0)[1]
     assert "gpu" in keys(None)[2]  # Not read, so not checked, and said so.
+
+
+# Memory EchoFrame's MEX held after `init`, read from `nvidia-smi` per process, on an
+# RTX 5070 with the effusive default of 256 IQ samples, 128 channels and a 256 x 256
+# grid. Measured with `python -m effusive.gpu_probe`'s method; see the roadmap.
+MEASURED_GPU_MIB = [
+    (1, 16, 436),
+    (5, 100, 996),
+    (10, 100, 1432),
+    (15, 150, 2608),
+    (20, 200, 4212),
+    (30, 200, 5964),
+    (30, 250, 7362),
+]
+
+
+@pytest.mark.parametrize(("angles", "repeats", "measured_mib"), MEASURED_GPU_MIB)
+def test_the_gpu_estimate_matches_what_was_measured(
+    angles: int, repeats: int, measured_mib: int
+) -> None:
+    buffers = sum(
+        budget.gpu_breakdown(256, 128, angles, repeats, 256, 256, repeats, repeats).values()
+    )
+    measured = measured_mib * 2**20
+    # The buffers and the CUDA context are what the worker holds, to within 64 MiB.
+    assert (buffers + budget.GPU_CONTEXT_BYTES) == pytest.approx(
+        measured, abs=64 * 2**20
+    )
+    # The estimate the check uses is never below what was held.
+    estimate = buffers + budget.GPU_CONTEXT_BYTES + budget.GPU_TRANSIENT_BYTES
+    assert estimate >= measured
+
+
+def test_the_old_estimate_would_have_missed_the_measured_memory() -> None:
+    # EchoFrame's check_gpu_memory_fit counted 3.98 GiB at 30 x 250, and the worker
+    # held 7.19 GiB.
+    old = budget.gpu_breakdown(256, 128, 30, 250, 256, 256, 250, 250)
+    counted = sum(
+        old[key]
+        for key in ("rfPadded", "rfFourier", "bf", "delayIndices", "interpWeights", "pdi")
+    ) + round(old["rfPadded"] * 0.1)
+    assert counted < 0.6 * 7362 * 2**20
 
 
 def test_checks_that_need_the_machine_are_skipped_when_it_is_unknown() -> None:
