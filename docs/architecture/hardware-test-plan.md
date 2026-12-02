@@ -1,0 +1,190 @@
+# Hardware test plan
+
+There is no automated hardware test suite, so every change that touches acquisition,
+storage or the time tags is checked by hand on a real system. This is the plan for the
+changes made since the receive ring was deepened. Run the steps in order: each one
+assumes the earlier ones passed. For each step, **Send** lists what to bring back so
+the result can be judged without being there.
+
+## Before you start
+
+- **EchoFrame:** on the machine with the Verasonics system, check out the branch of
+  [pull request 18](https://github.com/BrainEchoLab/EchoFrame/pull/18)
+  (`feat/time-tag-check`) and rebuild the MEX (`just build`; on Windows follow the
+  EchoFrame README). Without it effusive still runs, but logs
+  `RF time-tag report unavailable` once and shows nothing about time tags.
+- **Effusive:** `git pull` the `main` branch and `uv sync`.
+- **GPU:** close everything else that uses it (browsers and chat apps take a few
+  hundred MiB, and other jobs much more). The memory checks are meaningless otherwise.
+- **Storage:** put the storage folder on the drive you will really record to.
+- **Hardware mode:** every step below is on hardware, **not** simulation, unless it says
+  otherwise. Simulation produces no time tags, so the integrity text never appears there.
+- **Always send** with any result: the effusive log (`effusive_<session>.log` in the
+  session folder under the storage folder; the log pane prints its path as
+  `[viewer] Log: ...`), and these, once:
+    - effusive commit (`git rev-parse --short HEAD`), EchoFrame commit and branch
+    - MATLAB release, Vantage version, operating system, GPU, probe
+    - the sequence settings used: angles, ensemble size, imaging depth, transmit
+      frequency, frame rate, speed of sound
+
+## 1. Start-up and pre-flight
+
+1. Start effusive and open the **System** and **Sequence** panels, before pressing Run.
+2. Check that the pre-flight readout says what you expect for the settings (ready, or
+   warnings you understand), and that the viewer label shows `Ready`, `Pre-flight
+   warnings` or `Pre-flight errors` to match.
+3. Raise the ensemble size until the readout turns red, confirm **Run is disabled**, and
+   put it back.
+4. Press Run with a configuration that passes.
+
+**Pass:** the readout and the viewer label agree, Run is disabled exactly when the
+readout is red, and the worker starts with no `time-tag report unavailable` line.
+
+**Send:** a screenshot of the Sequence panel with the readout (green or amber), one with
+it red, and the log of the start.
+
+## 2. GPU memory against the estimate
+
+1. With the GPU idle, run `uv run python -m effusive.gpu_probe` (add `--angles`,
+   `--repeats` and the other options if you changed them in the controls, because the
+   config only saves on close).
+2. Press Run in effusive.
+
+**Pass:** the report says `The estimate is right`. If it says `TOO LOW`, the pre-flight
+check could pass and the start still run out of memory.
+
+**Send:** the whole probe output.
+
+## 3. Quantized TX/RX period
+
+1. Type `12000` Hz in the frame-rate box and press Enter: it should show `11,904.8 Hz`,
+   and its tooltip `12,000.0 Hz → 11,904.8 Hz (84 µs)`.
+2. Start, and record about a minute with **RF timestamps** ticked.
+3. Read the stored time tags (`*_rftimestamps.dat`, one value per TX/RX event, in
+   seconds) with the snippet at the end of this page.
+
+**Pass:** VSX accepts 84 µs with no error, and the median step between events is
+84 µs (the steps alternate between 75 and 100 µs because the counter has 25 µs ticks).
+
+**Send:** the snippet's output.
+
+## 4. Depth against frame rate
+
+1. At 15 kHz, drag the depth to its **maximum** and start. Note the maximum.
+2. Raise the frame rate by a few steps in the box with the arrow keys: the depth
+   should fall by itself, and the log should say `Imaging depth reduced to ...`.
+3. At the maximum depth for the rate you use, run for a few minutes.
+
+**Pass:** no `timeToNextAcq` warning in the log, no `⚠ timeToNextAcq` in the viewer
+and no `missedTimeToNextAcq` on the hardware, at the maximum depth. This is the real test
+of the cap: it counts the deeper window VSX acquires, and VSX also adds transmit and
+overhead time, so the cap is only a lower bound. If the warning appears at the maximum,
+the cap needs a margin.
+
+**Send:** the maximum depth at two rates, and whether the warning appeared.
+
+## 5. Ring, queue and a long recording
+
+1. Run for 5 minutes **without** saving. Watch for `timeToNextAcq` warnings.
+2. Record 3 minutes with every stream on.
+3. After stopping, look at the end-of-recording lines in the log (the storage summary)
+   and at the size of the files.
+
+**Pass:** no timing warning; the storage summary at the end of the recording shows
+`process` spending a negligible time blocked on the write queue; the RF file holds the
+ensembles recorded (size = ensembles × the RF size in the readout, plus padding).
+
+**Send:** the log, and `ls -l` of the recording folder.
+
+## 6. RF integrity text
+
+The viewer should show nothing while the acquisition is healthy.
+
+1. **Freeze and resume** three times, and **start and stop a recording** twice: no amber
+   and no red, because one delay after a pause is ignored by design.
+2. Record 5 minutes: still nothing.
+3. **Provoke a delay.** While running, stall the MATLAB worker for 2 to 3 seconds
+   (Linux: `kill -STOP <pid>` then `kill -CONT <pid>`; Windows: suspend and resume the
+   process in Process Explorer). The pid is the `MATLAB` process of the worker.
+
+**Pass:** step 1 and 2 show nothing. Step 3 shows amber, `Acquisition delayed: 1 gap,
+about 2 s lost`, after the frame text, and the log has `Ensemble #N: acquisition delayed
+by ...`.
+
+**Red is a finding.** `RF corrupted in N ensembles` means channels disagreed on a tag, or
+time went backwards, which is what a DMA race looks like. If you ever see it, stop
+changing things and send the log and a screenshot.
+
+**Send:** screenshots of the viewer in the healthy state and in the amber state, the
+log lines for step 3, and whether anything red appeared at any point.
+
+## 7. SVD range
+
+1. While running, move the left and right handles of the SVD filter, and type values in
+   the two fields.
+
+**Pass:** the image changes, the log says `SVD tissue: drop first N components` and
+`SVD noise: drop last N components` with the numbers you set, and nothing errors. With
+both changed in one move, the second applies one ensemble later.
+
+**Send:** the log lines and a screenshot of the panel.
+
+## 8. Clipping level
+
+1. Aim at a strong reflector, raise the gain until the RF clips, and take an RF
+   snapshot.
+2. Read the plateau: in MATLAB, `max(abs(evalin('base','FrameRuntimeState.RF')),[],'all')`.
+
+**Pass:** the plateau is the A/D full scale. About 16384 means 14 bits; much more
+means the converter is wider and the **clipping level** field should be set to it.
+
+**Send:** the plateau, and the clipping line from the notification or log.
+
+## 9. Time tags under hardware accumulation
+
+This is a Verasonics question, outside effusive: effusive does not support
+accumulation yet.
+
+1. Take an acquisition from a Vantage example that uses `Receive.mode = 1` (accumulate),
+   with accumulation counts 1, 2 and 4, saving the RF.
+2. Read the first two samples of channel 1 for the first three events, as the low and
+   high words of the 32-bit tag, for each count (snippet below).
+
+**Pass:** either the tag is the same whatever the count, so accumulation leaves the check
+valid, or it is a multiple of the count, so the tag is summed and must be excluded.
+
+**Send:** the three tags for each count.
+
+## Snippets
+
+Time-tag steps of a recording (`*_rftimestamps.dat`). It uses EchoFrame's reader from
+`ECHOFRAME_PATH`:
+
+```matlab
+addpath(genpath(getenv('ECHOFRAME_PATH')));
+fid = fopen('PATH/TO/sub-XX_..._rftimestamps.dat');
+H = read_header(fid);
+t = [];
+for i = 1:H.buffersStored
+    t = [t; fread(fid, H.effectiveBufferSize, '*double')]; %#ok<AGROW>
+    fseek(fid, H.paddingBytes, 'cof');
+end
+fclose(fid);
+step_us = diff(t) * 1e6;
+within = step_us(step_us < 10 * median(step_us));   % drop the gaps between ensembles
+fprintf('events %d, median step %.1f us, min %.1f, max %.1f\n', numel(t), ...
+        median(within), min(within), max(within));
+fprintf('gaps between ensembles above 2 periods: %d\n', sum(step_us > 2 * median(within)));
+```
+
+Tags of the first events of an RF acquisition (`RcvData` of a Verasonics run, channel
+column 1, `nSamples` rows per event):
+
+```matlab
+for k = 0:2
+    r = k * nSamples + 1;
+    tag = double(typecast(int16(RcvData{1}(r, 1)), 'uint16')) + ...
+          65536 * double(typecast(int16(RcvData{1}(r + 1, 1)), 'uint16'));
+    fprintf('event %d: tag %d (%.1f us)\n', k, tag, tag * 25);
+end
+```

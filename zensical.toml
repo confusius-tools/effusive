@@ -37,6 +37,7 @@ nav = [
         { "Shared Memory Protocol" = "architecture/shared-memory.md" },
         { "Runtime Control" = "architecture/runtime-control.md" },
         { "Acquisition Roadmap" = "architecture/roadmap.md" },
+        { "Hardware Test Plan" = "architecture/hardware-test-plan.md" },
     ]},
     { "MATLAB API" = [
         { "Overview" = "api/index.md" },
