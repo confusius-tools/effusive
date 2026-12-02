@@ -204,6 +204,15 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         self.panel.deleteLater()
         self.app.processEvents()
 
+    def test_frame_rate_field_aligns_without_truncating_the_rate(self) -> None:
+        """All sequence fields share enough width for the widest rate."""
+        fps = self.panel._fps_spinbox
+        natural_width = fps.sizeHint().width()
+        self.panel.align_spinbox_widths()
+        self.assertEqual(fps.width(), self.panel._freq_spinbox.width())
+        self.assertEqual(fps.width(), self.panel._depth_spinbox.width())
+        self.assertGreaterEqual(fps.width(), natural_width)
+
     def test_the_default_rate_is_quantized(self) -> None:
         """The default of 15 kHz starts as the 67 us period that realizes it."""
         self.assertEqual(self.panel._fps_slider.period_us(), 67)

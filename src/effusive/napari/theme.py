@@ -412,6 +412,10 @@ QSlider::sub-page:horizontal {{
     background: {accent};
     border-radius: 2px;
 }}
+/* The range slider paints its retained span separately from Qt's sub-page. */
+QRangeSlider {{
+    qproperty-barColor: {accent};
+}}
 QSlider#danger_slider::handle:horizontal {{
     background: {danger};
 }}

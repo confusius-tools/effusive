@@ -354,6 +354,22 @@ class SequencePanel(QWidget):
     # Lock control
     # ------------------------------------------------------------------
 
+    def align_spinbox_widths(self) -> None:
+        """Align sequence fields while leaving room for the widest formatted value."""
+        fields = (
+            self._freq_spinbox,
+            self._fps_spinbox,
+            self._pulse_spinbox,
+            self._tx_count_spinbox,
+            self._ensemble_spinbox,
+            self._angle_spinbox,
+            self._depth_spinbox,
+            self._sound_speed_spinbox,
+        )
+        width = max(field.sizeHint().width() for field in fields)
+        for field in fields:
+            field.setFixedWidth(width)
+
     def lock_for_run(self, locked: bool) -> None:
         """Enable or disable all startup-only sequence controls.
 

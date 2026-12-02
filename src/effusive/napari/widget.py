@@ -266,6 +266,7 @@ class EffusiveWidget(QWidget):
         except Exception:
             pass
         self.setStyleSheet(build_stylesheet(self._is_dark(), napari_bg))
+        self._sequence_panel.align_spinbox_widths()
 
     def _on_theme_changed(self) -> None:
         """Respond to a napari theme-change event."""
