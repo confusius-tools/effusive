@@ -297,7 +297,10 @@ class SequencePanel(QWidget):
             self._spinbox_field(self._sound_speed_spinbox),
         )
 
+        self._max_depth_mm = MAX_DEPTH_TENTHS_MM / 10
         self._update_depth_limits()
+        self._freq_slider.valueChanged.connect(lambda *_: self._update_depth_limits())
+        self._depth_slider.valueChanged.connect(lambda *_: self._update_depth_tooltip())
         self._depth_slider.valueChanged.connect(
             lambda v: commands.handle_imaging_depth(widget, v)
         )
@@ -529,11 +532,22 @@ class SequencePanel(QWidget):
         self._update_depth_limits()
 
     def _update_depth_limits(self) -> None:
-        """Cap depth at the round trip for the selected period and sound speed."""
+        """Cap the depth at what the receive window can reach before the next transmit.
+
+        The echo from the end of the window has to return before the next transmit.
+        The window is deeper than the depth requested, because VSX takes samples in
+        blocks of 128, so the cap follows the transmit frequency and the sampling mode
+        as well as the period and the speed of sound. The frame rate is the acoustic
+        safety parameter, so it is never changed for the depth: raising it lowers the
+        depth, which is logged.
+        """
         period_us = self._fps_slider.period_us()
         sound_speed = self._sound_speed_spinbox.value()
-        # Round down so the depth step cannot exceed the round-trip limit.
-        max_depth = min(MAX_DEPTH_TENTHS_MM, int(period_us * sound_speed / 200))
+        frequency_mhz = self._freq_slider.value() / 1000.0
+        mode = budget.default_sampling_mode(self._probe_combo.currentText())
+        max_depth = budget.max_depth_tenths_mm(
+            period_us, frequency_mhz, mode, sound_speed, MAX_DEPTH_TENTHS_MM
+        )
         if self._depth_slider.value() > max_depth:
             ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
             self._widget._log_queue.put(
@@ -542,7 +556,24 @@ class SequencePanel(QWidget):
             )
         self._depth_slider.setMaximum(max_depth)
         self._depth_spinbox.setMaximum(max_depth / 10)
-        note = f"Maximum depth at {period_us} µs and {sound_speed:.0f} m/s: {max_depth / 10:.1f} mm."
+        self._max_depth_mm = max_depth / 10
+        self._update_depth_tooltip()
+
+    def _update_depth_tooltip(self) -> None:
+        """Say how deep the depth limit is, and how deep the window really goes."""
+        period_us = self._fps_slider.period_us()
+        sound_speed = self._sound_speed_spinbox.value()
+        reached = budget.acquired_depth_mm(
+            self._freq_slider.value() / 1000.0,
+            budget.default_sampling_mode(self._probe_combo.currentText()),
+            self._depth_spinbox.value(),
+            sound_speed,
+        )
+        note = (
+            f"Maximum depth at {period_us} \u00b5s and {sound_speed:.0f} m/s: "
+            f"{self._max_depth_mm:.1f} mm. VSX takes samples in blocks of 128, so "
+            f"this depth acquires down to {reached:.1f} mm."
+        )
         self._depth_slider.setToolTip(note)
         self._depth_spinbox.setToolTip(note)
 

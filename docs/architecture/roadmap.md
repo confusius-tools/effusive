@@ -59,7 +59,7 @@ of the paper, and it corrupts stored RF without any other sign.
 
 ### Costs and risks
 
-- Host RAM: `nBuffers` times the RF ensemble (about 4.7 GB at the default 1.18 GB).
+- Host RAM: `nBuffers` times the RF ensemble (about 4.4 GiB at the default 1.10 GiB).
 - The Event array grows with `nBuffers` (about 18k to 36k events by default). The VSX
   limit is unknown and must be tested.
 - `simulateMode=2` playback now needs at least `nBuffers` frames in `RcvData`.
@@ -67,10 +67,14 @@ of the paper, and it corrupts stored RF without any other sign.
 ### GPU memory on small GPUs
 
 `nBuffers` does not change GPU memory: in the current EchoFrame source it only sizes the
-storage write queues. The default ensemble (30 angles × 300 repeats) needs about 6.6 GB
-of GPU memory by EchoFrame's own estimate (`check_gpu_memory_fit`, 30% margin). On a
-12 GB GPU that also drives a desktop, `echoframe_mex('init')` can fail with a CUDA
-out-of-memory error; use a smaller ensemble there (for example 114 repeats).
+storage write queues. The default ensemble (30 angles × 300 repeats) needs about 8.1 GiB
+of GPU memory for its buffers, and about 10.5 GiB with a 30% margin. EchoFrame's own
+`check_gpu_memory_fit` gives only 6.2 GiB for it, because it leaves out the raw and the
+formatted RF (3.3 GiB), which is why it did not predict the out-of-memory failures. On a
+12 GiB GPU that also drives a desktop, `echoframe_mex('init')` fails with a CUDA
+out-of-memory error; use a smaller ensemble there (for example 114 repeats, or 200 with
+7.0 GiB). The pre-flight budget ([workstream 3](#3-pre-flight-budget-and-drive-benchmark))
+counts the real buffers.
 
 This is the failure the tier-0 GPU-fit check of
 [workstream 3](#3-pre-flight-budget-and-drive-benchmark) is meant to catch before
@@ -272,7 +276,7 @@ resource checks run again after the worker stops, not during acquisition. The bu
 | Pinned host memory (receive ring and BF slots) | above 80% of the host RAM | above 50% |
 | GPU memory (EchoFrame Fourier and covariance-PDI buffers, with 30% workspace headroom) | the estimate exceeds the free VRAM | above 85% of it |
 | RF write queue against the receive ring | `EF_RF_STORAGE_BUFFERS` is deeper than the ring | |
-| TX/RX period against the depth round trip | the period is shorter | |
+| TX/RX period against the round trip to the end of the receive window (VSX acquires a deeper window than the depth requested) | the period is shorter | |
 
 The Pre-flight checks group includes RF ensemble duration, size, and throughput.
 Data to save shows only the estimated write rate for the checked streams, including
@@ -304,9 +308,13 @@ whether the drive keeps up. The after-recording `check_storage_headroom` summary
 surfaced either. Both wait for the write benchmark
 ([workstream 7](#7-write-benchmark)).
 
-**What the first numbers say.** On a 12 GB GPU that also drives a desktop, the GPU, not
+**Units.** Every size and rate in the readouts is in binary units (GiB, MiB, KiB), as
+`nvidia-smi` and the 2 GiB receive limit are, so no message mixes GB with GiB. The storage
+panel follows the same convention.
+
+**What the first numbers say.** On a 12 GiB GPU that also drives a desktop, the GPU, not
 the 2 GiB receive limit, is what binds. For the L22-14v at 15.625 MHz, 12 mm and 30
-angles, the estimate with headroom is about 11.3 GB at 300 repeats or 7.5 GB at 200.
+angles, the estimate with headroom is about 10.5 GiB at 300 repeats or 7.0 GiB at 200.
 Simulation uses the same EchoFrame reconstruction path.
 
 ## 4. Quantized TX/RX period
@@ -331,7 +339,9 @@ Simulation uses the same EchoFrame reconstruction path.
   microsecond of period. Typed values snap when editing finishes, not while typing.
 - The tooltip always explains that the sequencer takes whole microseconds. After a snap
   it adds the typed and realized values, for example "15,000 Hz → 14,925.4 Hz (67 µs)".
-- The maximum imaging depth respects the selected period and its round-trip distance.
+- The frame rate wins over the imaging depth: the maximum depth follows the selected
+  period, and raising the rate lowers a depth that no longer fits, with a log line. The
+  rate is never changed for the depth, because it is the acoustic safety parameter.
 
 ### Implemented
 
@@ -346,10 +356,14 @@ Simulation uses the same EchoFrame reconstruction path.
   cannot drift it.
 - The real fast limit is the event duration plus overhead (transmit, the receive window,
   TPC and receive-profile transitions, TGC settling), which VSX checks and reports with
-  a `missedTimeToNextAcq` warning. The UI cap uses only the round trip to the requested
-  depth at the sequence's speed of sound (67 µs at 50 mm and 1510 m/s). The receive
-  window can be longer because VSX takes samples in multiples of 128 (12.4 mm for a
-  requested 12 mm).
+  a `missedTimeToNextAcq` warning. The depth cap is the round trip to the end of the
+  receive window at the sequence's speed of sound, not to the requested depth: VSX takes
+  samples in multiples of 128, so the window is deeper than requested (12.4 mm for a
+  requested 12 mm, and 52.6 mm for 50 mm, which needs 69.6 µs, not the 67 µs of the
+  requested depth). The cap depends on the transmit frequency and the sampling mode for
+  that reason, and is the deepest requested depth, in steps of 0.1 mm, whose window fits
+  (49.4 mm at 67 µs and 1510 m/s). VSX still adds transmit and overhead time, so this
+  remains a lower bound on the period.
 - Increasing the rate reduces the maximum depth. If the current depth exceeds that
   maximum, the controls reduce it and log the change. Slowing down allows deeper
   settings without changing the current depth.
@@ -468,10 +482,10 @@ the default (30 angles, 300 repeats, 12 mm, 15 kHz):
 
 | Stream | Record | Period |
 |--------|--------|--------|
-| RF | 1.18 GB | 0.6 s |
-| BF | 157 MB | 0.6 s |
-| PDI | 0.26 MB | 0.6 s |
-| RF time tags | 72 kB | 0.6 s |
+| RF | 1.10 GiB | 0.6 s |
+| BF | 150 MiB | 0.6 s |
+| PDI | 0.25 MiB | 0.6 s |
+| RF time tags | 70 KiB | 0.6 s |
 
 A paced producer fills a ring of pre-allocated, aligned buffers (incompressible data)
 once per period, like the hardware. If the writer has not released the slot that is
@@ -553,7 +567,7 @@ sampling rate and acoustic output are identical.
 - An "Accumulations" spinbox (1 to 16) in the startup-only group of the Sequence panel,
   with a tooltip on noise averaging and saturation.
 - A read-only readout beside it: TX/RX per ensemble, ensemble duration, Doppler
-  sampling rate, RF GB per ensemble, GB/s. This is the tier-0 readout of
+  sampling rate, RF GiB per ensemble, GiB/s. This is the tier-0 readout of
   [workstream 3](#3-pre-flight-budget-and-drive-benchmark).
 
 ### Hardware experiments (before relying on it)
@@ -675,8 +689,8 @@ FFT, so the reconstruction interpolates (EchoFrame's kernel says so: "the zero-p
 at the wrap point ... so the IFFT interpolates"). They do **not** widen the field of
 view: `xAxis` spans the same aperture width whatever the grid, and with the default 128
 extra voxels the 256 lateral pixels are half a pitch apart. The image gets smoother, with
-no new information, and the BF and PDI frames double in size (157 MB per ensemble of BF at
-the default size, against 79 MB with no padding). If it is exposed later, make it a lateral interpolation
+no new information, and the BF and PDI frames double in size (150 MiB per ensemble of BF at
+the default size, against 75 MiB with no padding). If it is exposed later, make it a lateral interpolation
 factor (1×, 2×, 4×) rather than a voxel count, and show the resulting size, since it is a
 cost to the drive and the GPU as much as a display choice. Whether 2× is wanted for
 registration or display is a decision for the users of the images.
@@ -689,8 +703,8 @@ registration or display is a decision for the users of the images.
 - **Startup only.** Changing it changes the receive window and the Fourier tables
   (`delayIndices`, `interpolationWeights`, `frequencyAxis`), and EchoFrame can re-initialize
   only storage and cropping at runtime. So the control goes in the Sequence panel, by the
-  imaging depth, and locks while running like the rest. The depth limit on the frame rate
-  already follows it (workstream 4).
+  imaging depth, and locks while running like the rest. The depth cap set by the frame
+  rate already follows it (workstream 4).
 - **One value.** The control feeds one setting. VSX (`speedOfSound`), `TransmitSpec.c0`
   and `ReconSpec.c0` each carry a copy because each struct belongs to a different
   system, and `setup.m` fails with `effusive:soundSpeedMismatch` if they disagree
@@ -698,8 +712,8 @@ registration or display is a decision for the users of the images.
   and reconstruction have no use here: steering uses the speed to set the delays, and the
   reconstruction must assume the same one to compound the angles consistently.
 - **Implemented** as a spin box, 1300 to 1800 m/s in steps of 10, under the imaging depth,
-  locked while running. Changing it moves the depth limit on the frame rate, and the
-  tooltip of the frame rate names the speed it used. The default of 1510 m/s is unchanged
+  locked while running. Changing it moves the depth cap, and the tooltip of the depth names
+  the speed it used. The default of 1510 m/s is unchanged
   from before, so nothing changes until it is used.
 
 ### Where it goes

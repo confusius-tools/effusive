@@ -146,6 +146,91 @@ def rf_samples_per_event(
     return math.ceil(acquisition_length / 64) * 64 * 2
 
 
+def acquired_depth_mm(
+    frequency_mhz: float,
+    sampling_mode: str,
+    depth_mm: float,
+    sound_speed_m_s: float,
+    start_depth_mm: float = 0.0,
+) -> float:
+    """Return the depth the receive window actually reaches.
+
+    VSX takes samples in multiples of 128, so the window is deeper than the depth
+    requested, by up to the depth of 128 samples (about 3 mm at 15.6 MHz). It is the
+    echo from this depth, not from the requested one, that has to return before the
+    next transmit. This mirrors `ReceiveSpec.actualEndDepthMm` in
+    `configureReceiveSpec`.
+
+    Parameters
+    ----------
+    frequency_mhz : float
+        Transmit frequency [MHz].
+    sampling_mode : str
+        One of `BS50BW`, `BS67BW`, `BS100BW` or `NS200BW`.
+    depth_mm : float
+        Requested end depth [mm].
+    sound_speed_m_s : float
+        Speed of sound [m/s].
+    start_depth_mm : float, default: 0.0
+        Start depth [mm].
+
+    Returns
+    -------
+    float
+        Depth of the last sample of the window [mm].
+    """
+    n_samples = rf_samples_per_event(
+        frequency_mhz, sampling_mode, depth_mm, sound_speed_m_s, start_depth_mm
+    )
+    samples_per_metre = (
+        frequency_mhz * 1e6 / sound_speed_m_s
+    ) * _SAMPLES_PER_WAVELENGTH[sampling_mode]
+    return n_samples / samples_per_metre * 1e3 / 2 + start_depth_mm
+
+
+def max_depth_tenths_mm(
+    period_us: int,
+    frequency_mhz: float,
+    sampling_mode: str,
+    sound_speed_m_s: float,
+    ceiling_tenths_mm: int,
+    floor_tenths_mm: int = 10,
+) -> int:
+    """Return the deepest requested depth whose receive window fits the TX/RX period.
+
+    The echo from the end of the window has to return before the next transmit. The
+    window is deeper than the depth requested (see `acquired_depth_mm`), so this
+    searches the depths in steps of 0.1 mm rather than inverting the round trip.
+
+    Parameters
+    ----------
+    period_us : int
+        Time between TX/RX events [us].
+    frequency_mhz : float
+        Transmit frequency [MHz].
+    sampling_mode : str
+        One of `BS50BW`, `BS67BW`, `BS100BW` or `NS200BW`.
+    sound_speed_m_s : float
+        Speed of sound [m/s].
+    ceiling_tenths_mm : int
+        Deepest depth the control offers, in tenths of a millimetre.
+    floor_tenths_mm : int, default: 10
+        Shallowest depth the control offers, returned when none fits.
+
+    Returns
+    -------
+    int
+        The depth, in tenths of a millimetre.
+    """
+    for tenths in range(ceiling_tenths_mm, floor_tenths_mm, -1):
+        reached = acquired_depth_mm(
+            frequency_mhz, sampling_mode, tenths / 10, sound_speed_m_s
+        )
+        if txrx_timing.min_txrx_period_us(reached, sound_speed_m_s) <= period_us:
+            return tenths
+    return floor_tenths_mm
+
+
 def _even(value: int) -> int:
     """Round up to an even number, as the reconstruction grid does."""
     return value + value % 2
@@ -308,7 +393,7 @@ class AcquisitionBudget:
 
 
 def format_bytes(n_bytes: float) -> str:
-    """Format a size in decimal units without rounding positive values to zero.
+    """Format a size in binary units, which is what every readout uses.
 
     Parameters
     ----------
@@ -318,14 +403,15 @@ def format_bytes(n_bytes: float) -> str:
     Returns
     -------
     str
-        For example `"1.18 GB"`, `"157 MB"` or `"554 kB"`.
+        For example `"1.10 GiB"`, `"150 MiB"`, `"541 KiB"` or `"12 B"`.
     """
-    if n_bytes >= 1e9:
-        return f"{n_bytes / 1e9:.2f} GB"
-    if n_bytes >= 1e6:
-        return f"{n_bytes / 1e6:.0f} MB"
-    if n_bytes >= 1e3:
-        return f"{n_bytes / 1e3:.0f} kB"
+    for exponent, unit in ((4, "TiB"), (3, "GiB")):
+        if n_bytes >= 1024**exponent:
+            return f"{n_bytes / 1024**exponent:.2f} {unit}"
+    if n_bytes >= 1024**2:
+        return f"{n_bytes / 1024**2:.0f} MiB"
+    if n_bytes >= 1024:
+        return f"{n_bytes / 1024:.0f} KiB"
     return f"{n_bytes:.3g} B"
 
 
@@ -490,7 +576,7 @@ def _check_super_frame(findings: list[Finding], rf_bytes: int) -> None:
             Finding(
                 "error",
                 "super_frame",
-                f"RF: {rf_bytes / 2**30:.2f} GiB exceeds the 2 GiB buffer limit. "
+                f"RF: {format_bytes(rf_bytes)} exceeds the 2 GiB buffer limit. "
                 "Reduce repeats, angles or depth.",
             )
         )
@@ -499,7 +585,7 @@ def _check_super_frame(findings: list[Finding], rf_bytes: int) -> None:
             Finding(
                 "warning",
                 "super_frame",
-                f"RF: {rf_bytes / 2**30:.2f} GiB is near the 2 GiB buffer limit.",
+                f"RF: {format_bytes(rf_bytes)} is near the 2 GiB buffer limit.",
             )
         )
 
@@ -519,15 +605,22 @@ def _check_queue(findings: list[Finding], inputs: AcquisitionInputs) -> None:
 
 
 def _check_period(findings: list[Finding], inputs: AcquisitionInputs) -> None:
-    """Check that an echo from the full depth returns before the next transmit."""
-    shortest = txrx_timing.min_txrx_period_us(inputs.depth_mm, inputs.sound_speed_m_s)
+    """Check that an echo from the end of the receive window returns in time."""
+    reached = acquired_depth_mm(
+        inputs.frequency_mhz,
+        inputs.sampling_mode,
+        inputs.depth_mm,
+        inputs.sound_speed_m_s,
+    )
+    shortest = txrx_timing.min_txrx_period_us(reached, inputs.sound_speed_m_s)
     if inputs.txrx_period_us < shortest:
         findings.append(
             Finding(
                 "error",
                 "period",
                 f"TX/RX: {inputs.txrx_period_us} µs is below the {shortest} µs "
-                f"minimum at {inputs.depth_mm:.1f} mm.",
+                f"needed for the {reached:.1f} mm window acquired at "
+                f"{inputs.depth_mm:.1f} mm.",
             )
         )
 

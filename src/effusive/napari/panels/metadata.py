@@ -22,7 +22,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from effusive import bids
+from effusive import bids, budget
 from effusive.napari import controls
 from effusive.napari.components import ElidedPathLabel
 from effusive.napari.panels.common import make_lock_hint
@@ -54,29 +54,6 @@ def _resolve_existing_storage_path(path_text: str) -> Path | None:
         if current.exists() and current.is_dir():
             return current
     return None
-
-
-def _format_bytes(num_bytes: int) -> str:
-    """Format a byte count for compact UI display.
-
-    Parameters
-    ----------
-    num_bytes : int
-        Byte count to format.
-
-    Returns
-    -------
-    str
-        Human-readable size string.
-    """
-    value = float(num_bytes)
-    for unit in ("B", "KB", "MB", "GB", "TB", "PB"):
-        if value < 1024.0 or unit == "PB":
-            if unit == "B":
-                return f"{int(value)} {unit}"
-            return f"{value:.1f} {unit}"
-        value /= 1024.0
-    return f"{num_bytes} B"
 
 
 def _storage_space_style(num_free_bytes: int | None) -> str:
@@ -322,16 +299,16 @@ class MetadataPanel(QWidget):
             return
 
         usage = disk_usage(resolved)
-        free_text = f"{_format_bytes(usage.free)} free"
+        free_text = f"{budget.format_bytes(usage.free)} free"
         self._storage_space_label.setText(free_text)
         self._storage_space_label.setStyleSheet(_storage_space_style(usage.free))
         self._storage_space_label.setToolTip(
             "\n".join(
                 [
                     f"Disk for: {resolved}",
-                    f"Free: {_format_bytes(usage.free)}",
-                    f"Used: {_format_bytes(usage.used)}",
-                    f"Total: {_format_bytes(usage.total)}",
+                    f"Free: {budget.format_bytes(usage.free)}",
+                    f"Used: {budget.format_bytes(usage.used)}",
+                    f"Total: {budget.format_bytes(usage.total)}",
                 ]
             )
         )

@@ -21,6 +21,7 @@ classdef PreflightTest < matlab.unittest.TestCase
                 testCase.verifyEqual(ReceiveSpec.nSamples, c.n_samples, ...
                     sprintf('%s %.3f MHz %.0f mm %.0f m/s', c.mode, c.frequency_mhz, c.depth_mm, c.sound_speed_m_s));
                 testCase.verifyEqual(ReceiveSpec.nSamplesIQ, c.n_samples_iq);
+                testCase.verifyEqual(ReceiveSpec.actualEndDepthMm, c.actual_end_depth_mm, 'AbsTol', 1e-9);
             end
         end
 

@@ -206,10 +206,77 @@ def test_an_unknown_sampling_mode_is_rejected() -> None:
 
 
 @pytest.mark.parametrize(
-    ("n_bytes", "text"), [(1_179_648_000, "1.18 GB"), (157_286_400, "157 MB")]
+    ("n_bytes", "text"),
+    [
+        (1_179_648_000, "1.10 GiB"),
+        (157_286_400, "150 MiB"),
+        (554_000, "541 KiB"),
+        (12, "12 B"),
+        (2**30, "1.00 GiB"),
+        (3 * 2**40, "3.00 TiB"),
+    ],
 )
-def test_sizes_are_shown_in_gigabytes_or_megabytes(n_bytes: int, text: str) -> None:
+def test_sizes_are_shown_in_binary_units(n_bytes: int, text: str) -> None:
     assert budget.format_bytes(n_bytes) == text
+
+
+def test_no_decimal_unit_is_ever_shown() -> None:
+    # One convention everywhere, so no message mixes GB with GiB.
+    for n_bytes in (5, 5e3, 5e6, 5e9, 5e12, 5e15):
+        assert not any(
+            unit in budget.format_bytes(n_bytes) for unit in (" GB", " MB", " kB", " TB")
+        )
+
+
+@pytest.mark.parametrize("case", FIXTURES["receive"])
+def test_acquired_depth_matches_matlab(case: dict) -> None:
+    """The deeper window VSX acquires is the one `configureReceiveSpec` reports."""
+    reached = budget.acquired_depth_mm(
+        case["frequency_mhz"], case["mode"], case["depth_mm"], case["sound_speed_m_s"]
+    )
+    assert reached == pytest.approx(case["actual_end_depth_mm"], abs=1e-9)
+    assert reached >= case["depth_mm"]
+
+
+@pytest.mark.parametrize("mode_and_frequency", [("BS100BW", 15.625), ("BS67BW", 28.0)])
+@pytest.mark.parametrize("sound_speed", [1480.0, 1510.0, 1540.0])
+def test_the_depth_cap_keeps_the_receive_window_inside_the_period(
+    mode_and_frequency: tuple[str, float], sound_speed: float
+) -> None:
+    mode, frequency = mode_and_frequency
+    for period_us in range(10, 1001, 3):
+        cap = budget.max_depth_tenths_mm(period_us, frequency, mode, sound_speed, 500)
+        reached = budget.acquired_depth_mm(frequency, mode, cap / 10, sound_speed)
+        window_us = 2 * reached * 1e-3 / sound_speed * 1e6
+        # Unless even the shallowest depth does not fit, which the period floor of
+        # 10 us makes impossible above 3 mm.
+        assert cap == 10 or window_us <= period_us + 1e-6, (period_us, cap)
+
+
+def test_the_depth_cap_is_the_deepest_that_fits() -> None:
+    # One step deeper must not fit, unless the control's ceiling stops it.
+    for period_us in (20, 40, 67, 84):
+        cap = budget.max_depth_tenths_mm(period_us, 15.625, "BS100BW", 1510.0, 500)
+        if cap < 500:
+            deeper = budget.acquired_depth_mm(15.625, "BS100BW", (cap + 1) / 10, 1510.0)
+            assert budget.txrx_timing.min_txrx_period_us(deeper, 1510.0) > period_us
+
+
+def test_the_cap_is_tighter_than_the_requested_depth_round_trip() -> None:
+    # At 67 us the requested-depth round trip allows 50 mm, which acquires 52.6 mm
+    # and needs 69.6 us. The cap stops short of that.
+    cap = budget.max_depth_tenths_mm(67, 15.625, "BS100BW", 1510.0, 500)
+    assert cap == 494
+
+
+def test_a_period_that_fits_the_requested_depth_but_not_the_window_is_an_error() -> None:
+    inputs = replace(DEFAULT, depth_mm=50.0, txrx_period_us=67)
+    result = budget.compute_acquisition_budget(inputs, ROOMY)
+    assert "period" in _keys(result, "error")
+    message = next(f.message for f in result.errors if f.key == "period")
+    assert "52.6 mm window" in message
+    fits = replace(DEFAULT, depth_mm=49.4, txrx_period_us=67)
+    assert "period" not in _keys(budget.compute_acquisition_budget(fits, ROOMY), "error")
 
 
 class TestRecordingCheck:

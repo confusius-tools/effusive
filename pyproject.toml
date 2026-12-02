@@ -19,6 +19,7 @@ dependencies = [
     "numpy>=1.24",
     "platformdirs>=3.0",
     "pyserial>=3.5",
+    "superqt>=0.7",
     "tomli-w>=1.0",
 ]
 

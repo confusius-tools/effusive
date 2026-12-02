@@ -157,7 +157,7 @@ class PanelBudgetTests(unittest.TestCase):
             layout.indexOf(self.panel._sequence_reset_button),
             layout.indexOf(self.group),
         )
-        self.assertEqual(self.group._ensemble.text(), "RF ensemble: 0.603 s · 1.10 GiB · 1.96 GB/s")
+        self.assertEqual(self.group._ensemble.text(), "RF ensemble: 0.603 s · 1.10 GiB · 1.82 GiB/s")
 
     def test_the_inputs_follow_the_controls(self) -> None:
         self.panel._ensemble_slider.setValue(123)
@@ -194,7 +194,7 @@ class PanelBudgetTests(unittest.TestCase):
         self.data._save_rf_checkbox.setChecked(False)
         self.assertEqual(self.data._write_rate.text(), before)
         self.data._save_bf_checkbox.setChecked(False)
-        self.assertEqual(self.data._write_rate.text(), "Estimated write rate: 554 kB/s")
+        self.assertEqual(self.data._write_rate.text(), "Estimated write rate: 541 KiB/s")
         self.data._save_rf_time_tag_checkbox.setChecked(False)
         self.data._save_pdi_checkbox.setChecked(False)
         self.assertEqual(self.data._write_rate.text(), "No streams selected")

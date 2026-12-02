@@ -72,7 +72,7 @@ class PreflightGroup(QGroupBox):
         self._checks.setText(format_readout(result, dark=dark))
         self._ensemble.setText(
             f"RF ensemble: {result.ensemble_period_s:.3g} s · "
-            f"{result.rf_ensemble_bytes / 2**30:.2f} GiB · "
+            f"{budget.format_bytes(result.rf_ensemble_bytes)} · "
             f"{budget.format_bytes(result.rf_rate_bytes_s)}/s"
         )
 

@@ -248,22 +248,24 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         self.owner._log_queue.reset_mock()
         _type_rate(self.panel._fps_spinbox, "50000")
         self.assertEqual(self.panel._fps_slider.period_us(), 20)
-        self.assertEqual(self.panel._depth_slider.value(), 151)
-        self.assertEqual(self.panel._depth_spinbox.value(), 15.1)
-        self.assertEqual(self.owner._config.sequence.imaging_depth_mm, 15.1)
+        self.assertEqual(self.panel._depth_slider.value(), 123)
+        self.assertEqual(self.panel._depth_spinbox.value(), 12.3)
+        self.assertEqual(self.owner._config.sequence.imaging_depth_mm, 12.3)
         self.assertIn(
             "Imaging depth reduced", self.owner._log_queue.put.call_args_list[0].args[0]
         )
 
         self.panel._depth_spinbox.setValue(50.0)
-        self.assertEqual(self.panel._depth_spinbox.value(), 15.1)
+        self.assertEqual(self.panel._depth_spinbox.value(), 12.3)
         self.panel._depth_slider.setValue(50)
         self.assertEqual(self.panel.acquisition_inputs().depth_mm, 5.0)
         self.assertEqual(self.panel.budget.n_samples, 256)
         self.assertNotIn("period", {f.key for f in self.panel.budget.errors})
 
         _type_rate(self.panel._fps_spinbox, "15000")
-        self.assertEqual(self.panel._depth_spinbox.maximum(), 50.0)
+        # At 67 us the window of a 50 mm request would need 69.6 us, so the cap is
+        # 49.4 mm.
+        self.assertEqual(self.panel._depth_spinbox.maximum(), 49.4)
         self.assertEqual(self.panel._depth_spinbox.value(), 5.0)
 
 
@@ -272,8 +274,8 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         self.owner._worker_cfg = {"desiredEndDepthMm": 50.0, "txrxPeriodUs": 20}
         panel = SequencePanel(self.owner)
         self.addCleanup(panel.deleteLater)
-        self.assertEqual(panel._depth_spinbox.value(), 15.1)
-        self.assertEqual(panel._depth_slider.value(), 151)
+        self.assertEqual(panel._depth_spinbox.value(), 12.3)
+        self.assertEqual(panel._depth_slider.value(), 123)
         self.assertNotIn("period", {f.key for f in panel.budget.errors})
 
 
@@ -337,7 +339,7 @@ class SoundSpeedControlTests(unittest.TestCase):
         """A slower sound speed shortens the depth that fits the same period."""
         self.panel._depth_spinbox.setValue(50.0)
         self.panel._sound_speed_spinbox.setValue(1480.0)
-        self.assertEqual(self.panel._depth_spinbox.value(), 49.5)
+        self.assertEqual(self.panel._depth_spinbox.value(), 48.4)
         self.assertEqual(self.panel._fps_spinbox.period_us(), 67)
         self.panel._sound_speed_spinbox.setValue(1540.0)
         self.assertEqual(self.panel._depth_spinbox.maximum(), 50.0)
