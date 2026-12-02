@@ -507,7 +507,9 @@ def update_config_from_widget(widget: "EffusiveWidget") -> None:
     if hasattr(widget, "_sequence_panel"):
         sp = widget._sequence_panel
         probe.transmit_frequency_mhz = sp._freq_slider.value() / 1000.0
-        probe.txrx_frame_rate_hz = txrx_timing.period_to_rate(sp._fps_slider.value())
+        probe.txrx_frame_rate_hz = txrx_timing.period_to_rate(
+            sp._fps_slider.period_us()
+        )
         probe.n_transmissions = sp._tx_count_slider.value()
         probe.n_repeats = sp._ensemble_slider.value()
         probe.planewave_opening_angle_deg = sp._angle_slider.value()

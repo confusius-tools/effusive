@@ -265,9 +265,17 @@ the manual does not say. To be measured on the system. The notes in
   `min_txrx_period_us`, with tests. A request within 0.05 Hz above a realizable rate
   snaps to it, so that the rate shown to 0.1 Hz can be typed back without drifting a
   microsecond down.
-- `TxrxRateSpinBox` and the inverted period slider in the Sequence panel. The slider
-  and the spin box cover 20 to 1000 µs (1 to 50 kHz). The shortest period also respects
-  the round trip to the imaging depth (65 µs at 50 mm). VSX checks the rest.
+- `TxrxRateSpinBox` and `LogPeriodSlider` in the Sequence panel. Both run from 10 µs, the
+  sequencer's absolute minimum, to 1000 µs (1 kHz). The slider is logarithmic in the
+  period with the fast end at the right, so the 5 to 15 kHz in use takes 24% of the track
+  instead of 14%. It keeps the period as its source of truth, so rounding to a position
+  cannot drift it.
+- The real fast limit is the event duration plus overhead (transmit, the receive window,
+  TPC and receive-profile transitions, TGC settling), which VSX checks and reports with
+  a `missedTimeToNextAcq` warning. The controls bound the period below by the round trip
+  to the requested depth at the sequence's 1510 m/s (67 µs at 50 mm), which is a lower
+  bound only: the window is a little longer, because VSX takes samples in multiples of
+  128.
 - MATLAB receives `txrxPeriodUs`. `configurePowerDopplerSequence` derives the realized
   rate from it, so `TransmitSpec.txrxFrameRate`, `dopplerSamplingFrequency` and
   `acquisitionTime` follow the integer period. The saved probe default is the realized

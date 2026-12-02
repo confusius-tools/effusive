@@ -26,6 +26,10 @@ RATE_SNAP_HZ = 0.05
 _MAX_SNAP_US = 0.1
 
 
+DEFAULT_SOUND_SPEED_M_S = 1510.0
+"""Speed of sound of the sequence, the default of `configurePowerDopplerSequence`."""
+
+
 class TxrxTiming(NamedTuple):
     """A TX/RX period the sequencer can take, and the rate it realizes.
 
@@ -90,17 +94,21 @@ def quantize_txrx_rate(rate_hz: float) -> TxrxTiming:
     return TxrxTiming(period_us, period_to_rate(period_us))
 
 
-def min_txrx_period_us(depth_mm: float, sound_speed_m_s: float = 1540.0) -> int:
+def min_txrx_period_us(
+    depth_mm: float, sound_speed_m_s: float = DEFAULT_SOUND_SPEED_M_S
+) -> int:
     """Return the shortest period that lets an echo from the full depth return.
 
-    This is the round trip to the imaging depth. It is a lower bound: VSX also needs
-    time for the transmit and for the receive window, which it checks itself.
+    This is the round trip to the requested imaging depth. It is a lower bound: the
+    receive window is a little longer, because VSX takes the number of samples in
+    multiples of 128 and the sequence starts at the start depth, and VSX also needs
+    time for the transmit. VSX checks the real limit itself.
 
     Parameters
     ----------
     depth_mm : float
         Imaging depth [mm].
-    sound_speed_m_s : float, default: 1540.0
+    sound_speed_m_s : float, default: 1510.0
         Speed of sound [m/s].
 
     Returns

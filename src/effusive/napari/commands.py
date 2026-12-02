@@ -298,7 +298,7 @@ def handle_transmit_frequency(widget: "EffusiveWidget", value: int) -> None:
 
 
 def handle_txrx_period(widget: "EffusiveWidget", period_us: int) -> None:
-    """Handle a TX/RX period change from the frame rate slider.
+    """Handle a TX/RX period change from the frame rate slider or spin box.
 
     Parameters
     ----------
@@ -314,7 +314,7 @@ def handle_txrx_period(widget: "EffusiveWidget", period_us: int) -> None:
         period only applies when the sequence is built at startup, so no command is
         sent to MATLAB.
     """
-    widget._sequence_panel._fps_spinbox.set_period_us(period_us)
+    widget._sequence_panel._set_period_us(period_us)
     probe = _current_probe_cfg(widget)
     if probe is not None:
         probe.txrx_frame_rate_hz = txrx_timing.period_to_rate(period_us)

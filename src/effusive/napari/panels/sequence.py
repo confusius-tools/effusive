@@ -21,7 +21,7 @@ from qtpy.QtWidgets import (
 from effusive import config as cf_config
 from effusive import txrx_timing
 from effusive.napari import commands
-from effusive.napari.components import TxrxRateSpinBox
+from effusive.napari.components import LogPeriodSlider, TxrxRateSpinBox
 from effusive.napari.panels.common import (
     add_labeled_form_row,
     make_lock_hint,
@@ -32,8 +32,9 @@ from effusive.napari.panels.common import (
 if TYPE_CHECKING:
     from effusive.napari.widget import EffusiveWidget
 
-# The frame-rate controls span 1 kHz to 50 kHz, as periods in microseconds.
-MIN_PERIOD_US = 20
+# The frame-rate controls span the sequencer's shortest period to 1 kHz. The shortest
+# period actually reachable is set by the imaging depth, see `_update_period_limits`.
+MIN_PERIOD_US = txrx_timing.MIN_TXRX_PERIOD_US
 MAX_PERIOD_US = 1000
 
 
@@ -122,24 +123,26 @@ class SequencePanel(QWidget):
                 txrx_timing.quantize_txrx_rate(probe.txrx_frame_rate_hz).period_us,
             )
         )
-        # The slider runs over whole-microsecond periods and is inverted, so the
-        # right end is the fastest rate.
-        self._fps_slider = mark_dangerous_slider(QSlider(Qt.Orientation.Horizontal))
-        self._fps_slider.setRange(MIN_PERIOD_US, MAX_PERIOD_US)
-        self._fps_slider.setInvertedAppearance(True)
-        self._fps_slider.setInvertedControls(True)
-        self._fps_slider.setValue(default_period_us)
+        # The slider is logarithmic in the period, with the fastest rate at the right,
+        # so the rates in use are not squeezed into the end of the track.
+        self._fps_slider = LogPeriodSlider(
+            MIN_PERIOD_US, MAX_PERIOD_US, default_period_us
+        )
+        mark_dangerous_slider(self._fps_slider)
         self._fps_slider.setToolTip(
-            "Frame rate, in whole microseconds between TX/RX events. Right is faster."
+            "Frame rate, in whole microseconds between TX/RX events. "
+            "Right is faster, on a logarithmic scale."
         )
         self._fps_spinbox = TxrxRateSpinBox(
             default_period_us, MIN_PERIOD_US, MAX_PERIOD_US
         )
         mark_dangerous_input(self._fps_spinbox)
-        self._fps_slider.valueChanged.connect(
-            lambda v: commands.handle_txrx_period(widget, v)
+        self._fps_slider.period_changed.connect(
+            lambda period_us: commands.handle_txrx_period(widget, period_us)
         )
-        self._fps_spinbox.period_changed.connect(self._fps_slider.setValue)
+        self._fps_spinbox.period_changed.connect(
+            lambda period_us: commands.handle_txrx_period(widget, period_us)
+        )
         fps_row.addWidget(self._fps_slider)
         fps_row.addWidget(self._fps_spinbox)
         add_labeled_form_row(
@@ -312,13 +315,18 @@ class SequencePanel(QWidget):
             w.setEnabled(not locked)
         controls.set_control_labels_locked(self._startup_only_labels, locked)
 
+    def _set_period_us(self, period_us: int) -> None:
+        """Show a period on both frame-rate controls without announcing it."""
+        self._fps_slider.set_period_us(period_us)
+        self._fps_spinbox.set_period_us(period_us)
+
     def _update_period_limits(self) -> None:
         """Keep the frame rate from asking for less than the depth round trip."""
         min_period_us = max(
             MIN_PERIOD_US,
             txrx_timing.min_txrx_period_us(self._depth_spinbox.value()),
         )
-        self._fps_slider.setMinimum(min_period_us)
+        self._fps_slider.set_min_period_us(min_period_us)
         self._fps_spinbox.set_period_limits(min_period_us, MAX_PERIOD_US)
 
     # ------------------------------------------------------------------
@@ -337,7 +345,7 @@ class SequencePanel(QWidget):
         if probe is None:
             return
         self._freq_slider.setValue(round(probe.transmit_frequency_mhz * 1000))
-        self._fps_slider.setValue(
+        self._set_period_us(
             txrx_timing.quantize_txrx_rate(probe.txrx_frame_rate_hz).period_us
         )
         self._tx_count_slider.setValue(probe.n_transmissions)
@@ -357,7 +365,7 @@ class SequencePanel(QWidget):
         seq = defaults.sequence
 
         self._freq_slider.setValue(round(probe.transmit_frequency_mhz * 1000))
-        self._fps_slider.setValue(
+        self._set_period_us(
             txrx_timing.quantize_txrx_rate(probe.txrx_frame_rate_hz).period_us
         )
         self._tx_count_slider.setValue(probe.n_transmissions)

@@ -10,7 +10,7 @@ from qtpy.QtWidgets import QApplication
 from effusive import config
 from effusive.napari import controls
 from effusive.napari import stack as stack_helpers
-from effusive.napari.components import TxrxRateSpinBox
+from effusive.napari.components import LogPeriodSlider, TxrxRateSpinBox
 from effusive.napari.panels import SequencePanel
 
 
@@ -107,6 +107,75 @@ class TxrxRateSpinBoxTests(unittest.TestCase):
         self.assertEqual(self.spinbox.period_us(), 65)
 
 
+class LogPeriodSliderTests(unittest.TestCase):
+    """The slider is logarithmic in the period and cannot drift it."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Keep a Qt application alive for all tests."""
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self) -> None:
+        """Build a slider at 67 us and record what it announces."""
+        self.slider = LogPeriodSlider(10, 1000, 67)
+        self.announced: list[int] = []
+        self.slider.period_changed.connect(self.announced.append)
+
+    def tearDown(self) -> None:
+        """Release the slider."""
+        self.slider.deleteLater()
+        self.app.processEvents()
+
+    def test_the_fast_end_is_the_right_end(self) -> None:
+        """Position 0 is the shortest period and is drawn at the right."""
+        self.assertTrue(self.slider.invertedAppearance())
+        self.assertTrue(self.slider.invertedControls())
+        self.assertEqual(self.slider.period_at(0), 10)
+        self.assertEqual(self.slider.period_at(self.slider.maximum()), 1000)
+
+    def test_the_scale_is_logarithmic(self) -> None:
+        """Halfway along the track is the geometric mean, 100 us for 10 to 1000."""
+        self.assertEqual(self.slider.period_at(self.slider.maximum() // 2), 100)
+        # 5 to 15 kHz, the range in use, takes 24% of the track here. A linear scale
+        # over the same 10 to 1000 us would give it 14%.
+        span = self.slider.position_of(200) - self.slider.position_of(67)
+        self.assertAlmostEqual(span / self.slider.maximum(), 0.238, places=2)
+
+    def test_periods_do_not_drift_through_the_slider(self) -> None:
+        """Setting a period from code never changes it, nor announces it."""
+        for period_us in range(10, 1001):
+            self.slider.set_period_us(period_us)
+            self.assertEqual(self.slider.period_us(), period_us)
+        self.assertEqual(self.announced, [])
+
+    def test_positions_never_decrease_the_period_as_they_grow(self) -> None:
+        """A longer position is never a shorter period."""
+        periods = [self.slider.period_at(p) for p in range(self.slider.maximum() + 1)]
+        self.assertEqual(periods, sorted(periods))
+
+    def test_a_move_by_the_user_announces_the_new_period(self) -> None:
+        """Dragging the handle changes the period and says so once."""
+        position = self.slider.position_of(200)
+        self.slider.setValue(position)
+        self.assertEqual(self.announced, [self.slider.period_at(position)])
+        self.assertEqual(self.slider.period_us(), self.slider.period_at(position))
+
+    def test_the_minimum_stops_the_handle(self) -> None:
+        """A depth limit keeps the handle off the fastest rates."""
+        self.slider.set_min_period_us(65)
+        self.assertEqual(self.slider.period_us(), 67)
+        self.slider.setValue(0)  # as far to the fast end as it goes.
+        self.assertGreaterEqual(self.slider.period_us(), 65)
+        self.slider.set_period_us(10)
+        self.assertEqual(self.slider.period_us(), 65)
+
+    def test_raising_the_minimum_slows_a_rate_that_became_too_fast(self) -> None:
+        """The period moves up to the new limit."""
+        self.slider.set_period_us(20)
+        self.slider.set_min_period_us(65)
+        self.assertEqual(self.slider.period_us(), 65)
+
+
 class SequencePanelFrameRateTests(unittest.TestCase):
     """The slider and the spin box stay in step, and the config keeps the rate."""
 
@@ -137,37 +206,37 @@ class SequencePanelFrameRateTests(unittest.TestCase):
 
     def test_the_default_rate_is_quantized(self) -> None:
         """The default of 15 kHz starts as the 67 us period that realizes it."""
-        self.assertEqual(self.panel._fps_slider.value(), 67)
+        self.assertEqual(self.panel._fps_slider.period_us(), 67)
         self.assertEqual(self.panel._fps_spinbox.period_us(), 67)
-
-    def test_the_slider_is_inverted_so_right_is_faster(self) -> None:
-        """The slider runs over periods, with the shortest at the right."""
-        self.assertTrue(self.panel._fps_slider.invertedAppearance())
-        self.assertTrue(self.panel._fps_slider.invertedControls())
 
     def test_moving_the_slider_updates_the_spin_box_and_the_probe_default(
         self,
     ) -> None:
         """The probe default holds the realized rate, not the nominal one."""
-        self.panel._fps_slider.setValue(84)
-        self.assertEqual(self.panel._fps_spinbox.period_us(), 84)
+        slider = self.panel._fps_slider
+        slider.setValue(slider.position_of(84))
+        period_us = slider.period_us()
+        self.assertEqual(self.panel._fps_spinbox.period_us(), period_us)
         probe_name = self.panel._probe_combo.currentText()
         probe = self.owner._config.probe_defaults[probe_name]
-        self.assertAlmostEqual(probe.txrx_frame_rate_hz, 1e6 / 84)
+        self.assertAlmostEqual(probe.txrx_frame_rate_hz, 1e6 / period_us)
 
     def test_a_typed_rate_moves_the_slider(self) -> None:
         """Typing a rate snaps it and the slider follows the period."""
         _type_rate(self.panel._fps_spinbox, "12000")
-        self.assertEqual(self.panel._fps_slider.value(), 84)
+        self.assertEqual(self.panel._fps_slider.period_us(), 84)
         self.assertIn("→", self.panel._fps_spinbox.toolTip())
 
     def test_a_deeper_image_raises_the_shortest_period(self) -> None:
-        """An echo from 50 mm needs 65 us to return."""
+        """An echo from 50 mm needs 67 us to return, at 1510 m/s."""
         self.panel._depth_spinbox.setValue(50.0)
-        self.assertEqual(self.panel._fps_slider.minimum(), 65)
-        self.assertGreaterEqual(self.panel._fps_spinbox.period_us(), 65)
+        self.assertGreaterEqual(self.panel._fps_slider.period_us(), 67)
+        self.assertGreaterEqual(self.panel._fps_spinbox.period_us(), 67)
+        self.panel._fps_spinbox.stepBy(100)  # as fast as the depth allows.
+        self.assertEqual(self.panel._fps_spinbox.period_us(), 67)
         self.panel._depth_spinbox.setValue(5.0)
-        self.assertEqual(self.panel._fps_slider.minimum(), 20)
+        self.panel._fps_spinbox.stepBy(100)
+        self.assertEqual(self.panel._fps_spinbox.period_us(), 10)
 
 
 if __name__ == "__main__":

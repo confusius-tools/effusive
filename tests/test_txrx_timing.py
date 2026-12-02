@@ -51,10 +51,12 @@ def test_a_rate_that_is_not_positive_and_finite_is_rejected(rate_hz: float) -> N
 
 
 def test_min_period_is_the_round_trip() -> None:
-    # 12 mm and 1540 m/s: 15.58 us, but the sequencer's own minimum is 10 us.
+    # 12 mm at the sequence's 1510 m/s: 15.89 us.
     assert txrx_timing.min_txrx_period_us(12.0) == 16
-    # 50 mm: 64.9 us.
-    assert txrx_timing.min_txrx_period_us(50.0) == 65
+    # 50 mm: 66.23 us.
+    assert txrx_timing.min_txrx_period_us(50.0) == 67
+    # Another speed of sound changes it.
+    assert txrx_timing.min_txrx_period_us(50.0, sound_speed_m_s=1540.0) == 65
     assert txrx_timing.min_txrx_period_us(1.0) == 10
 
 
