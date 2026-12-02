@@ -270,6 +270,31 @@ class SequencePanel(QWidget):
             form, self._startup_only_labels, "Imaging depth:", depth_row
         )
 
+        sound_speed_default = float(
+            widget._worker_cfg.get(
+                "soundSpeed", widget._config.sequence.sound_speed_m_s
+            )
+        )
+        self._sound_speed_spinbox = QDoubleSpinBox()
+        self._sound_speed_spinbox.setRange(1300.0, 1800.0)
+        self._sound_speed_spinbox.setDecimals(0)
+        self._sound_speed_spinbox.setSingleStep(10.0)
+        self._sound_speed_spinbox.setSuffix(" m/s")
+        self._sound_speed_spinbox.setValue(sound_speed_default)
+        self._sound_speed_spinbox.setToolTip(
+            "Speed of sound assumed by the sequence and the reconstruction. It sets "
+            "how many samples an imaging depth needs, the steering delays and the "
+            "depth scale of the image, and with the imaging depth it limits the "
+            "frame rate. About 1480 m/s in water and 1540 m/s in soft tissue."
+        )
+        self._sound_speed_spinbox.valueChanged.connect(self._on_sound_speed_changed)
+        add_labeled_form_row(
+            form,
+            self._startup_only_labels,
+            "Speed of sound:",
+            self._sound_speed_spinbox,
+        )
+
         self._depth_spinbox.valueChanged.connect(self._update_period_limits)
         self._update_period_limits()
 
@@ -289,6 +314,7 @@ class SequencePanel(QWidget):
             self._angle_spinbox,
             self._depth_slider,
             self._depth_spinbox,
+            self._sound_speed_spinbox,
         ]
 
         layout.addLayout(form)
@@ -322,6 +348,21 @@ class SequencePanel(QWidget):
         self._fps_slider.set_period_us(period_us)
         self._fps_spinbox.set_period_us(period_us)
 
+    def _on_sound_speed_changed(self, value: float) -> None:
+        """Keep the config and the frame-rate limit in step with the speed of sound.
+
+        Parameters
+        ----------
+        value : float
+            New speed of sound [m/s].
+        """
+        self._widget._config.sequence.sound_speed_m_s = value
+        ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
+        self._widget._log_queue.put(
+            f"[{ts}] [viewer] Speed of sound \u2192 {value:.0f} m/s.\n"
+        )
+        self._update_period_limits()
+
     def _update_period_limits(self) -> None:
         """Keep the frame rate from asking for less than the depth round trip.
 
@@ -331,7 +372,7 @@ class SequencePanel(QWidget):
         safe direction, and the controls say so.
         """
         depth_mm = self._depth_spinbox.value()
-        sound_speed_m_s = self._widget._config.sequence.sound_speed_m_s
+        sound_speed_m_s = self._sound_speed_spinbox.value()
         depth_period_us = txrx_timing.min_txrx_period_us(depth_mm, sound_speed_m_s)
         min_period_us = max(MIN_PERIOD_US, depth_period_us)
         before_us = self._fps_slider.period_us()
@@ -406,6 +447,7 @@ class SequencePanel(QWidget):
         self._angle_slider.setValue(probe.planewave_opening_angle_deg)
         self._pulse_slider.setValue(seq.transmit_pulse_length)
         self._depth_spinbox.setValue(seq.imaging_depth_mm)
+        self._sound_speed_spinbox.setValue(seq.sound_speed_m_s)
 
         widget._config.probe_defaults[probe_name] = probe
         widget._config.sequence = seq

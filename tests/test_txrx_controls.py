@@ -258,10 +258,84 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         """A faster sound speed brings the echo back sooner."""
         self.panel._depth_spinbox.setValue(50.0)
         self.assertEqual(self.panel._fps_spinbox.minimum(), 1e6 / 1000)
-        self.owner._config.sequence.sound_speed_m_s = 1540.0
-        self.panel._update_period_limits()
+        self.panel._sound_speed_spinbox.setValue(1540.0)
         self.panel._fps_spinbox.stepBy(100)  # as fast as the depth allows.
         self.assertEqual(self.panel._fps_spinbox.period_us(), 65)
+
+
+class SoundSpeedControlTests(unittest.TestCase):
+    """The speed of sound is a startup control that moves the depth limit."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Keep a Qt application alive for all tests."""
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self) -> None:
+        """Build the real sequence panel on a mock widget."""
+        self.owner = MagicMock()
+        self.owner._config = config.load_default_config()
+        self.owner._worker_cfg = {}
+        self.owner._run_button_state = "ready"
+        self.owner._is_dark.return_value = False
+        with (
+            patch.object(config, "save_config"),
+            patch.object(controls, "refresh_control_locks"),
+            patch.object(stack_helpers, "refresh_stack_controls"),
+        ):
+            self.panel = SequencePanel(self.owner)
+        self.owner._sequence_panel = self.panel
+
+    def tearDown(self) -> None:
+        """Release the panel."""
+        self.panel.deleteLater()
+        self.app.processEvents()
+
+    def test_it_starts_at_the_configured_speed(self) -> None:
+        """The default config gives 1510 m/s."""
+        self.assertEqual(self.panel._sound_speed_spinbox.value(), 1510.0)
+
+    def test_a_worker_value_overrides_the_config(self) -> None:
+        """A speed passed to the worker takes precedence, as for the other controls."""
+        self.owner._worker_cfg = {"soundSpeed": 1480.0}
+        with (
+            patch.object(config, "save_config"),
+            patch.object(controls, "refresh_control_locks"),
+            patch.object(stack_helpers, "refresh_stack_controls"),
+        ):
+            panel = SequencePanel(self.owner)
+        self.addCleanup(panel.deleteLater)
+        self.assertEqual(panel._sound_speed_spinbox.value(), 1480.0)
+
+    def test_it_is_a_startup_only_control(self) -> None:
+        """It locks while running, like the other sequence controls."""
+        self.assertIn(self.panel._sound_speed_spinbox, self.panel._startup_only_widgets)
+
+    def test_changing_it_updates_the_config_and_the_log(self) -> None:
+        """The in-memory config follows, and the change is logged."""
+        self.panel._sound_speed_spinbox.setValue(1480.0)
+        self.assertEqual(self.owner._config.sequence.sound_speed_m_s, 1480.0)
+        logged = self.owner._log_queue.put.call_args_list[-1].args[0]
+        self.assertIn("Speed of sound", logged)
+        self.assertIn("1480 m/s", logged)
+
+    def test_changing_it_moves_the_depth_limit_on_the_frame_rate(self) -> None:
+        """At 50 mm, 1480 m/s needs 68 us for the echo and 1540 m/s needs 65 us."""
+        self.panel._depth_spinbox.setValue(50.0)
+        self.panel._sound_speed_spinbox.setValue(1480.0)
+        self.panel._fps_spinbox.stepBy(100)
+        self.assertEqual(self.panel._fps_spinbox.period_us(), 68)
+        self.panel._sound_speed_spinbox.setValue(1540.0)
+        self.panel._fps_spinbox.stepBy(100)
+        self.assertEqual(self.panel._fps_spinbox.period_us(), 65)
+        self.assertIn("1540 m/s", self.panel._fps_spinbox.toolTip())
+
+    def test_the_reset_restores_the_shipped_speed(self) -> None:
+        """Reset to defaults puts 1510 m/s back."""
+        self.panel._sound_speed_spinbox.setValue(1600.0)
+        with patch.object(config, "save_config"):
+            self.panel.reset_to_defaults()
+        self.assertEqual(self.panel._sound_speed_spinbox.value(), 1510.0)
 
 
 class SoundSpeedConfigTests(unittest.TestCase):

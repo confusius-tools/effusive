@@ -303,8 +303,7 @@ the manual does not say. To be measured on the system. The notes in
   than the current one, the depth wins and the rate drops, which is the safe direction.
   The controls then log it and explain the limit in their tooltips.
 - The speed of sound is `[sequence] sound_speed_m_s` in the config (default 1510) and is
-  passed to MATLAB as `c0`, so the sequence and the depth limit use one value. There is no
-  control for it yet.
+  passed to MATLAB as `c0`, so the sequence and the depth limit use one value.
 - MATLAB receives `txrxPeriodUs`. `configurePowerDopplerSequence` derives the realized
   rate from it, so `TransmitSpec.txrxFrameRate`, `dopplerSamplingFrequency` and
   `acquisitionTime` follow the integer period. The saved probe default is the realized
@@ -593,7 +592,7 @@ Overlapping PDIs (an ensemble shift below the ensemble size) are out of scope.
 
 | Parameter | Today | EchoFrame | Kind | Worth exposing |
 |-----------|-------|-----------|------|----------------|
-| Speed of sound `c0` | config, 1510 m/s | `TransmitSpec.c0`, `ReconSpec.c0`, VSX `speedOfSound` | Startup | **Yes**, see below |
+| Speed of sound `c0` | **implemented**: a control in the Sequence panel, saved in the config, default 1510 m/s | `TransmitSpec.c0`, `ReconSpec.c0`, VSX `speedOfSound` | Startup | Done, see below |
 | SVD lower (noise) threshold | **implemented**: a second slider, default 0 | `PDISpec.lowerThreshold`, runtime `updatePDInoiseThreshold&process` | Live | Done, see below |
 | Lateral grid `extraVoxelsX` | 128, so 256 pixels across the 128-element aperture | `ReconSpec.extraVoxelsX` | Startup | Not for now. If it is exposed later, as an **interpolation factor**, not a field of view (see below) |
 | Axial grid `extraVoxelsZ` | 0, so one pixel per IQ sample | same | Startup | With the lateral grid |
@@ -643,14 +642,19 @@ registration or display is a decision for the users of the images.
   already follows it (workstream 4).
 - **One value.** The control feeds one setting. VSX (`speedOfSound`), `TransmitSpec.c0`
   and `ReconSpec.c0` each carry a copy because each struct belongs to a different
-  system, so `setup.m` should check that the copies agree. Different speeds for transmit
+  system, and `setup.m` fails with `effusive:soundSpeedMismatch` if they disagree
+  (`effusive.echoframe.assertSoundSpeedConsistent`). Different speeds for transmit
   and reconstruction have no use here: steering uses the speed to set the delays, and the
   reconstruction must assume the same one to compound the angles consistently.
+- **Implemented** as a spin box, 1300 to 1800 m/s in steps of 10, under the imaging depth,
+  locked while running. Changing it moves the depth limit on the frame rate, and the
+  tooltip of the frame rate names the speed it used. The default of 1510 m/s is unchanged
+  from before, so nothing changes until it is used.
 
 ### Where it goes
 
-- **Sequence panel** (startup): speed of sound. The interpolation factor is not exposed
-  for now.
+- **Sequence panel** (startup): speed of sound (done). The interpolation factor is not
+  exposed for now.
 - **Processing panel** (live): the SVD range, with the lower (noise) threshold.
 - A separate "Beamforming" group is not worth it with so few controls.
 
