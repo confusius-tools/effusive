@@ -34,6 +34,7 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 | 8 | [Hardware accumulation](#8-hardware-accumulation) | Designed, needs hardware experiments |
 | 9 | [RF snapshot clipping display](#9-rf-snapshot-clipping-display) | Implemented, hardware check pending |
 | 10 | [EchoFrame options as specs, not environment variables](#10-echoframe-options-as-specs) | Idea |
+| 11 | [Reconstruction and clutter-filter parameters](#11-reconstruction-and-clutter-filter-parameters) | Idea |
 
 Suggested order: 1 → 4 → 7 → 2 → 3 → 5/6 (decided by 7) → 8.
 
@@ -556,6 +557,49 @@ diagnostics. The idea:
 Each new spec changes the positional `echoframe_mex('init', ...)` signature and needs
 binding in C++, the MEX, Python and MATLAB, so this is its own piece of EchoFrame
 work.
+
+## 11. Reconstruction and clutter-filter parameters
+
+Effusive builds the reconstruction and PDI specs in `setup.m` with fixed values. Only
+four things reach the UI today: the imaging depth and ensemble size (Sequence, startup
+only), and the SVD upper threshold and TGC (Processing, live). The speed of sound is a
+config value (`[sequence] sound_speed_m_s`, workstream 4) with no control.
+
+### What is fixed in code, and what EchoFrame supports
+
+| Parameter | Today | EchoFrame | Kind | Worth exposing |
+|-----------|-------|-----------|------|----------------|
+| Speed of sound `c0` | config, 1510 m/s | `TransmitSpec.c0`, `ReconSpec.c0`, VSX `speedOfSound` | Startup | **Yes**, see below |
+| SVD lower (noise) threshold | not set, 0 | `PDISpec.lowerThreshold`, runtime `updatePDInoiseThreshold&process` | Live | **Yes**: beside the upper threshold as a two-handle range. Cheap, and it needs no restart |
+| Lateral grid `extraVoxelsX` | 128 (256 pixels across 128 channels) | `ReconSpec.extraVoxelsX/Z` | Startup | Yes, as a resolution versus size choice: it sets the BF and PDI frame size, storage and GPU memory, so it belongs with the budget of [workstream 3](#3-pre-flight-budget-and-drive-benchmark) |
+| Axial grid `extraVoxelsZ` | 0 | same | Startup | With the lateral grid |
+| PDI ensemble size and shift | both equal `nRepeats`: one PDI per acquisition, no overlap | `PDISpec.ensembleSize`, `shiftSize` | Startup | Maybe: a shift below the ensemble size gives overlapping PDIs and more images per acquisition, but it changes storage preallocation and the display rate |
+| SVD method | `Covariance` | `Covariance` or `Full` | Startup | No: a developer option |
+| Frequency filter | off | `ReconSpec.filterFrequencies` | Startup | No, until its effect is understood |
+| Apodization tapers | 0.1 transmit, 0.2 receive | per-element vectors | Startup | No |
+| TGC kernel and margins | fixed in `initializeImageReconstruction` | derived `tgcVector` | Startup | No |
+
+### Speed of sound
+
+- It is one value shared by VSX (`Resource.Parameters.speedOfSound`, which sets how many
+  samples a given depth needs), `TransmitSpec.c0` and `ReconSpec.c0`. A requested 12 mm
+  comes out as 12.1, 12.4 and 12.6 mm at 1480, 1510 and 1540 m/s.
+- **Startup only.** Changing it changes the receive window and the Fourier tables
+  (`delayIndices`, `interpolationWeights`, `frequencyAxis`), and EchoFrame can re-initialize
+  only storage and cropping at runtime. So the control goes in the Sequence panel, by the
+  imaging depth, and locks while running like the rest. The depth limit on the frame rate
+  already follows it (workstream 4).
+- **Open question:** a live "reconstruction sound speed", changing only what the
+  beamformer assumes while the acquired window stays fixed, would let users sharpen an
+  image by eye. It needs EchoFrame to rebuild its Fourier tables on the GPU without a
+  restart, so it is an EchoFrame feature, not a UI change.
+
+### Where it goes
+
+- **Sequence panel** (startup): speed of sound, and the grid when it is exposed.
+- **Processing panel** (live): the SVD range.
+- A separate "Beamforming" group is not worth it with so few controls. Revisit if the
+  grid, the ensemble shift and the live sound speed all arrive.
 
 ## Open questions
 
