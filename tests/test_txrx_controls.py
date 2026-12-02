@@ -204,14 +204,20 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         self.panel.deleteLater()
         self.app.processEvents()
 
-    def test_frame_rate_field_aligns_without_truncating_the_rate(self) -> None:
-        """All sequence fields share enough width for the widest rate."""
-        fps = self.panel._fps_spinbox
-        natural_width = fps.sizeHint().width()
+    def test_frame_rate_field_stays_aligned_after_repolish(self) -> None:
+        """Reapplying napari-like spinbox rules cannot undo the shared width."""
+        style = "QAbstractSpinBox { min-width: 70px; padding: 4px 6px; }"
+        self.panel.setStyleSheet(style)
         self.panel.align_spinbox_widths()
+        self.panel.resize(460, 550)
+        self.panel.show()
+        self.panel.setStyleSheet(style + " /* repolish */")
+        self.app.processEvents()
+        fps = self.panel._fps_spinbox
         self.assertEqual(fps.width(), self.panel._freq_spinbox.width())
+        self.assertEqual(fps.width(), self.panel._pulse_spinbox.width())
         self.assertEqual(fps.width(), self.panel._depth_spinbox.width())
-        self.assertGreaterEqual(fps.width(), natural_width)
+        self.assertGreaterEqual(fps.width(), fps.sizeHint().width())
 
     def test_the_default_rate_is_quantized(self) -> None:
         """The default of 15 kHz starts as the 67 us period that realizes it."""

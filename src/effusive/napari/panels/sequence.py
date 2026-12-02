@@ -60,6 +60,7 @@ class SequencePanel(QWidget):
         self._widget = widget
         self._startup_only_widgets: list[QWidget] = []
         self._startup_only_labels: list[QLabel] = []
+        self._spinbox_fields: list[tuple[QWidget, QSpinBox | QDoubleSpinBox]] = []
         self._setup_ui()
 
     def _setup_ui(self) -> None:
@@ -115,7 +116,7 @@ class SequencePanel(QWidget):
             lambda value: self._freq_slider.setValue(round(value * 1000))
         )
         freq_row.addWidget(self._freq_slider)
-        freq_row.addWidget(self._freq_spinbox)
+        freq_row.addWidget(self._spinbox_field(self._freq_spinbox))
         add_labeled_form_row(
             form,
             self._startup_only_labels,
@@ -152,7 +153,7 @@ class SequencePanel(QWidget):
             lambda period_us: commands.handle_txrx_period(widget, period_us)
         )
         fps_row.addWidget(self._fps_slider)
-        fps_row.addWidget(self._fps_spinbox)
+        fps_row.addWidget(self._spinbox_field(self._fps_spinbox))
         add_labeled_form_row(
             form,
             self._startup_only_labels,
@@ -179,7 +180,7 @@ class SequencePanel(QWidget):
         )
         self._pulse_spinbox.valueChanged.connect(self._pulse_slider.setValue)
         pulse_row.addWidget(self._pulse_slider)
-        pulse_row.addWidget(self._pulse_spinbox)
+        pulse_row.addWidget(self._spinbox_field(self._pulse_spinbox))
         add_labeled_form_row(
             form,
             self._startup_only_labels,
@@ -203,7 +204,7 @@ class SequencePanel(QWidget):
         )
         self._tx_count_spinbox.valueChanged.connect(self._tx_count_slider.setValue)
         tx_count_row.addWidget(self._tx_count_slider)
-        tx_count_row.addWidget(self._tx_count_spinbox)
+        tx_count_row.addWidget(self._spinbox_field(self._tx_count_spinbox))
         add_labeled_form_row(
             form, self._startup_only_labels, "Transmissions:", tx_count_row
         )
@@ -221,7 +222,7 @@ class SequencePanel(QWidget):
         )
         self._ensemble_spinbox.valueChanged.connect(self._ensemble_slider.setValue)
         ensemble_row.addWidget(self._ensemble_slider)
-        ensemble_row.addWidget(self._ensemble_spinbox)
+        ensemble_row.addWidget(self._spinbox_field(self._ensemble_spinbox))
         add_labeled_form_row(
             form, self._startup_only_labels, "Ensemble size:", ensemble_row
         )
@@ -244,7 +245,7 @@ class SequencePanel(QWidget):
         )
         self._angle_spinbox.valueChanged.connect(self._angle_slider.setValue)
         angle_row.addWidget(self._angle_slider)
-        angle_row.addWidget(self._angle_spinbox)
+        angle_row.addWidget(self._spinbox_field(self._angle_spinbox))
         add_labeled_form_row(
             form, self._startup_only_labels, "Opening angle:", angle_row
         )
@@ -265,7 +266,7 @@ class SequencePanel(QWidget):
         self._depth_spinbox.setSuffix(" mm")
         self._depth_spinbox.setValue(default_depth)
         depth_row.addWidget(self._depth_slider)
-        depth_row.addWidget(self._depth_spinbox)
+        depth_row.addWidget(self._spinbox_field(self._depth_spinbox))
         add_labeled_form_row(
             form, self._startup_only_labels, "Imaging depth:", depth_row
         )
@@ -293,7 +294,7 @@ class SequencePanel(QWidget):
             form,
             self._startup_only_labels,
             "Speed of sound:",
-            self._sound_speed_spinbox,
+            self._spinbox_field(self._sound_speed_spinbox),
         )
 
         self._update_depth_limits()
@@ -354,20 +355,19 @@ class SequencePanel(QWidget):
     # Lock control
     # ------------------------------------------------------------------
 
+    def _spinbox_field(self, spinbox: QSpinBox | QDoubleSpinBox) -> QWidget:
+        """Wrap the input so napari's spinbox stylesheet cannot override its width."""
+        field = QWidget()
+        layout = QHBoxLayout(field)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(spinbox)
+        self._spinbox_fields.append((field, spinbox))
+        return field
+
     def align_spinbox_widths(self) -> None:
         """Align sequence fields while leaving room for the widest formatted value."""
-        fields = (
-            self._freq_spinbox,
-            self._fps_spinbox,
-            self._pulse_spinbox,
-            self._tx_count_spinbox,
-            self._ensemble_spinbox,
-            self._angle_spinbox,
-            self._depth_spinbox,
-            self._sound_speed_spinbox,
-        )
-        width = max(field.sizeHint().width() for field in fields)
-        for field in fields:
+        width = max(spinbox.sizeHint().width() for _, spinbox in self._spinbox_fields)
+        for field, _ in self._spinbox_fields:
             field.setFixedWidth(width)
 
     def lock_for_run(self, locked: bool) -> None:
