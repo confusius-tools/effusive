@@ -61,6 +61,9 @@ from effusive.napari.theme import (
 # ---------------------------------------------------------------------------
 
 TIMER_MS = 40
+
+INFO_OVERLAY_COLOR = "#e5e7eb"
+"""Neutral colour of the frame and time text in the viewer."""
 """Frame polling interval (25 FPS max)."""
 
 _WORKER = str(Path(__file__).parent.parent / "matlab_worker.py")
@@ -173,13 +176,9 @@ class EffusiveWidget(QWidget):
         self._viewer_status_key = "cf_status_ready"
         self._viewer_status_overlay = self._create_viewer_text_overlay()
         self._viewer_info_overlay = self._create_viewer_text_overlay()
-        self._viewer_info_overlay.color = "#e5e7eb"  # type: ignore
+        self._viewer_info_overlay.color = INFO_OVERLAY_COLOR  # type: ignore
         self.viewer.canvas.overlays["cf_status"] = self._viewer_status_overlay
         self.viewer.canvas.overlays["cf_info"] = self._viewer_info_overlay
-        # Hidden unless the RF time tags show a problem.
-        self._viewer_integrity_overlay = self._create_viewer_text_overlay()
-        self._integrity_overlay_state: tuple[str, str] | None = None
-        self.viewer.canvas.overlays["cf_integrity"] = self._viewer_integrity_overlay
         self._set_viewer_status_overlay("cf_status_ready")
         self.viewer.events.theme.connect(self._on_theme_changed)
         self.viewer.layers.events.removed.connect(self._on_layer_removed)
@@ -270,7 +269,7 @@ class EffusiveWidget(QWidget):
         """Respond to a napari theme-change event."""
         self._apply_theme()
         self._set_viewer_status_overlay(self._viewer_status_key)
-        self._viewer_info_overlay.color = "#e5e7eb"  # type: ignore
+        self._viewer_info_overlay.color = INFO_OVERLAY_COLOR  # type: ignore
         accent = ACCENT_DARK if self._is_dark() else ACCENT_LIGHT
         for btn, icon_name in self._accordion_buttons:
             btn.setIcon(make_lucide_icon(icon_name, accent))
@@ -365,40 +364,18 @@ class EffusiveWidget(QWidget):
         self._viewer_status_overlay.color = color  # type: ignore
         self._viewer_status_overlay.visible = True
 
-    def _set_viewer_integrity_overlay(self, state: tuple[str, str] | None) -> None:
-        """Show or hide the RF time-tag integrity text.
-
-        Parameters
-        ----------
-        state : tuple[str, str] or None
-            The text and its colour, or None to hide the overlay.
-
-        Returns
-        -------
-        None
-            This helper mutates overlay state in place, and only when it changed.
-        """
-        if state == self._integrity_overlay_state:
-            return
-        self._integrity_overlay_state = state
-        if state is None:
-            self._viewer_integrity_overlay.visible = False
-            self._viewer_integrity_overlay.text = ""
-            return
-        text, color = state
-        self._viewer_integrity_overlay.text = text
-        self._viewer_integrity_overlay.color = color  # type: ignore
-        self._viewer_integrity_overlay.visible = True
-
-    def _set_viewer_info_overlay(self, text: str) -> None:
+    def _set_viewer_info_overlay(self, text: str, color: str | None = None) -> None:
         """Update bottom-left time/frame overlay text.
 
         Parameters
         ----------
         text : str
             Overlay text. Empty text hides the overlay.
+        color : str, optional
+            Colour of the text, for a warning. The neutral colour when omitted.
         """
         self._viewer_info_overlay.text = f"•  {text}" if text else ""
+        self._viewer_info_overlay.color = color or INFO_OVERLAY_COLOR  # type: ignore
         self._refresh_viewer_overlay_text()
 
     def _setup_ui(self) -> None:

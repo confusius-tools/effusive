@@ -10,7 +10,7 @@ import pytest
 
 from effusive import shared_memory
 from effusive.napari import integrity, runtime
-from effusive.napari.widget import EffusiveWidget
+from effusive.napari.widget import INFO_OVERLAY_COLOR, EffusiveWidget
 from effusive.shared_memory import TimeTagIntegrity
 
 HEALTHY = TimeTagIntegrity(0, 0, 0.0, 0)
@@ -73,73 +73,71 @@ def test_corruption_outranks_delay_and_both_are_shown() -> None:
     assert color == integrity.CORRUPTED_COLOR
 
 
-class _FakeWidget:
-    """The parts of the widget that hold the integrity overlay."""
+def test_the_problem_follows_the_frame_text_after_a_dot() -> None:
+    problem = integrity.format_integrity(TimeTagIntegrity(3, 0, 0.0, 118))
+    text, color = integrity.append_to_info("Frame 120 \u2022 t = 12.300 s", problem)
+    assert text == (
+        "Frame 120 \u2022 t = 12.300 s \u2022 RF corrupted in 3 ensembles (last: #118)"
+    )
+    assert color == integrity.CORRUPTED_COLOR
 
-    _set_viewer_integrity_overlay = EffusiveWidget._set_viewer_integrity_overlay
+
+def test_the_frame_text_is_untouched_while_healthy() -> None:
+    assert integrity.append_to_info("Frame 120", None) == ("Frame 120", None)
+
+
+class _FakeInfoWidget:
+    """The parts of the widget that hold the frame and time overlay."""
+
+    _set_viewer_info_overlay = EffusiveWidget._set_viewer_info_overlay
+    _refresh_viewer_overlay_text = EffusiveWidget._refresh_viewer_overlay_text
 
     def __init__(self) -> None:
-        self._integrity_overlay_state: tuple[str, str] | None = None
-        self._viewer_integrity_overlay = MagicMock()
-        self._run_button_state = "running"
-        self._shared_memory_reader = MagicMock()
+        self._viewer_info_overlay = MagicMock()
 
 
-def test_the_overlay_shows_text_and_colour_then_hides() -> None:
-    widget = _FakeWidget()
-    widget._set_viewer_integrity_overlay(("RF corrupted", "#ff5a5a"))
-    overlay = widget._viewer_integrity_overlay
-    assert overlay.text == "RF corrupted"
-    assert overlay.color == "#ff5a5a"
-    assert overlay.visible is True
-    widget._set_viewer_integrity_overlay(None)
-    assert overlay.visible is False
-    assert overlay.text == ""
+def test_the_info_overlay_takes_the_colour_of_a_problem_and_then_the_neutral_one() -> (
+    None
+):
+    widget = _FakeInfoWidget()
+    widget._set_viewer_info_overlay("Frame 1 \u2022 problem", "#ff5a5a")
+    assert widget._viewer_info_overlay.color == "#ff5a5a"
+    assert widget._viewer_info_overlay.text == "\u2022  Frame 1 \u2022 problem"
+    widget._set_viewer_info_overlay("Frame 2")
+    assert widget._viewer_info_overlay.color == INFO_OVERLAY_COLOR
 
 
-def test_the_overlay_is_left_alone_when_nothing_changed() -> None:
-    widget = _FakeWidget()
-    widget._set_viewer_integrity_overlay(("RF corrupted", "#ff5a5a"))
-    widget._viewer_integrity_overlay = MagicMock()
-    widget._set_viewer_integrity_overlay(("RF corrupted", "#ff5a5a"))
-    assert widget._viewer_integrity_overlay.mock_calls == []
-
-
-def test_counts_are_shown_only_while_running_with_the_check_on() -> None:
-    widget = _FakeWidget()
-    widget._shared_memory_reader.read_integrity.return_value = TimeTagIntegrity(
-        2, 0, 0.0, 5
+def _fake(running: bool, reader: MagicMock | None) -> SimpleNamespace:
+    return SimpleNamespace(
+        _run_button_state="running" if running else "ready",
+        _shared_memory_reader=reader,
     )
-    shown: list[object] = []
-    fake = SimpleNamespace(
-        _run_button_state="running",
-        _shared_memory_reader=widget._shared_memory_reader,
-        _set_viewer_integrity_overlay=shown.append,
-    )
+
+
+def test_counts_are_used_only_while_running_with_the_check_on() -> None:
+    reader = MagicMock()
+    reader.read_integrity.return_value = TimeTagIntegrity(2, 0, 0.0, 5)
     on = shared_memory.META_FLAG_TIME_TAGS_CHECKED
 
-    runtime.refresh_integrity_overlay(fake, on)  # type: ignore[arg-type]
-    assert shown == [("RF corrupted in 2 ensembles (last: #5)", "#ff5a5a")]
+    assert runtime.current_integrity(_fake(True, reader), on) == (  # type: ignore[arg-type]
+        "RF corrupted in 2 ensembles (last: #5)",
+        "#ff5a5a",
+    )
+    # The check is off, as in simulation.
+    assert runtime.current_integrity(_fake(True, reader), 0) is None  # type: ignore[arg-type]
+    # Not running.
+    assert runtime.current_integrity(_fake(False, reader), on) is None  # type: ignore[arg-type]
+    # No reader yet.
+    assert runtime.current_integrity(_fake(True, None), on) is None  # type: ignore[arg-type]
 
-    runtime.refresh_integrity_overlay(fake, 0)  # type: ignore[arg-type]
-    assert shown[-1] is None  # The check is off, as in simulation.
 
-    fake._run_button_state = "ready"
-    runtime.refresh_integrity_overlay(fake, on)  # type: ignore[arg-type]
-    assert shown[-1] is None  # Not running.
-
-
-def test_a_failed_read_leaves_the_overlay_as_it_is() -> None:
+def test_a_failed_read_shows_nothing() -> None:
     reader = MagicMock()
     reader.read_integrity.side_effect = ValueError("segment closed")
-    shown: list[object] = []
-    fake = SimpleNamespace(
-        _run_button_state="running",
-        _shared_memory_reader=reader,
-        _set_viewer_integrity_overlay=shown.append,
+    assert (
+        runtime.current_integrity(
+            _fake(True, reader),  # type: ignore[arg-type]
+            shared_memory.META_FLAG_TIME_TAGS_CHECKED,
+        )
+        is None
     )
-    runtime.refresh_integrity_overlay(
-        fake,  # type: ignore[arg-type]
-        shared_memory.META_FLAG_TIME_TAGS_CHECKED,
-    )
-    assert shown == []

@@ -79,3 +79,27 @@ def format_integrity(integrity: TimeTagIntegrity) -> tuple[str, str] | None:
         return None
     color = CORRUPTED_COLOR if integrity.n_corrupted > 0 else DELAYED_COLOR
     return " • ".join(parts), color
+
+
+def append_to_info(
+    info_text: str, problem: tuple[str, str] | None
+) -> tuple[str, str | None]:
+    """Put the integrity text after the frame and time text, as another dotted part.
+
+    Parameters
+    ----------
+    info_text : str
+        Frame and time text, such as `"Frame 118 \u2022 t = 12.300 s"`.
+    problem : tuple[str, str] or None
+        Text and colour from `format_integrity`, or None when nothing is wrong.
+
+    Returns
+    -------
+    tuple[str, str or None]
+        The text to show and the colour of the whole line, which is None, meaning
+        the neutral colour, when nothing is wrong.
+    """
+    if problem is None:
+        return info_text, None
+    text, color = problem
+    return f"{info_text} \u2022 {text}", color

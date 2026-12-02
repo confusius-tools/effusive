@@ -171,9 +171,10 @@ under accumulation until the tags there are understood.
 
 ### UI
 
-Implemented. Text at the **bottom left of the viewer**, under the existing `Live view` /
-`Recording` status and time text, not next to the buttons. It is hidden while everything
-is healthy and appears when something is wrong:
+Implemented. The text is added to the frame and time line at the **bottom left of the
+viewer**, after a dot, like the other parts of that line: `Live view  •  Frame 120  •
+t = 12.300 s  •  RF corrupted in 3 ensembles (last: #118)`. It is absent while everything
+is healthy, and when it appears the whole frame line takes its colour:
 
 - Amber: `Acquisition delayed: 2 gaps, 1.2 s lost` (milliseconds below one second).
 - Red: `RF corrupted in 3 ensembles (last: #118)`. Corruption outranks delay, and when
@@ -204,7 +205,7 @@ applies an SVD threshold update, is counted and numbered but never displayed.
 How it works: `effusive.rf.updateTimeTagIntegrity` reads `echoframe_mex('time_tag_report')`
 after every processed ensemble, and the pure `effusive.rf.nextTimeTagIntegrity` folds it
 into the counts. `publishProcessedFrame` writes the counts to `cf_meta` (bytes 45 to 60,
-and bit 2 of the runtime flags), and the viewer formats them (`effusive.napari.integrity`).
+and bit 2 of the runtime flags), and the viewer formats them (`effusive.napari.integrity`) and appends them to the frame line.
 The MATLAB logic has `matlab.unittest` tests in `tests/matlab`.
 
 Hardware check: with the rebuilt MEX, run on the system with the log visible, freeze and

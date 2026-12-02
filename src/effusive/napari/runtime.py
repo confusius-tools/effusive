@@ -144,36 +144,37 @@ def request_rf_snapshot(widget: "EffusiveWidget") -> None:
     widget._log_queue.put(f"[{ts}] [viewer] Requesting RF snapshot.\n")
 
 
-def refresh_integrity_overlay(widget: "EffusiveWidget", runtime_flags: int) -> None:
-    """Show the RF time-tag integrity text when the acquisition has a problem.
+def current_integrity(
+    widget: "EffusiveWidget", runtime_flags: int
+) -> tuple[str, str] | None:
+    """Return the RF time-tag problem to show next to the frame, if there is one.
 
     Parameters
     ----------
     widget : EffusiveWidget
-        Widget that owns the viewer overlays and the shared-memory reader.
+        Widget that owns the shared-memory reader.
     runtime_flags : int
-        Runtime flags from `cf_meta`. The counts are shown only when they say the
+        Runtime flags from `cf_meta`. The counts mean something only when they say the
         time tags are checked, which is the case on hardware only.
 
     Returns
     -------
-    None
-        This helper updates the overlay in place.
+    tuple[str, str] or None
+        The text and its colour, or None when nothing is wrong, the check is off, or
+        the counts cannot be read.
     """
+    reader = widget._shared_memory_reader
     if (
         widget._run_button_state != "running"
+        or reader is None
         or not runtime_flags & shared_memory.META_FLAG_TIME_TAGS_CHECKED
     ):
-        widget._set_viewer_integrity_overlay(None)
-        return
-    reader = widget._shared_memory_reader
-    if reader is None:
-        return
+        return None
     try:
         counts = reader.read_integrity()
     except Exception:
-        return
-    widget._set_viewer_integrity_overlay(integrity.format_integrity(counts))
+        return None
+    return integrity.format_integrity(counts)
 
 
 def check_rf_snapshot(widget: "EffusiveWidget") -> None:
@@ -335,7 +336,6 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
     previous_save_active = widget._save_active
     previous_stack_active = widget._stack_panel._stack_active
     controls.apply_runtime_flags(widget, int(runtime_flags))
-    refresh_integrity_overlay(widget, int(runtime_flags))
     if widget._run_button_state == "running":
         desired_freeze = bool(widget._pause_button.isChecked())
         if desired_freeze != widget._freeze_active:
@@ -442,7 +442,10 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
         and time.monotonic() - last_warning < TIMING_WARNING_HOLD_S
     ):
         info_text += "  ⚠ timeToNextAcq"
-    widget._set_viewer_info_overlay(info_text)
+    info_text, info_color = integrity.append_to_info(
+        info_text, current_integrity(widget, int(runtime_flags))
+    )
+    widget._set_viewer_info_overlay(info_text, info_color)
 
     bmode = widget._shared_memory_reader.read_bmode(
         widget._image_depth_pixels, widget._image_width_pixels
