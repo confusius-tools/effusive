@@ -6,7 +6,7 @@ import datetime
 import time
 from typing import TYPE_CHECKING
 
-from qtpy.QtCore import Qt
+from qtpy.QtCore import Qt, Signal
 from qtpy.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
@@ -20,10 +20,9 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from effusive import config as cf_config
 from effusive import budget, txrx_timing
-from effusive.napari import commands
-from effusive.napari import preflight
+from effusive import config as cf_config
+from effusive.napari import commands, preflight
 from effusive.napari.components import LogPeriodSlider, TxrxRateSpinBox
 from effusive.napari.panels.common import (
     add_labeled_form_row,
@@ -33,15 +32,16 @@ from effusive.napari.panels.common import (
 )
 
 if TYPE_CHECKING:
+    from effusive.napari.panels.data import DataPanel
     from effusive.napari.widget import EffusiveWidget
 
 RESOURCES_MAX_AGE_S = 3.0
 """How long a reading of the host and GPU memory is reused by the readout."""
 
-# The frame-rate controls span the sequencer's shortest period to 1 kHz. The shortest
-# period actually reachable is set by the imaging depth, see `_update_period_limits`.
+# The frame-rate controls span the sequencer's shortest period to 1 kHz.
 MIN_PERIOD_US = txrx_timing.MIN_TXRX_PERIOD_US
 MAX_PERIOD_US = 1000
+MAX_DEPTH_TENTHS_MM = 500
 
 
 class SequencePanel(QWidget):
@@ -53,7 +53,9 @@ class SequencePanel(QWidget):
         Parent widget owning the config and viewer.
     """
 
-    def __init__(self, widget: "EffusiveWidget") -> None:
+    budget_changed = Signal()
+
+    def __init__(self, widget: EffusiveWidget) -> None:
         super().__init__()
         self._widget = widget
         self._startup_only_widgets: list[QWidget] = []
@@ -135,11 +137,10 @@ class SequencePanel(QWidget):
             MIN_PERIOD_US, MAX_PERIOD_US, default_period_us
         )
         mark_dangerous_slider(self._fps_slider)
-        self._fps_slider_tooltip = (
+        self._fps_slider.setToolTip(
             "Frame rate, in whole microseconds between TX/RX events. "
             "Right is faster, on a logarithmic scale."
         )
-        self._fps_slider.setToolTip(self._fps_slider_tooltip)
         self._fps_spinbox = TxrxRateSpinBox(
             default_period_us, MIN_PERIOD_US, MAX_PERIOD_US
         )
@@ -250,7 +251,7 @@ class SequencePanel(QWidget):
 
         depth_row = QHBoxLayout()
         self._depth_slider = QSlider(Qt.Orientation.Horizontal)
-        self._depth_slider.setRange(10, 500)
+        self._depth_slider.setRange(10, MAX_DEPTH_TENTHS_MM)
         default_depth = float(
             widget._worker_cfg.get(
                 "desiredEndDepthMm", widget._config.sequence.imaging_depth_mm
@@ -258,17 +259,11 @@ class SequencePanel(QWidget):
         )
         self._depth_slider.setValue(round(default_depth * 10))
         self._depth_spinbox = QDoubleSpinBox()
-        self._depth_spinbox.setRange(1.0, 50.0)
+        self._depth_spinbox.setRange(1.0, MAX_DEPTH_TENTHS_MM / 10)
         self._depth_spinbox.setDecimals(1)
         self._depth_spinbox.setSingleStep(0.1)
         self._depth_spinbox.setSuffix(" mm")
         self._depth_spinbox.setValue(default_depth)
-        self._depth_slider.valueChanged.connect(
-            lambda v: commands.handle_imaging_depth(widget, v)
-        )
-        self._depth_spinbox.valueChanged.connect(
-            lambda value: self._depth_slider.setValue(round(value * 10))
-        )
         depth_row.addWidget(self._depth_slider)
         depth_row.addWidget(self._depth_spinbox)
         add_labeled_form_row(
@@ -289,8 +284,9 @@ class SequencePanel(QWidget):
         self._sound_speed_spinbox.setToolTip(
             "Speed of sound assumed by the sequence and the reconstruction. It sets "
             "how many samples an imaging depth needs, the steering delays and the "
-            "depth scale of the image, and with the imaging depth it limits the "
-            "frame rate. About 1480 m/s in water and 1540 m/s in soft tissue."
+            "depth scale of the image. Along with the frame rate, it determines "
+            "the maximum imaging depth. About 1480 m/s in water and 1540 m/s "
+            "in soft tissue."
         )
         self._sound_speed_spinbox.valueChanged.connect(self._on_sound_speed_changed)
         add_labeled_form_row(
@@ -300,8 +296,13 @@ class SequencePanel(QWidget):
             self._sound_speed_spinbox,
         )
 
-        self._depth_spinbox.valueChanged.connect(self._update_period_limits)
-        self._update_period_limits()
+        self._update_depth_limits()
+        self._depth_slider.valueChanged.connect(
+            lambda v: commands.handle_imaging_depth(widget, v)
+        )
+        self._depth_spinbox.valueChanged.connect(
+            lambda value: self._depth_slider.setValue(round(value * 10))
+        )
 
         self._startup_only_widgets = [
             self._probe_combo,
@@ -324,37 +325,29 @@ class SequencePanel(QWidget):
 
         layout.addLayout(form)
 
-        # What the controls ask of the host, the GPU and the drive.
+        self._sequence_reset_button = QPushButton("Reset to defaults")
+        self._sequence_reset_button.clicked.connect(self.reset_to_defaults)
+        self._startup_only_widgets.append(self._sequence_reset_button)
+        layout.addWidget(self._sequence_reset_button)
+
+        # What the controls ask of the host and GPU.
         self.budget: budget.AcquisitionBudget | None = None
         self._resources = budget.SystemResources()
         self._resources_read_at = float("-inf")
-        self._data_panel = None
-        self._budget_label = QLabel()
-        self._budget_label.setTextFormat(Qt.TextFormat.RichText)
-        self._budget_label.setWordWrap(True)
-        self._budget_label.setObjectName("budget_readout")
-        self._budget_label.setToolTip(
-            "What the current settings ask of the host memory, the GPU and the drive. "
-            "Errors stop Effusive from starting; warnings do not."
-        )
-        layout.addWidget(self._budget_label)
+        self._data_panel: DataPanel | None = None
+        group = preflight.PreflightGroup()
+        self._preflight_groups = [group]
+        layout.addWidget(group)
         for signal in (
             self._freq_slider.valueChanged,
             self._tx_count_slider.valueChanged,
             self._ensemble_slider.valueChanged,
-            self._depth_spinbox.valueChanged,
+            self._depth_slider.valueChanged,
             self._sound_speed_spinbox.valueChanged,
-            self._fps_slider.period_changed,
-            self._fps_spinbox.period_changed,
             self._probe_combo.currentTextChanged,
         ):
             signal.connect(lambda *_: self.refresh_budget())
         self.refresh_budget()
-
-        self._sequence_reset_button = QPushButton("Reset to defaults")
-        self._sequence_reset_button.clicked.connect(self.reset_to_defaults)
-        layout.addWidget(self._sequence_reset_button)
-
         layout.addStretch()
 
     # ------------------------------------------------------------------
@@ -376,11 +369,25 @@ class SequencePanel(QWidget):
         controls.set_control_labels_locked(self._startup_only_labels, locked)
 
     def _set_period_us(self, period_us: int) -> None:
-        """Show a period on both frame-rate controls without announcing it."""
+        """Show the new period and keep the depth and budget in sync."""
         self._fps_slider.set_period_us(period_us)
         self._fps_spinbox.set_period_us(period_us)
+        self._update_depth_limits()
+        self.refresh_budget()
 
-    def attach_data_panel(self, data_panel) -> None:
+    def attach_preflight_group(self, group: preflight.PreflightGroup) -> None:
+        """Display the sequence's startup budget in another panel."""
+        self._preflight_groups.append(group)
+        self.refresh_preflight_text()
+
+    def set_preflight_active(self, active: bool) -> None:
+        """Show startup checks only when idle; recheck after the worker stops."""
+        for group in self._preflight_groups:
+            group.setVisible(active)
+        if active:
+            self.refresh_budget(fresh_resources=True)
+
+    def attach_data_panel(self, data_panel: DataPanel) -> None:
         """Follow the streams chosen for recording, which set the data rate.
 
         Parameters
@@ -444,17 +451,31 @@ class SequencePanel(QWidget):
         None
             This method updates `budget` and the readout in place.
         """
+        idle = self._widget._run_button_state == "ready"
         now = time.monotonic()
-        if fresh_resources or now - self._resources_read_at > RESOURCES_MAX_AGE_S:
+        if idle and (
+            fresh_resources or now - self._resources_read_at > RESOURCES_MAX_AGE_S
+        ):
             self._resources = budget.query_system_resources()
             self._resources_read_at = now
         self.budget = budget.compute_acquisition_budget(
-            self.acquisition_inputs(), self._resources
+            self.acquisition_inputs(), self._resources, check_startup=idle
         )
-        self._budget_label.setText(preflight.format_readout(self.budget))
+        if self._data_panel is not None:
+            self._data_panel.set_write_rate(self.budget.saved_rate_bytes_s)
+        if idle:
+            self.refresh_preflight_text()
+            self.budget_changed.emit()
+
+    def refresh_preflight_text(self) -> None:
+        """Render the findings in colors that suit the viewer theme."""
+        if self.budget is not None and self._widget._run_button_state == "ready":
+            dark = self._widget._is_dark()
+            for group in self._preflight_groups:
+                group.set_budget(self.budget, dark=dark)
 
     def _on_sound_speed_changed(self, value: float) -> None:
-        """Keep the config and the frame-rate limit in step with the speed of sound.
+        """Keep the config and depth limit in step with the speed of sound.
 
         Parameters
         ----------
@@ -466,47 +487,25 @@ class SequencePanel(QWidget):
         self._widget._log_queue.put(
             f"[{ts}] [viewer] Speed of sound \u2192 {value:.0f} m/s.\n"
         )
-        self._update_period_limits()
+        self._update_depth_limits()
 
-    def _update_period_limits(self) -> None:
-        """Keep the frame rate from asking for less than the depth round trip.
-
-        The imaging depth and the frame rate are linked: an echo from the full depth
-        must return before the next transmit. When the depth asks for a longer
-        period than the current one, the depth wins and the rate drops, which is the
-        safe direction, and the controls say so.
-        """
-        depth_mm = self._depth_spinbox.value()
-        sound_speed_m_s = self._sound_speed_spinbox.value()
-        depth_period_us = txrx_timing.min_txrx_period_us(depth_mm, sound_speed_m_s)
-        min_period_us = max(MIN_PERIOD_US, depth_period_us)
-        before_us = self._fps_slider.period_us()
-        self._fps_slider.set_min_period_us(min_period_us)
-        self._fps_spinbox.set_period_limits(min_period_us, MAX_PERIOD_US)
-
-        note = ""
-        if depth_period_us > MIN_PERIOD_US:
-            note = (
-                f"Limited by the imaging depth: an echo from {depth_mm:.1f} mm "
-                f"takes {depth_period_us} \u00b5s to return at {sound_speed_m_s:.0f} "
-                f"m/s, so the rate cannot exceed "
-                f"{txrx_timing.period_to_rate(min_period_us):,.1f} Hz."
-            )
-        self._fps_spinbox.set_limit_note(note)
-        self._fps_slider.setToolTip(
-            f"{self._fps_slider_tooltip}\n\n{note}"
-            if note
-            else self._fps_slider_tooltip
-        )
-
-        after_us = self._fps_slider.period_us()
-        if after_us != before_us:
+    def _update_depth_limits(self) -> None:
+        """Cap depth at the round trip for the selected period and sound speed."""
+        period_us = self._fps_slider.period_us()
+        sound_speed = self._sound_speed_spinbox.value()
+        # Round down so the depth step cannot exceed the round-trip limit.
+        max_depth = min(MAX_DEPTH_TENTHS_MM, int(period_us * sound_speed / 200))
+        if self._depth_slider.value() > max_depth:
             ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
             self._widget._log_queue.put(
-                f"[{ts}] [viewer] Frame rate lowered to "
-                f"{txrx_timing.period_to_rate(after_us):,.1f} Hz ({after_us} \u00b5s) "
-                f"for the imaging depth.\n"
+                f"[{ts}] [viewer] Imaging depth reduced to {max_depth / 10:.1f} mm "
+                f"for the {period_us} µs TX/RX period at {sound_speed:.0f} m/s.\n"
             )
+        self._depth_slider.setMaximum(max_depth)
+        self._depth_spinbox.setMaximum(max_depth / 10)
+        note = f"Maximum depth at {period_us} µs and {sound_speed:.0f} m/s: {max_depth / 10:.1f} mm."
+        self._depth_slider.setToolTip(note)
+        self._depth_spinbox.setToolTip(note)
 
     # ------------------------------------------------------------------
     # Probe change
@@ -551,8 +550,9 @@ class SequencePanel(QWidget):
         self._ensemble_slider.setValue(probe.n_repeats)
         self._angle_slider.setValue(probe.planewave_opening_angle_deg)
         self._pulse_slider.setValue(seq.transmit_pulse_length)
-        self._depth_spinbox.setValue(seq.imaging_depth_mm)
         self._sound_speed_spinbox.setValue(seq.sound_speed_m_s)
+        self._depth_spinbox.setValue(seq.imaging_depth_mm)
+        seq.imaging_depth_mm = self._depth_spinbox.value()
 
         widget._config.probe_defaults[probe_name] = probe
         widget._config.sequence = seq

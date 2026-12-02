@@ -240,7 +240,7 @@ the manual does not say. To be measured on the system. The notes in
 
 | Tier | When | Cost | Checks |
 |------|------|------|--------|
-| 0: budget | Live as controls change, and at sequence build | Instant | GB/s, ensemble bytes against the 2 GB super-frame limit, ring RAM against host RAM, queue ≤ ring, TX/RX period against depth round-trip, GPU fit |
+| 0: budget | Live as controls change, and at sequence build | Instant | GB/s, ensemble bytes against the 2 GiB super-frame limit, ring RAM against host RAM, queue ≤ ring, TX/RX period against depth round-trip, GPU fit |
 | 1: record | On Record with RF saving | Seconds | Free space ≥ duration × rate × 1.1, drive fullness, cached drive rate against required rate |
 | 2: drive benchmark | Explicit button | Minutes | Sustained write rate after the SLC cache is exhausted, cached per path |
 
@@ -261,20 +261,22 @@ the manual does not say. To be measured on the system. The notes in
 ### Implemented
 
 **Tier 0, the budget.** `effusive.budget.compute_acquisition_budget` is a pure function of
-the controls and of what it could read about the machine. The Sequence panel shows its
-result under the controls as a green, amber or red readout, and it updates as any control
-changes, including the streams chosen for recording. It checks:
+the controls and of what it could read about the machine. System and Sequence show the
+same Pre-flight checks group while idle. The viewer shows Ready in green, Pre-flight
+warnings in amber, or Pre-flight errors in red. These update as controls change and the
+resource checks run again after the worker stops, not during acquisition. The budget checks:
 
 | Check | Error when | Warning when |
 |-------|------------|--------------|
 | Receive buffer limit | one RF ensemble is above 2 GiB | above 90% of it |
 | Pinned host memory (receive ring and BF slots) | above 80% of the host RAM | above 50% |
-| GPU memory (EchoFrame's `check_gpu_memory_fit` arithmetic, 1.3× headroom) | the estimate exceeds the free VRAM | above 85% of it |
+| GPU memory (EchoFrame Fourier and covariance-PDI buffers, with 30% workspace headroom) | the estimate exceeds the free VRAM | above 85% of it |
 | RF write queue against the receive ring | `EF_RF_STORAGE_BUFFERS` is deeper than the ring | |
 | TX/RX period against the depth round trip | the period is shorter | |
 
-It also says, always, how much RF one ensemble is, the data rate of the hardware, and what
-the streams chosen for recording write per second. Free VRAM comes from `nvidia-smi`, as
+The Pre-flight checks group includes RF ensemble duration, size, and throughput.
+Data to save shows only the estimated write rate for the checked streams, including
+while acquisition is running. Free VRAM comes from `nvidia-smi`, as
 in EchoFrame, and a reading is reused for 3 s, so dragging a slider does not call it at
 every step. Pressing Run reads it again. **An error disables Run** with the reason in its
 tooltip, and the start is refused with the reason in the log. Warnings do not block.
@@ -283,12 +285,12 @@ The thresholds of the host memory (50% and 80%) and of the GPU warning (85%) are
 judgement calls, not measurements. Everything else is a limit of the hardware or of
 EchoFrame.
 
-The arithmetic is not trusted to match MATLAB by inspection:
-`tests/fixtures/budget_from_matlab.json` holds values computed by `configureReceiveSpec`
-(48 combinations of probe mode, frequency, depth and speed of sound) and by EchoFrame's
-`check_gpu_memory_fit` (5 sizes). `tests/test_budget.py` checks the Python against it and
-`tests/matlab/PreflightTest.m` checks that MATLAB still gives those values. MATLAB also
-asserts the 2 GiB limit where the sequence is built (`assertReceiveBufferFits`).
+The arithmetic is tested against `tests/fixtures/budget_from_matlab.json`. The receive
+samples come from `configureReceiveSpec` (48 cases); MATLAB also asserts the 2 GiB
+limit when the sequence is built. The fixture contains five reference sizes from
+EchoFrame's `check_gpu_memory_fit` for the GPU buffers it covers. Effusive also counts
+raw and formatted RF and covariance PDI scratch buffers, which that estimate missed.
+GPU workspace and CUDA context overhead are covered by a heuristic margin, not measured.
 
 **Tier 1, recording.** When a recording starts, the free space of the drive that holds the
 storage folder is compared with the write rate of the streams chosen, with a 10% margin:
@@ -303,8 +305,9 @@ surfaced either. Both wait for the write benchmark
 ([workstream 7](#7-write-benchmark)).
 
 **What the first numbers say.** On a 12 GB GPU that also drives a desktop, the GPU, not
-the 2 GiB receive limit, is what binds: the default needs about 6.7 GB, and 11 GB at 500
-repeats, long before one ensemble reaches 2 GiB.
+the 2 GiB receive limit, is what binds. For the L22-14v at 15.625 MHz, 12 mm and 30
+angles, the estimate with headroom is about 11.3 GB at 300 repeats or 7.5 GB at 200.
+Simulation uses the same EchoFrame reconstruction path.
 
 ## 4. Quantized TX/RX period
 
@@ -328,7 +331,7 @@ repeats, long before one ensemble reaches 2 GiB.
   microsecond of period. Typed values snap when editing finishes, not while typing.
 - The tooltip always explains that the sequencer takes whole microseconds. After a snap
   it adds the typed and realized values, for example "15,000 Hz → 14,925.4 Hz (67 µs)".
-- The minimum period respects the depth round-trip.
+- The maximum imaging depth respects the selected period and its round-trip distance.
 
 ### Implemented
 
@@ -343,13 +346,13 @@ repeats, long before one ensemble reaches 2 GiB.
   cannot drift it.
 - The real fast limit is the event duration plus overhead (transmit, the receive window,
   TPC and receive-profile transitions, TGC settling), which VSX checks and reports with
-  a `missedTimeToNextAcq` warning. The controls bound the period below by the round trip
-  to the requested depth at the sequence's speed of sound (67 µs at 50 mm and 1510 m/s),
-  which is a lower bound only: the window is a little longer, because VSX takes samples
-  in multiples of 128 (12.4 mm for a requested 12 mm).
-- The depth and the frame rate are linked. When a deeper image needs a longer period
-  than the current one, the depth wins and the rate drops, which is the safe direction.
-  The controls then log it and explain the limit in their tooltips.
+  a `missedTimeToNextAcq` warning. The UI cap uses only the round trip to the requested
+  depth at the sequence's speed of sound (67 µs at 50 mm and 1510 m/s). The receive
+  window can be longer because VSX takes samples in multiples of 128 (12.4 mm for a
+  requested 12 mm).
+- Increasing the rate reduces the maximum depth. If the current depth exceeds that
+  maximum, the controls reduce it and log the change. Slowing down allows deeper
+  settings without changing the current depth.
 - The speed of sound is `[sequence] sound_speed_m_s` in the config (default 1510) and is
   passed to MATLAB as `c0`, so the sequence and the depth limit use one value.
 - MATLAB receives `txrxPeriodUs`. `configurePowerDopplerSequence` derives the realized

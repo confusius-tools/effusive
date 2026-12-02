@@ -76,7 +76,7 @@ CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxI"
 #   [1]     uint8   freeze
 #   [2]     uint8   save_to_disk
 #   [3]     uint8   svd_update_flag
-#   [4:6]   int16   svd_threshold
+#   [4:6]   int16   svd_threshold         (strongest components to drop)
 #   [6]     uint8   voltage_update_flag
 #   [7]             pad
 #   [8:12]  float32 voltage_v
@@ -125,7 +125,7 @@ CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxI"
 #   [104:108] uint32 tgc_req_id
 #   [108:112] uint32 crop_req_id
 #   [112:116] uint32 stack_req_id
-#   [116:118] int16  svd_lower_threshold   (SVD noise threshold, 0-100 %)
+#   [116:118] int16  svd_lower_threshold   (weakest components to drop)
 #   [118:120]        pad
 #   [120:124] uint32 svd_lower_req_id
 CMD_SIZE = struct.calcsize(CMD_FORMAT)  # 124 bytes

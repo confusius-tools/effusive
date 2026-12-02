@@ -87,7 +87,7 @@ Written entirely by Python each command; MATLAB reads it every frame in `process
 [1]      uint8    freeze                  0=run, 1=freeze acquisition
 [2]      uint8    save_to_disk            master save switch (1=enabled)
 [3]      uint8    svd_update_flag         1=apply new SVD threshold
-[4:6]    int16    svd_threshold           SVD tissue threshold (0-100 %); MATLAB divides by 100
+[4:6]    int16    svd_threshold           Number of strongest SVD components to drop; MATLAB divides by ensemble size
 [6]      uint8    voltage_update_flag     1=apply new transmit voltage
 [7]               pad
 [8:12]   float32  voltage_v               transmit voltage (V)
@@ -129,7 +129,7 @@ Written entirely by Python each command; MATLAB reads it every frame in `process
 [104:108] uint32  tgc_req_id              request counter for TGC update
 [108:112] uint32  crop_req_id             request counter for crop update
 [112:116] uint32  stack_req_id            request counter for z-stack command
-[116:118] int16    svd_lower_threshold     SVD noise threshold (0-100 %)
+[116:118] int16    svd_lower_threshold     Number of weakest SVD components to drop; MATLAB divides by ensemble size
 [118:120]          pad
 [120:124] uint32  svd_lower_req_id        request counter for SVD noise threshold update
 ```

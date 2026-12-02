@@ -15,7 +15,7 @@ FIXTURES = json.loads(
     (Path(__file__).parent / "fixtures" / "budget_from_matlab.json").read_text()
 )
 
-# The default acquisition: L22-14v at 15.6 MHz, 30 angles, 300 repeats, 12 mm, 12 GB GPU.
+# The default acquisition: L22-14v at 15.6 MHz, 30 angles, 300 repeats, 12 mm.
 DEFAULT = AcquisitionInputs(
     frequency_mhz=15.625,
     sampling_mode="BS100BW",
@@ -26,7 +26,7 @@ DEFAULT = AcquisitionInputs(
     sound_speed_m_s=1510.0,
 )
 ROOMY = SystemResources(
-    host_ram_bytes=64 * 10**9, gpu_free_bytes=10 * 10**9, gpu_total_bytes=12 * 10**9
+    host_ram_bytes=64 * 10**9, gpu_free_bytes=24 * 10**9, gpu_total_bytes=24 * 10**9
 )
 
 
@@ -48,8 +48,8 @@ def test_samples_per_event_match_matlab(case: dict) -> None:
 
 
 @pytest.mark.parametrize("case", FIXTURES["gpu"])
-def test_gpu_breakdown_matches_echoframe(case: dict) -> None:
-    """The port gives the buffers that `check_gpu_memory_fit` gives."""
+def test_shared_gpu_buffers_match_echoframe_reference(case: dict) -> None:
+    """Match the original estimate for buffers it modeled correctly."""
     breakdown = budget.gpu_breakdown(
         case["n_samples_iq"],
         budget.N_CHANNELS,
@@ -60,10 +60,18 @@ def test_gpu_breakdown_matches_echoframe(case: dict) -> None:
         case["n_repeats"],
         case["n_repeats"],
     )
-    assert breakdown == pytest.approx(case["breakdown"])
-    assert sum(breakdown.values()) * budget.GPU_SAFETY_FACTOR == pytest.approx(
-        case["estimated_bytes"]
-    )
+    for key in ("rfPadded", "rfFourier", "bf", "delayIndices", "interpWeights", "pdi"):
+        assert breakdown[key] == case["breakdown"][key]
+
+
+def test_gpu_breakdown_counts_rf_formatter_and_pdi_scratch() -> None:
+    """Count the device copies present in the reported L22-14v initialization."""
+    buffers = budget.gpu_breakdown(256, 128, 30, 300, 256, 256, 300, 300)
+    assert buffers["rfRaw"] == 1_179_648_000
+    assert buffers["rfFormatted"] == 2_359_296_000
+    assert buffers["pdiReconstructed"] == 157_286_400
+    assert buffers["pdiAbsolute"] == 78_643_200
+    assert buffers["covariance"] == 2_160_000
 
 
 def test_the_default_acquisition_is_the_one_in_the_notes() -> None:
@@ -107,21 +115,6 @@ def test_recorded_streams_set_the_saved_rate() -> None:
     assert everything.rf_rate_bytes_s == nothing.rf_rate_bytes_s
 
 
-def test_the_rate_line_names_the_recorded_streams() -> None:
-    def rate_line(**flags: bool) -> str:
-        result = budget.compute_acquisition_budget(replace(DEFAULT, **flags), ROOMY)
-        return next(f.message for f in result.findings if f.key == "rate")
-
-    assert "Recording RF, beamformed IQ, power Doppler, timestamps writes" in rate_line()
-    assert "Recording beamformed IQ, power Doppler, timestamps writes" in rate_line(
-        save_rf=False
-    )
-    nothing = rate_line(
-        save_rf=False, save_bf=False, save_pdi=False, save_time_tags=False
-    )
-    assert "No stream is selected for recording." in nothing
-
-
 def test_an_ensemble_above_two_gibibytes_is_an_error() -> None:
     result = budget.compute_acquisition_budget(replace(DEFAULT, n_repeats=600), ROOMY)
     assert "super_frame" in _keys(result, "error")
@@ -129,10 +122,11 @@ def test_an_ensemble_above_two_gibibytes_is_an_error() -> None:
 
 
 def test_an_ensemble_close_to_the_limit_is_a_warning() -> None:
-    # 540 repeats is 2.12 GB, 99% of 2 GiB.
+    # 540 repeats is 1.98 GiB, 99% of 2 GiB.
     result = budget.compute_acquisition_budget(replace(DEFAULT, n_repeats=540), ROOMY)
-    assert "super_frame" in _keys(result, "warning")
-    assert "super_frame" not in _keys(result, "error")
+    warning = next(f for f in result.findings if f.key == "super_frame")
+    assert warning.severity == "warning"
+    assert "1.98 GiB is near the 2 GiB" in warning.message
 
 
 def test_a_write_queue_deeper_than_the_ring_is_an_error() -> None:
@@ -169,7 +163,7 @@ def test_the_bf_slots_are_pinned_only_when_beamformed_data_is_saved() -> None:
 
 
 def test_gpu_memory_fails_when_the_estimate_does_not_fit() -> None:
-    # The default needs 6.66 GB, headroom included.
+    # The reported sequence needs about 11.26 GB, headroom included.
     def keys(free_gb: float | None) -> tuple[set[str], set[str], set[str]]:
         resources = replace(
             ROOMY, gpu_free_bytes=None if free_gb is None else int(free_gb * 1e9)
@@ -177,9 +171,9 @@ def test_gpu_memory_fails_when_the_estimate_does_not_fit() -> None:
         result = budget.compute_acquisition_budget(DEFAULT, resources)
         return _keys(result, "error"), _keys(result, "warning"), _keys(result, "info")
 
-    assert keys(5.0)[0] == {"gpu"}
-    assert keys(7.5)[1] == {"gpu"}  # 89% of the free memory.
-    assert "gpu" not in keys(10.0)[0] | keys(10.0)[1]
+    assert keys(9.3)[0] == {"gpu"}  # The previous estimate cleared this much VRAM.
+    assert keys(12.5)[1] == {"gpu"}  # 90% of the free memory.
+    assert "gpu" not in keys(16.0)[0] | keys(16.0)[1]
     assert "gpu" in keys(None)[2]  # Not read, so not checked, and said so.
 
 

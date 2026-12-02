@@ -11,6 +11,8 @@ import os
 from typing import TYPE_CHECKING
 
 from napari.utils.notifications import show_error, show_warning
+from qtpy.QtCore import Qt
+from qtpy.QtWidgets import QGroupBox, QLabel, QVBoxLayout
 
 from effusive import budget
 
@@ -20,36 +22,73 @@ if TYPE_CHECKING:
 STATUS_COLORS = {"ok": "#44d17a", "warning": "#f0b04a", "error": "#ff5a5a"}
 """Colours of the readout headline, as for the viewer status text."""
 
-_HEADLINES = {
-    "ok": "Pre-flight: ready",
-    "warning": "Pre-flight: check the warnings",
-    "error": "Pre-flight: cannot start",
+IDLE_LABELS = {
+    "ok": "Ready",
+    "warning": "Pre-flight warnings",
+    "error": "Pre-flight errors",
 }
 
-_MARKS = {"error": "✖", "warning": "⚠", "info": "•"}
+_HEADLINES = {
+    "ok": "Pre-flight: ready",
+    "warning": "Pre-flight: warnings",
+    "error": "Pre-flight: error",
+}
+
+_LIGHT_COLORS = {"ok": "#16713b", "warning": "#855600", "error": "#b22222"}
+_MARKS = {"ok": "✓", "error": "×", "warning": "⚠", "info": "ℹ"}
 
 
-def format_readout(result: budget.AcquisitionBudget) -> str:
+class PreflightGroup(QGroupBox):
+    """A view of the same startup budget in System and Sequence."""
+
+    def __init__(self) -> None:
+        """Build the checks and RF ensemble readout."""
+        super().__init__("Pre-flight checks")
+        layout = QVBoxLayout(self)
+        self._checks = QLabel()
+        self._checks.setTextFormat(Qt.TextFormat.RichText)
+        self._checks.setWordWrap(True)
+        self._checks.setToolTip("Errors block startup; warnings do not.")
+        self._ensemble = QLabel()
+        self._ensemble.setWordWrap(True)
+        layout.addWidget(self._checks)
+        layout.addWidget(self._ensemble)
+
+    def set_budget(self, result: budget.AcquisitionBudget, *, dark: bool) -> None:
+        """Show the diagnostics alongside the planned RF ensemble."""
+        self._checks.setText(format_readout(result, dark=dark))
+        self._ensemble.setText(
+            f"RF ensemble: {result.ensemble_period_s:.3g} s · "
+            f"{result.rf_ensemble_bytes / 2**30:.2f} GiB · "
+            f"{budget.format_bytes(result.rf_rate_bytes_s)}/s"
+        )
+
+
+def format_readout(result: budget.AcquisitionBudget, *, dark: bool = True) -> str:
     """Format a budget as rich text for the readout.
 
     Parameters
     ----------
     result : budget.AcquisitionBudget
         The budget of the controls as they are.
+    dark : bool, default: True
+        Use colors suitable for a dark background.
 
     Returns
     -------
     str
         A coloured headline and one line per finding, errors first.
     """
-    lines = [
-        f'<b style="color:{STATUS_COLORS[result.status]}">'
-        f"● {_HEADLINES[result.status]}</b>"
-    ]
-    lines.extend(
-        f"{_MARKS[finding.severity]} {html.escape(finding.message)}"
-        for finding in result.findings
-    )
+    colors = STATUS_COLORS if dark else _LIGHT_COLORS
+    status = result.status
+    headline = f"{_MARKS[status]} {_HEADLINES[status]}"
+    lines = [f'<b style="color:{colors[status]}">{headline}</b>']
+    for finding in result.findings:
+        severity = finding.severity
+        line = f"<b>{_MARKS[severity]}</b> {html.escape(finding.message)}"
+        if severity != "info":
+            line = f'<span style="color:{colors[severity]}">{line}</span>'
+        lines.append(line)
     return "<br>".join(lines)
 
 

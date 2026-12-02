@@ -33,7 +33,7 @@ from qtpy.QtWidgets import (
 
 from effusive import config as cf_config
 from effusive import shared_memory
-from effusive.napari import controls
+from effusive.napari import controls, preflight
 from effusive.napari import crop as crop_helpers
 from effusive.napari import stack as stack_helpers
 from effusive.napari import worker as worker_runtime
@@ -180,7 +180,8 @@ class EffusiveWidget(QWidget):
         self._viewer_info_overlay.color = INFO_OVERLAY_COLOR  # type: ignore
         self.viewer.canvas.overlays["cf_status"] = self._viewer_status_overlay
         self.viewer.canvas.overlays["cf_info"] = self._viewer_info_overlay
-        self._set_viewer_status_overlay("cf_status_ready")
+        self._sequence_panel.budget_changed.connect(self._refresh_idle_status)
+        self._refresh_idle_status()
         self.viewer.events.theme.connect(self._on_theme_changed)
         self.viewer.layers.events.removed.connect(self._on_layer_removed)
         self.viewer.layers.selection.events.active.connect(
@@ -269,6 +270,7 @@ class EffusiveWidget(QWidget):
     def _on_theme_changed(self) -> None:
         """Respond to a napari theme-change event."""
         self._apply_theme()
+        self._sequence_panel.refresh_preflight_text()
         self._set_viewer_status_overlay(self._viewer_status_key)
         self._viewer_info_overlay.color = INFO_OVERLAY_COLOR  # type: ignore
         accent = ACCENT_DARK if self._is_dark() else ACCENT_LIGHT
@@ -327,6 +329,15 @@ class EffusiveWidget(QWidget):
         """Refresh the neutral info overlay text."""
         self._viewer_info_overlay.visible = bool(self._viewer_info_overlay.text)
 
+    def _refresh_idle_status(self) -> None:
+        """Update the idle overlay and Run gate when pre-flight changes."""
+        if self._run_button_state == "ready":
+            _, reason = controls.startup_ready(self)
+            if reason != self._run_button.toolTip():
+                controls.refresh_control_locks(self)
+        if self._viewer_status_key == "cf_status_ready":
+            self._set_viewer_status_overlay("cf_status_ready")
+
     def _set_viewer_status_overlay(self, status: str) -> None:
         """Set overlay text and colour from status style key.
 
@@ -361,6 +372,10 @@ class EffusiveWidget(QWidget):
         }
         self._viewer_status_key = status
         display_text, color = style_map.get(status, ("Status", "#a8a8b5"))
+        if status == "cf_status_ready" and self._sequence_panel.budget is not None:
+            severity = self._sequence_panel.budget.status
+            display_text = preflight.IDLE_LABELS[severity]
+            color = preflight.STATUS_COLORS[severity]
         self._viewer_status_overlay.text = display_text
         self._viewer_status_overlay.color = color  # type: ignore
         self._viewer_status_overlay.visible = True
@@ -490,6 +505,7 @@ class EffusiveWidget(QWidget):
         self._system_panel = SystemPanel(self)
         self._metadata_panel = MetadataPanel(self)
         self._sequence_panel = SequencePanel(self)
+        self._sequence_panel.attach_preflight_group(self._system_panel.preflight_group)
         self._processing_panel = ProcessingPanel(self)
         self._stack_panel = StackPanel(self)
         self._data_panel = DataPanel(self)

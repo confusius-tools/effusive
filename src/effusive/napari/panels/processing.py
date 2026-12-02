@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qtpy.QtCore import Qt
+from qtpy.QtCore import QSignalBlocker, Qt
 from qtpy.QtWidgets import (
+    QAbstractSpinBox,
     QCheckBox,
     QDoubleSpinBox,
     QFormLayout,
@@ -18,6 +19,8 @@ from qtpy.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from superqt import QRangeSlider
 
 from effusive import config as cf_config
 from effusive.napari import commands
@@ -151,62 +154,61 @@ class ProcessingPanel(QWidget):
         rx_row.addWidget(self._rx_aperture_spinbox)
         add_labeled_form_row(form, self._record_locked_labels, "RX aperture:", rx_row)
 
+        ensemble = widget._sequence_panel._ensemble_slider
         svd_row = QHBoxLayout()
-        self._svd_slider = QSlider(Qt.Orientation.Horizontal)
-        self._svd_slider.setRange(0, 100)
-        default_svd = int(
-            widget._worker_cfg.get("svdThreshold", proc_cfg.svd_threshold_percent)
+        self._svd_range = QRangeSlider(Qt.Orientation.Horizontal)
+        self._svd_range.setBarMovesAllHandles(False)
+        self._svd_range.setAccessibleName("Retained SVD components")
+        self._svd_range.setToolTip(
+            "Keep the highlighted range. The left handle excludes strong tissue "
+            "components; the right handle excludes weak noise components."
         )
-        self._svd_slider.setValue(default_svd)
-        self._svd_spinbox = QSpinBox()
-        self._svd_spinbox.setRange(0, 100)
-        self._svd_spinbox.setSuffix("%")
-        self._svd_spinbox.setValue(default_svd)
-        self._svd_slider.valueChanged.connect(lambda v: commands.handle_svd(widget, v))
-        self._svd_spinbox.valueChanged.connect(self._svd_slider.setValue)
-        svd_row.addWidget(self._svd_slider)
-        svd_row.addWidget(self._svd_spinbox)
-        tissue_tooltip = (
-            "Share of the ensemble's strongest SVD components rejected as tissue "
-            "clutter."
-        )
-        self._svd_slider.setToolTip(tissue_tooltip)
-        self._svd_spinbox.setToolTip(tissue_tooltip)
-        add_labeled_form_row(
-            form, self._record_locked_labels, "SVD tissue threshold:", svd_row
-        )
+        self._svd_first = QSpinBox()
+        self._svd_last = QSpinBox()
+        for spin, name in (
+            (self._svd_first, "First retained SVD component"),
+            (self._svd_last, "Last retained SVD component"),
+        ):
+            spin.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+            spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            spin.setFixedWidth(56)
+            spin.setAccessibleName(name)
+            spin.setToolTip(f"{name}, ranked from strongest (1) to weakest.")
+        svd_row.addWidget(self._svd_first)
+        svd_row.addWidget(self._svd_range, stretch=1)
+        svd_row.addWidget(self._svd_last)
+        add_labeled_form_row(form, self._record_locked_labels, "SVD filter:", svd_row)
 
-        svd_lower_row = QHBoxLayout()
-        self._svd_lower_slider = QSlider(Qt.Orientation.Horizontal)
-        self._svd_lower_slider.setRange(0, 100)
-        default_svd_lower = int(
-            widget._worker_cfg.get(
-                "svdLowerThreshold", proc_cfg.svd_lower_threshold_percent
+        self.svd_cutoffs = (0, 0)
+        self._set_svd_cutoffs(
+            int(
+                widget._worker_cfg.get(
+                    "svdTissueComponents", proc_cfg.svd_tissue_components
+                )
+            ),
+            int(
+                widget._worker_cfg.get(
+                    "svdNoiseComponents", proc_cfg.svd_noise_components
+                )
+            ),
+            announce=False,
+        )
+        self._svd_range.valueChanged.connect(
+            lambda bounds: self._set_svd_cutoffs(
+                bounds[0], ensemble.value() - bounds[1]
             )
         )
-        self._svd_lower_slider.setValue(default_svd_lower)
-        self._svd_lower_spinbox = QSpinBox()
-        self._svd_lower_spinbox.setRange(0, 100)
-        self._svd_lower_spinbox.setSuffix("%")
-        self._svd_lower_spinbox.setValue(default_svd_lower)
-        self._svd_lower_slider.valueChanged.connect(
-            lambda v: commands.handle_svd_lower(widget, v)
+        self._svd_first.valueChanged.connect(
+            lambda first: self._set_svd_cutoffs(first - 1, self.svd_cutoffs[1])
         )
-        self._svd_lower_spinbox.valueChanged.connect(self._svd_lower_slider.setValue)
-        svd_lower_row.addWidget(self._svd_lower_slider)
-        svd_lower_row.addWidget(self._svd_lower_spinbox)
-        noise_tooltip = (
-            "Share of the ensemble's weakest SVD components rejected as noise. "
-            "Zero keeps them all. At most all but one component can be rejected "
-            "together with the tissue threshold, so this cannot exceed what the "
-            "tissue threshold leaves."
+        self._svd_last.valueChanged.connect(
+            lambda last: self._set_svd_cutoffs(
+                self.svd_cutoffs[0], ensemble.value() - last
+            )
         )
-        self._svd_lower_slider.setToolTip(noise_tooltip)
-        self._svd_lower_spinbox.setToolTip(noise_tooltip)
-        add_labeled_form_row(
-            form, self._record_locked_labels, "SVD noise threshold:", svd_lower_row
+        ensemble.valueChanged.connect(
+            lambda _: self._set_svd_cutoffs(*self.svd_cutoffs)
         )
-        self.update_noise_threshold_limit(announce=False)
 
         layout.addLayout(form)
 
@@ -340,10 +342,9 @@ class ProcessingPanel(QWidget):
             self._tx_aperture_spinbox,
             self._rx_aperture_slider,
             self._rx_aperture_spinbox,
-            self._svd_slider,
-            self._svd_spinbox,
-            self._svd_lower_slider,
-            self._svd_lower_spinbox,
+            self._svd_range,
+            self._svd_first,
+            self._svd_last,
             self._tgc_all_slider,
             self._tgc_all_spinbox,
             *self._tgc_sliders,
@@ -461,26 +462,30 @@ class ProcessingPanel(QWidget):
     # Reset
     # ------------------------------------------------------------------
 
-    def update_noise_threshold_limit(self, announce: bool = True) -> None:
-        """Keep the noise threshold within what the tissue threshold leaves.
-
-        The two thresholds reject components from opposite ends of the SVD, so
-        together they cannot reject more than all of them. A noise threshold above
-        the limit is lowered.
-
-        Parameters
-        ----------
-        announce : bool, default: True
-            Send the lowered value like any other change. Panel construction passes
-            False: the widget is not ready for commands yet, and the value is sent
-            with the startup commands.
-        """
-        limit = 100 - self._svd_slider.value()
-        controls = (self._svd_lower_slider, self._svd_lower_spinbox)
-        for control in controls:
-            control.blockSignals(not announce)
-            control.setMaximum(limit)
-            control.blockSignals(False)
+    def _set_svd_cutoffs(
+        self, tissue: int, noise: int, *, announce: bool = True
+    ) -> None:
+        """Synchronize the range, rank fields, and live cutoffs."""
+        size = self._widget._sequence_panel._ensemble_slider.value()
+        tissue = min(max(0, tissue), size - 1)
+        noise = min(max(0, noise), size - 1 - tissue)
+        previous = self.svd_cutoffs
+        self.svd_cutoffs = tissue, noise
+        first, last = tissue + 1, size - noise
+        # Place handles at the boundaries so a one-component window still has width.
+        with (
+            QSignalBlocker(self._svd_range),
+            QSignalBlocker(self._svd_first),
+            QSignalBlocker(self._svd_last),
+        ):
+            self._svd_range.setRange(0, size)
+            self._svd_range.setValue((first - 1, last))
+            self._svd_first.setRange(1, last)
+            self._svd_first.setValue(first)
+            self._svd_last.setRange(first, size)
+            self._svd_last.setValue(last)
+        if announce and previous != self.svd_cutoffs:
+            commands.handle_svd_range(self._widget, previous, self.svd_cutoffs)
 
     def reset_to_defaults(self) -> None:
         """Reset all processing controls to the shipped defaults and save."""
@@ -490,8 +495,10 @@ class ProcessingPanel(QWidget):
         self._voltage_slider.setValue(round(defaults.voltage_v * 10))
         self._tx_aperture_slider.setValue(defaults.tx_aperture_percent)
         self._rx_aperture_slider.setValue(defaults.rx_aperture_percent)
-        self._svd_slider.setValue(defaults.svd_threshold_percent)
-        self._svd_lower_slider.setValue(defaults.svd_lower_threshold_percent)
+        self._set_svd_cutoffs(
+            defaults.svd_tissue_components, defaults.svd_noise_components
+        )
+        defaults.svd_tissue_components, defaults.svd_noise_components = self.svd_cutoffs
 
         self._updating_tgc_controls = True
         for slider, spin, value in zip(

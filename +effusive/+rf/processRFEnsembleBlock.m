@@ -62,18 +62,22 @@ function processRFEnsembleBlock(RF)
     svdLowerThreshold    = single(evalin('base', 'svdLowerThreshold'));
     updateCropping       = evalin('base', 'updateCropping');
 
+    if svdUpdateFlag || svdNoiseUpdateFlag
+        ensembleSize = double(evalin('base', 'PDISpec.ensembleSize'));
+    end
+
     if svdUpdateFlag
         echoframe_mex( ...
             'updatePDIthreshold&process', RF, storeEchoFrameOutput, svdThreshold ...
         );
-        effusive.util.logMessage('SVD threshold -> %.0f%%.', 100 * double(svdThreshold));
+        effusive.util.logMessage('SVD tissue: drop first %.0f components.', ensembleSize * double(svdThreshold));
         assignin('base', 'svdUpdateFlag', 0);
 
     elseif svdNoiseUpdateFlag
         echoframe_mex( ...
             'updatePDInoiseThreshold&process', RF, storeEchoFrameOutput, svdLowerThreshold ...
         );
-        effusive.util.logMessage('SVD noise threshold -> %.0f%%.', 100 * double(svdLowerThreshold));
+        effusive.util.logMessage('SVD noise: drop last %.0f components.', ensembleSize * double(svdLowerThreshold));
         assignin('base', 'svdNoiseUpdateFlag', 0);
 
     elseif updateCropping

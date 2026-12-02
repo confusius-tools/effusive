@@ -7,10 +7,12 @@ from typing import TYPE_CHECKING
 from qtpy.QtWidgets import (
     QCheckBox,
     QGroupBox,
+    QLabel,
     QVBoxLayout,
     QWidget,
 )
 
+from effusive import budget
 from effusive.napari import commands
 
 if TYPE_CHECKING:
@@ -72,5 +74,21 @@ class DataPanel(QWidget):
         )
         save_layout.addWidget(self._save_pdi_checkbox)
 
+        self._write_rate = QLabel()
+        self._write_rate.setWordWrap(True)
+        self._write_rate.setToolTip(
+            "Estimated throughput for the selected streams, not measured drive speed."
+        )
+        save_layout.addWidget(self._write_rate)
+
         self._save_group = save_group
         layout.addWidget(save_group)
+
+    def set_write_rate(self, bytes_per_second: float) -> None:
+        """Show the estimated throughput for the selected recording streams."""
+        text = (
+            f"Estimated write rate: {budget.format_bytes(bytes_per_second)}/s"
+            if bytes_per_second > 0
+            else "No streams selected"
+        )
+        self._write_rate.setText(text)

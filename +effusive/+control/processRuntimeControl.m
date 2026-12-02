@@ -100,7 +100,7 @@ function processRuntimeControl()
     % cmd layout (CMD_FORMAT "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIII"):
     %   [1]     vsExit              [2]     freeze
     %   [3]     save_to_disk        [4]     svd_update_flag
-    %   [5:6]   svd_threshold       [7]     voltage_update_flag
+    %   [5:6]   svd_threshold (strongest components) [7] voltage_update_flag
     %   [8]     pad                 [9:12]  voltage_v (float32)
     %   [13]    tx_aperture_update  [14]    rx_aperture_update
     %   [15:16] tx_aperture (int16) [17:18] rx_aperture (int16)
@@ -114,7 +114,7 @@ function processRuntimeControl()
     %   [37:38] tgc_point_1  ...  [51:52] tgc_point_8
     %   [53]    stack_start_flag    [54]    stack_abort_flag
     %   [55]    stack_use_dummy_motor
-    %   [117:118] svd_lower_threshold (int16, percent)
+    %   [117:118] svd_lower_threshold (int16, weakest components)
     %   [121:124] svd_lower_req_id (uint32)
     %   [57:60] stack_start_um      [61:64] stack_step_um
     %   [65:68] stack_n_slices      [69:72] stack_npdi_per_slice
@@ -122,8 +122,8 @@ function processRuntimeControl()
     vsExit_cmd              = logical(cmd(1));
     freeze                  = logical(cmd(2));
     save_to_disk_cmd        = logical(cmd(3));
-    svd_threshold_cmd       = single(typecast(cmd(5:6), 'int16')) * single(0.01);
-    svd_lower_threshold_cmd = single(typecast(cmd(117:118), 'int16')) * single(0.01);
+    svd_threshold_cmd       = double(typecast(cmd(5:6), 'int16'));
+    svd_lower_threshold_cmd = double(typecast(cmd(117:118), 'int16'));
     voltage_v_cmd           = double(typecast(cmd(9:12), 'single'));
     tx_aperture_cmd         = double(typecast(cmd(15:16), 'int16'));
     rx_aperture_cmd         = double(typecast(cmd(17:18), 'int16'));
@@ -321,9 +321,11 @@ function processRuntimeControl()
     % --- SVD threshold update ---
     svdReqChanged = svd_req_id_cmd ~= lastSvdReqId;
     if svdReqChanged && ~svdUpdateFlag
-        svdThreshold = svd_threshold_cmd;
-        svdUpdateFlag = 1;
         PDISpec = evalin('base', 'PDISpec');
+        n = double(PDISpec.ensembleSize);
+        % EchoFrame's MEX still expects a fraction of the ensemble size.
+        svdThreshold = single(min(max(svd_threshold_cmd, 0), n - 1) / n);
+        svdUpdateFlag = 1;
         PDISpec.threshold = svdThreshold;
         assignin('base', 'svdThreshold',  svdThreshold);
         assignin('base', 'svdUpdateFlag', svdUpdateFlag);
@@ -341,8 +343,10 @@ function processRuntimeControl()
     if svdLowerReqChanged && ~svdNoiseUpdateFlag
         svdNoiseUpdateFlag = 1;
         PDISpec = evalin('base', 'PDISpec');
-        PDISpec.lowerThreshold = svd_lower_threshold_cmd;
-        assignin('base', 'svdLowerThreshold',  svd_lower_threshold_cmd);
+        n = double(PDISpec.ensembleSize);
+        maxNoise = n - 1 - round(double(PDISpec.threshold) * n);
+        PDISpec.lowerThreshold = single(min(max(svd_lower_threshold_cmd, 0), max(0, maxNoise)) / n);
+        assignin('base', 'svdLowerThreshold',  PDISpec.lowerThreshold);
         assignin('base', 'svdNoiseUpdateFlag', svdNoiseUpdateFlag);
         assignin('base', 'PDISpec',            PDISpec);
     end

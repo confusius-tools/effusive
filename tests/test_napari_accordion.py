@@ -23,6 +23,10 @@ class _Panel(QWidget):
         super().__init__(parent)
         self.slider = QSlider(Qt.Orientation.Horizontal, self)
         self.slider.setValue(50)
+        self.preflight_group = QWidget(self)
+
+    def attach_preflight_group(self, group: QWidget) -> None:
+        """Ignore the mirrored pre-flight readout in these layout tests."""
 
     def refresh_previews(self) -> None:
         """Leave metadata previews unused in these layout tests."""

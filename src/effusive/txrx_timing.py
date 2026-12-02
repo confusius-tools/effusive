@@ -124,4 +124,5 @@ def min_txrx_period_us(
     if depth_mm <= 0 or sound_speed_m_s <= 0:
         raise ValueError("The depth and the speed of sound must be positive.")
     round_trip_us = 2 * depth_mm * 1e3 / sound_speed_m_s
-    return max(MIN_TXRX_PERIOD_US, math.ceil(round_trip_us))
+    # A depth on the boundary can round one ULP above an integer period.
+    return max(MIN_TXRX_PERIOD_US, math.ceil(math.nextafter(round_trip_us, 0.0)))

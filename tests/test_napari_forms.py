@@ -40,6 +40,7 @@ class PanelFormTests(unittest.TestCase):
                 owner = MagicMock()
                 owner._config = config.load_default_config()
                 owner._worker_cfg = {}
+                owner._sequence_panel._ensemble_slider.value.return_value = 300
                 owner._run_button_state = "ready"
                 owner._is_dark.return_value = False
                 with (

@@ -91,7 +91,12 @@ TX aperture, RX aperture, and TGC updates modify Verasonics workspace structs an
 
 Crop and SVD changes require EchoFrame to reinitialise its internal buffers. Rather than calling directly into EchoFrame from Process 3, `processRuntimeControl` arms flag variables that Process 2 checks at the top of its next call:
 
-- **SVD**: sets `svdThreshold` and `svdUpdateFlag = 1`. The noise threshold works the same way with `svdLowerThreshold` and `svdNoiseUpdateFlag`, and calls `echoframe_mex('updatePDInoiseThreshold&process', ...)`, because EchoFrame takes one threshold per processed ensemble. Process 2 calls `echoframe_mex('updatePDIthreshold&process', RF, ...)` to update the SVD filter while processing the current RF buffer, but this branch does not repopulate `FrameRuntimeState`, so `publishProcessedFrame` skips that frame.
+- **SVD**: the Processing range slider and its two number fields select the first
+  and last retained ranks, inclusive (rank 1 is strongest). At least one component
+  stays in the window. Changing the ensemble size preserves the counts dropped at
+  each end unless they no longer fit. Old percentage preferences are replaced
+  by the shipped counts (120 tissue, 0 noise). MATLAB divides command counts by the
+  active ensemble size for EchoFrame, then sets `svdThreshold` and `svdUpdateFlag = 1`. The noise threshold works the same way with `svdLowerThreshold` and `svdNoiseUpdateFlag`, and calls `echoframe_mex('updatePDInoiseThreshold&process', ...)`, because EchoFrame takes one threshold per processed ensemble. Process 2 calls `echoframe_mex('updatePDIthreshold&process', RF, ...)` to update the SVD filter while processing the current RF buffer, but this branch does not repopulate `FrameRuntimeState`, so `publishProcessedFrame` skips that frame.
 - **Crop**: sets `ReconSpec.croppingROI`, `ReconSpec.cropBF`, `PDISpec.cropPDI`, and `updateCropping = 1`. Process 2 calls `echoframe_mex('re-init storage', ...)` (preserving current storage config) then `echoframe_mex('process', ...)` with the new ROI, repopulates `FrameRuntimeState`, and publishes the cropped frame normally.
 
 ## Z-Stack State Machine

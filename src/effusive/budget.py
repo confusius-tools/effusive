@@ -1,10 +1,9 @@
 """Pre-flight budget of an acquisition: what it asks of the host, the GPU and the drive.
 
 The arithmetic mirrors what MATLAB builds at startup (`configureReceiveSpec`, the
-reconstruction grid of `initializeImageReconstruction`) and EchoFrame's
-`check_gpu_memory_fit`. `tests/fixtures/budget_from_matlab.json` holds values computed
-by the MATLAB functions, and the tests compare against them, so a change on either
-side that makes them disagree fails a test.
+reconstruction grid of `initializeImageReconstruction`) and the main GPU buffers
+allocated by EchoFrame's Fourier beamformer and covariance PDI path.
+`tests/fixtures/budget_from_matlab.json` holds reference values from MATLAB.
 
 Errors are conditions that lose data or make the acquisition fail, and they block
 starting. Warnings do not.
@@ -56,8 +55,7 @@ DEFAULT_EXTRA_VOXELS_Z = 0
 `configurePowerDopplerSequence`."""
 
 GPU_SAFETY_FACTOR = 1.3
-"""Headroom for cuFFT workspace and transient allocations, as in EchoFrame's
-`check_gpu_memory_fit`."""
+"""Headroom for cuFFT/cuSOLVER workspace, context and smaller buffers."""
 
 HOST_RAM_WARNING_FRACTION = 0.5
 """Pinned receive buffers above this share of the host RAM draw a warning."""
@@ -310,7 +308,7 @@ class AcquisitionBudget:
 
 
 def format_bytes(n_bytes: float) -> str:
-    """Format a size in gigabytes or megabytes.
+    """Format a size in decimal units without rounding positive values to zero.
 
     Parameters
     ----------
@@ -320,11 +318,15 @@ def format_bytes(n_bytes: float) -> str:
     Returns
     -------
     str
-        For example `"1.18 GB"` or `"157 MB"`.
+        For example `"1.18 GB"`, `"157 MB"` or `"554 kB"`.
     """
     if n_bytes >= 1e9:
         return f"{n_bytes / 1e9:.2f} GB"
-    return f"{n_bytes / 1e6:.0f} MB"
+    if n_bytes >= 1e6:
+        return f"{n_bytes / 1e6:.0f} MB"
+    if n_bytes >= 1e3:
+        return f"{n_bytes / 1e3:.0f} kB"
+    return f"{n_bytes:.3g} B"
 
 
 def gpu_breakdown(
@@ -337,16 +339,18 @@ def gpu_breakdown(
     pdi_ensemble_size: int,
     pdi_shift_size: int,
 ) -> dict[str, float]:
-    """Estimate the GPU buffers of EchoFrame, in bytes.
+    """Estimate the main GPU buffers for uncropped Fourier/covariance reconstruction.
 
-    This is the arithmetic of EchoFrame's `check_gpu_memory_fit`, an upper bound.
+    EchoFrame keeps the raw and formatted RF alongside both Fourier work arrays.
+    PDI also keeps two full-size scratch arrays in addition to beamformed IQ.
+    This uses all receive channels for the estimate, even if some are inactive.
 
     Parameters
     ----------
     n_samples_iq : int
         IQ samples per channel per event.
     n_channels : int
-        Receive channels.
+        Receive channels, including inactive ones.
     n_transmissions : int
         Plane-wave angles per ensemble.
     n_repeats : int
@@ -361,27 +365,37 @@ def gpu_breakdown(
     Returns
     -------
     dict[str, float]
-        Bytes per buffer, with the names `check_gpu_memory_fit` uses.
+        Bytes per buffer, before workspace headroom.
     """
     complex_bytes = 8
     float_bytes = 4
     int_bytes = 4
-    rf_padded = n_samples_iq * n_transmissions * n_repeats * n_channels * complex_bytes
+    iq_values = n_samples_iq * n_transmissions * n_repeats * n_channels
+    rf_iq_bytes = iq_values * complex_bytes
+    pixels = nz * nx
+    pdi_values = pixels * pdi_ensemble_size
     n_pdi = max(0, (n_repeats - pdi_ensemble_size) // pdi_shift_size + 1)
     return {
-        "rfPadded": rf_padded,
-        "rfFourier": rf_padded,
-        "bf": nz * nx * n_repeats * complex_bytes,
+        "rfRaw": iq_values * 2 * BYTES_PER_RF_SAMPLE,
+        "rfFormatted": rf_iq_bytes,
+        "rfPadded": rf_iq_bytes,
+        "rfFourier": rf_iq_bytes,
+        "bf": pixels * n_repeats * complex_bytes,
+        "bmode": pixels * float_bytes,
         "delayIndices": n_samples_iq * n_channels * n_transmissions * int_bytes,
         "interpWeights": n_samples_iq * n_channels * n_transmissions * complex_bytes,
-        "pdi": nz * nx * n_pdi * float_bytes,
-        "covariance": pdi_ensemble_size**2 * float_bytes,
-        "cufftExtra": round(rf_padded * 0.1),
+        "pdi": pixels * n_pdi * float_bytes,
+        "pdiReconstructed": pdi_values * complex_bytes,
+        "pdiAbsolute": pdi_values * float_bytes,
+        "covariance": 3 * pdi_ensemble_size**2 * complex_bytes,
     }
 
 
 def compute_acquisition_budget(
-    inputs: AcquisitionInputs, resources: SystemResources | None = None
+    inputs: AcquisitionInputs,
+    resources: SystemResources | None = None,
+    *,
+    check_startup: bool = True,
 ) -> AcquisitionBudget:
     """Work out what an acquisition costs and check it against the machine.
 
@@ -391,6 +405,8 @@ def compute_acquisition_budget(
         What the controls ask for.
     resources : SystemResources, optional
         What the machine has. Checks that need something unknown are skipped.
+    check_startup : bool, default: True
+        Include startup findings. Disable when updating an active recording's rate.
 
     Returns
     -------
@@ -438,38 +454,17 @@ def compute_acquisition_budget(
         inputs.n_repeats,
         inputs.n_repeats,
     )
+    # shortcut: workspace varies with CUDA plans; measure at init if headroom is insufficient.
     gpu_estimate = sum(gpu.values()) * GPU_SAFETY_FACTOR
 
     findings: list[Finding] = []
-    _check_super_frame(findings, rf_bytes, inputs)
-    _check_queue(findings, inputs)
-    _check_period(findings, inputs)
-    _check_host_ram(findings, host_ring, resources)
-    _check_gpu(findings, gpu_estimate, resources)
-    streams = [
-        name
-        for name, saved in (
-            ("RF", inputs.save_rf),
-            ("beamformed IQ", inputs.save_bf),
-            ("power Doppler", inputs.save_pdi),
-            ("timestamps", inputs.save_time_tags),
-        )
-        if saved
-    ]
-    recording = (
-        f"Recording {', '.join(streams)} writes {format_bytes(saved_bytes / period_s)}/s."
-        if streams
-        else "No stream is selected for recording."
-    )
-    findings.append(
-        Finding(
-            "info",
-            "rate",
-            f"{format_bytes(rf_bytes)} of RF per ensemble every {period_s:.2f} s "
-            f"({format_bytes(rf_bytes / period_s)}/s). {recording}",
-        )
-    )
-    findings.sort(key=lambda f: ("error", "warning", "info").index(f.severity))
+    if check_startup:
+        _check_super_frame(findings, rf_bytes)
+        _check_queue(findings, inputs)
+        _check_period(findings, inputs)
+        _check_host_ram(findings, host_ring, resources)
+        _check_gpu(findings, gpu_estimate, resources)
+        findings.sort(key=lambda f: ("error", "warning", "info").index(f.severity))
 
     return AcquisitionBudget(
         n_samples=n_samples,
@@ -488,19 +483,15 @@ def compute_acquisition_budget(
     )
 
 
-def _check_super_frame(
-    findings: list[Finding], rf_bytes: int, inputs: AcquisitionInputs
-) -> None:
+def _check_super_frame(findings: list[Finding], rf_bytes: int) -> None:
     """Check one ensemble of RF against the receive buffer limit."""
     if rf_bytes > SUPER_FRAME_LIMIT_BYTES:
         findings.append(
             Finding(
                 "error",
                 "super_frame",
-                f"One ensemble of RF is {format_bytes(rf_bytes)}, above the 2 GiB "
-                f"receive buffer limit. Reduce the ensemble size "
-                f"({inputs.n_repeats}), the angles ({inputs.n_transmissions}) or "
-                f"the imaging depth.",
+                f"RF: {rf_bytes / 2**30:.2f} GiB exceeds the 2 GiB buffer limit. "
+                "Reduce repeats, angles or depth.",
             )
         )
     elif rf_bytes > 0.9 * SUPER_FRAME_LIMIT_BYTES:
@@ -508,8 +499,7 @@ def _check_super_frame(
             Finding(
                 "warning",
                 "super_frame",
-                f"One ensemble of RF is {format_bytes(rf_bytes)}, close to the 2 GiB "
-                f"receive buffer limit.",
+                f"RF: {rf_bytes / 2**30:.2f} GiB is near the 2 GiB buffer limit.",
             )
         )
 
@@ -521,9 +511,9 @@ def _check_queue(findings: list[Finding], inputs: AcquisitionInputs) -> None:
             Finding(
                 "error",
                 "queue",
-                f"The RF write queue ({inputs.rf_queue_depth}) is deeper than the "
-                f"receive ring ({inputs.n_buffers}), so the hardware could overwrite "
-                f"a frame that is still being written. Unset EF_RF_STORAGE_BUFFERS.",
+                f"RF queue ({inputs.rf_queue_depth}) exceeds receive ring "
+                f"({inputs.n_buffers}); frames may be overwritten. "
+                "Unset EF_RF_STORAGE_BUFFERS.",
             )
         )
 
@@ -536,9 +526,8 @@ def _check_period(findings: list[Finding], inputs: AcquisitionInputs) -> None:
             Finding(
                 "error",
                 "period",
-                f"A TX/RX period of {inputs.txrx_period_us} µs is shorter than "
-                f"the {shortest} µs an echo from {inputs.depth_mm:.1f} mm "
-                f"needs to return.",
+                f"TX/RX: {inputs.txrx_period_us} µs is below the {shortest} µs "
+                f"minimum at {inputs.depth_mm:.1f} mm.",
             )
         )
 
@@ -550,12 +539,9 @@ def _check_host_ram(
     if resources.host_ram_bytes is None:
         return
     share = host_ring / resources.host_ram_bytes
-    text = (
-        f"The receive ring and BF slots pin {format_bytes(host_ring)}, "
-        f"{share:.0%} of the {format_bytes(resources.host_ram_bytes)} of host memory."
-    )
+    text = f"Host RAM: buffers pin {format_bytes(host_ring)} ({share:.0%} of total)."
     if share > HOST_RAM_ERROR_FRACTION:
-        findings.append(Finding("error", "host_ram", f"{text} Reduce the ensemble."))
+        findings.append(Finding("error", "host_ram", f"{text} Reduce ensemble size."))
     elif share > HOST_RAM_WARNING_FRACTION:
         findings.append(Finding("warning", "host_ram", text))
 
@@ -566,22 +552,19 @@ def _check_gpu(
     """Check the GPU estimate against the free VRAM."""
     if resources.gpu_free_bytes is None:
         findings.append(
-            Finding(
-                "info", "gpu", "GPU memory could not be read, so it was not checked."
-            )
+            Finding("info", "gpu", "GPU memory not checked: free VRAM unavailable.")
         )
         return
     text = (
-        f"EchoFrame needs about {format_bytes(estimate)} of GPU memory, and "
-        f"{format_bytes(resources.gpu_free_bytes)} is free."
+        f"VRAM: ~{format_bytes(estimate)} needed; "
+        f"{format_bytes(resources.gpu_free_bytes)} free."
     )
     if estimate > resources.gpu_free_bytes:
         findings.append(
             Finding(
                 "error",
                 "gpu",
-                f"{text} Reduce the ensemble size or the angles, or close other "
-                f"programs that use the GPU.",
+                f"{text} Reduce repeats or angles, or free GPU memory.",
             )
         )
     elif estimate > GPU_WARNING_FRACTION * resources.gpu_free_bytes:
@@ -610,8 +593,7 @@ def check_recording(
         return ()
     seconds = free_disk_bytes / (budget.saved_rate_bytes_s * DISK_MARGIN)
     text = (
-        f"The free space ({format_bytes(free_disk_bytes)}) holds about "
-        f"{_format_duration(seconds)} of recording at "
+        f"Disk space: ~{_format_duration(seconds)} of recording at "
         f"{format_bytes(budget.saved_rate_bytes_s)}/s."
     )
     if seconds < DISK_FREE_ERROR_S:

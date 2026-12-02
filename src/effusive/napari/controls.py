@@ -175,7 +175,11 @@ def set_run_button_state(widget: "EffusiveWidget", state: str) -> None:
         "stopping": ("run_btn_busy", False),
     }
     object_name, enabled = states[state]
+    was_ready = widget._run_button_state == "ready"
     widget._run_button_state = state
+    ready = state == "ready"
+    if was_ready != ready and hasattr(widget, "_sequence_panel"):
+        widget._sequence_panel.set_preflight_active(ready)
     widget._run_button.setObjectName(object_name)
     if state == "ready":
         enabled = startup_ready(widget)[0]

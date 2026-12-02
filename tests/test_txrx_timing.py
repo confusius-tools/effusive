@@ -58,6 +58,7 @@ def test_min_period_is_the_round_trip() -> None:
     # Another speed of sound changes it.
     assert txrx_timing.min_txrx_period_us(50.0, sound_speed_m_s=1540.0) == 65
     assert txrx_timing.min_txrx_period_us(1.0) == 10
+    assert txrx_timing.min_txrx_period_us(16.1, sound_speed_m_s=1610.0) == 20
 
 
 def test_min_period_rejects_non_positive_input() -> None:

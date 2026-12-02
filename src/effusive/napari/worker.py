@@ -109,7 +109,7 @@ def start_acquisition(
     if not run_ready:
         ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
         widget._log_queue.put(f"[{ts}] [viewer] Start rejected: {run_reason}\n")
-        widget._set_viewer_status_overlay("cf_status_error")
+        widget._set_viewer_status_overlay("cf_status_ready")
         controls.refresh_control_locks(widget)
         return
 
@@ -162,6 +162,7 @@ def start_acquisition(
     widget._shared_memory_segments = shared_memory.create_segments(shm_names)
     widget._shared_memory_reader = shared_memory.ShmReader(shm_names)
     dp = widget._data_panel
+    tissue, noise = widget._processing_panel.svd_cutoffs
     widget.write_shared_memory_command(
         freeze=1 if widget._pause_button.isChecked() else 0,
         save_to_disk=1 if widget._record_button.isChecked() else 0,
@@ -169,8 +170,8 @@ def start_acquisition(
         save_rf_time_tag=1 if dp._save_rf_time_tag_checkbox.isChecked() else 0,
         save_bf=1 if dp._save_bf_checkbox.isChecked() else 0,
         save_pdi=1 if dp._save_pdi_checkbox.isChecked() else 0,
-        svd_threshold=widget._processing_panel._svd_slider.value(),
-        svd_lower_threshold=widget._processing_panel._svd_lower_slider.value(),
+        svd_threshold=tissue,
+        svd_lower_threshold=noise,
         freeze_req_id=widget.next_command_request_id("freeze"),
         save_req_id=widget.next_command_request_id("save"),
         svd_req_id=widget.next_command_request_id("svd"),

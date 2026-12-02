@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import struct
+import tomllib
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
-from qtpy.QtWidgets import QApplication
+from qtpy.QtWidgets import QAbstractSpinBox, QApplication, QSlider
 
 from effusive import config, shared_memory
 from effusive.napari import controls
@@ -28,15 +31,17 @@ class CommandLayoutTests(unittest.TestCase):
     def test_the_new_fields_follow_the_old_layout(self) -> None:
         """The first 116 bytes keep their offsets, so MATLAB's indexing still holds."""
         self.assertEqual(shared_memory.CMD_SIZE, 124)
-        buffer = self._packed(stack_req_id=9, svd_lower_threshold=25, svd_lower_req_id=7)
+        buffer = self._packed(
+            stack_req_id=9, svd_lower_threshold=25, svd_lower_req_id=7
+        )
         self.assertEqual(struct.unpack_from("<I", buffer, 112)[0], 9)
         self.assertEqual(struct.unpack_from("<h", buffer, 116)[0], 25)
         self.assertEqual(struct.unpack_from("<I", buffer, 120)[0], 7)
 
     def test_the_tissue_threshold_keeps_its_offset(self) -> None:
-        """The tissue threshold is still the int16 at byte 4, in percent."""
-        buffer = self._packed(svd_threshold=40, svd_req_id=3)
-        self.assertEqual(struct.unpack_from("<h", buffer, 4)[0], 40)
+        """The tissue cutoff carries an integer count at the same offset."""
+        buffer = self._packed(svd_threshold=120, svd_req_id=3)
+        self.assertEqual(struct.unpack_from("<h", buffer, 4)[0], 120)
         self.assertEqual(struct.unpack_from("<I", buffer, 88)[0], 3)
 
     def test_the_acknowledgement_is_the_tenth_field(self) -> None:
@@ -46,22 +51,35 @@ class CommandLayoutTests(unittest.TestCase):
 
 
 class ConfigTests(unittest.TestCase):
-    """The noise threshold is a saved setting that old configs do without."""
+    """Old percentages must not be read as component counts."""
 
-    def test_it_defaults_to_no_noise_rejection(self) -> None:
-        """Zero rejects nothing, which is how the filter behaved before."""
-        acquisition = config.load_default_config().acquisition
-        self.assertEqual(acquisition.svd_lower_threshold_percent, 0)
-
-    def test_a_config_written_before_the_setting_still_builds(self) -> None:
-        """The field has a default, so a missing key is not an error."""
-        acquisition = config.AcquisitionConfig(
-            voltage_v=1.6,
-            tx_aperture_percent=100,
-            rx_aperture_percent=100,
-            svd_threshold_percent=40,
-        )
-        self.assertEqual(acquisition.svd_lower_threshold_percent, 0)
+    def test_legacy_preferences_only_reset_svd(self) -> None:
+        """Load a percentage config without losing its unrelated settings."""
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "current_config.toml"
+            with patch.multiple(
+                config, USER_CONFIG_DIR=path.parent, USER_CONFIG_PATH=path
+            ):
+                config.save_config(config.load_default_config())
+                text = path.read_text().replace(
+                    "svd_tissue_components = 120", "svd_threshold_percent = 50"
+                )
+                text = text.replace(
+                    "svd_noise_components = 0", "svd_lower_threshold_percent = 10"
+                )
+                text = text.replace(
+                    "tx_aperture_percent = 100", "tx_aperture_percent = 75"
+                )
+                path.write_text(text)
+                loaded = config.load_config()
+                self.assertEqual(loaded.acquisition.tx_aperture_percent, 75)
+                self.assertEqual(loaded.acquisition.svd_tissue_components, 120)
+                self.assertEqual(loaded.acquisition.svd_noise_components, 0)
+                config.save_config(loaded)
+                self.assertNotIn(
+                    "svd_threshold_percent",
+                    tomllib.loads(path.read_text())["acquisition"],
+                )
 
 
 class ProcessingPanelTests(unittest.TestCase):
@@ -72,15 +90,21 @@ class ProcessingPanelTests(unittest.TestCase):
         """Keep a Qt application alive for all tests."""
         cls.app = QApplication.instance() or QApplication([])
 
-    def _panel(self, worker_cfg: dict | None = None) -> tuple[MagicMock, ProcessingPanel]:
+    def _panel(
+        self, worker_cfg: dict | None = None
+    ) -> tuple[MagicMock, ProcessingPanel]:
         owner = MagicMock()
         owner._config = config.load_default_config()
         owner._worker_cfg = worker_cfg or {}
+        ensemble = owner._sequence_panel._ensemble_slider = QSlider()
+        ensemble.setRange(10, 1000)
+        ensemble.setValue(owner._worker_cfg.get("nRepeats", 300))
         owner._run_button_state = "ready"
         owner._is_dark.return_value = False
-        owner.next_command_request_id.side_effect = lambda group: {"svd": 1, "svd_lower": 2}[
-            group
-        ]
+        owner.next_command_request_id.side_effect = lambda group: {
+            "svd": 1,
+            "svd_lower": 2,
+        }[group]
         with (
             patch.object(config, "save_config"),
             patch.object(controls, "refresh_control_locks"),
@@ -98,76 +122,84 @@ class ProcessingPanelTests(unittest.TestCase):
     def test_it_starts_at_the_configured_value(self) -> None:
         """The default is no noise rejection."""
         _, panel = self._panel()
-        self.assertEqual(panel._svd_lower_slider.value(), 0)
-        self.assertEqual(panel._svd_lower_spinbox.value(), 0)
+        self.assertEqual(panel._svd_range.value(), (120, 300))
+        self.assertEqual(panel._svd_first.value(), 121)
+        self.assertEqual(panel._svd_last.value(), 300)
+
+    def test_rank_fields_leave_space_for_the_slider(self) -> None:
+        """Keep both exact-entry fields compact without step buttons."""
+        _, panel = self._panel({"nRepeats": 1000})
+        for field in (panel._svd_first, panel._svd_last):
+            self.assertEqual(field.buttonSymbols(), QAbstractSpinBox.ButtonSymbols.NoButtons)
+            self.assertLessEqual(field.maximumWidth(), 56)
+        self.assertEqual(panel._svd_last.value(), 1000)
 
     def test_moving_it_sends_the_value_and_keeps_the_config(self) -> None:
-        """The command carries the percent and a new request id."""
+        """The command carries the count and a new request id."""
         owner, panel = self._panel()
         owner.write_shared_memory_command.reset_mock()
-        panel._svd_lower_slider.setValue(15)
+        panel._svd_range.setValue((120, 285))
         owner.write_shared_memory_command.assert_called_once_with(
             svd_lower_threshold=15, svd_lower_req_id=2
         )
-        self.assertEqual(panel._svd_lower_spinbox.value(), 15)
-        self.assertEqual(owner._config.acquisition.svd_lower_threshold_percent, 15)
+        self.assertEqual(panel._svd_last.value(), 285)
+        self.assertEqual(owner._config.acquisition.svd_noise_components, 15)
 
     def test_the_spin_box_drives_the_slider(self) -> None:
         """Typing a value moves the slider and sends it once."""
         owner, panel = self._panel()
         owner.write_shared_memory_command.reset_mock()
-        panel._svd_lower_spinbox.setValue(20)
-        self.assertEqual(panel._svd_lower_slider.value(), 20)
+        panel._svd_last.setValue(280)
+        self.assertEqual(panel._svd_range.value(), (120, 280))
         self.assertEqual(owner.write_shared_memory_command.call_count, 1)
 
-    def test_it_cannot_exceed_what_the_tissue_threshold_leaves(self) -> None:
-        """At a tissue threshold of 40%, the noise threshold stops at 60%."""
+    def test_a_single_retained_rank_keeps_the_handles_ordered(self) -> None:
+        """Both handles and typed ranks stop before cutting the last component."""
         _, panel = self._panel()
-        self.assertEqual(panel._svd_lower_slider.maximum(), 60)
-        self.assertEqual(panel._svd_lower_spinbox.maximum(), 60)
+        panel._svd_range.setSliderPosition(0, index=1)
+        self.assertEqual(panel._svd_range.value(), (120, 121))
+        panel._svd_first.setValue(300)
+        self.assertEqual(panel._svd_first.value(), 121)
+        self.assertEqual(panel._svd_last.value(), 121)
+        self.assertEqual(panel.svd_cutoffs, (120, 179))
 
-    def test_raising_the_tissue_threshold_lowers_the_noise_threshold_with_it(self) -> None:
-        """The clamped value is sent like any other change."""
+    def test_editing_both_ends_writes_both_cutoffs_together(self) -> None:
+        """MATLAB receives a single coherent pair of thresholds."""
         owner, panel = self._panel()
-        panel._svd_lower_slider.setValue(50)
-        owner.write_shared_memory_command.reset_mock()
-        panel._svd_slider.setValue(70)
-        self.assertEqual(panel._svd_lower_slider.maximum(), 30)
-        self.assertEqual(panel._svd_lower_slider.value(), 30)
-        sent = [
-            call.kwargs["svd_lower_threshold"]
-            for call in owner.write_shared_memory_command.call_args_list
-            if "svd_lower_threshold" in call.kwargs
-        ]
-        self.assertEqual(sent, [30])
-
-    def test_lowering_the_tissue_threshold_gives_room_back_without_a_command(self) -> None:
-        """A larger limit changes nothing that was set."""
-        owner, panel = self._panel()
-        panel._svd_lower_slider.setValue(30)
-        owner.write_shared_memory_command.reset_mock()
-        panel._svd_slider.setValue(10)
-        self.assertEqual(panel._svd_lower_slider.maximum(), 90)
-        self.assertEqual(panel._svd_lower_slider.value(), 30)
-        sent = [
-            call
-            for call in owner.write_shared_memory_command.call_args_list
-            if "svd_lower_threshold" in call.kwargs
-        ]
-        self.assertEqual(sent, [])
+        panel._svd_range.setValue((50, 250))
+        owner.write_shared_memory_command.assert_called_once_with(
+            svd_threshold=50, svd_req_id=1, svd_lower_threshold=50, svd_lower_req_id=2
+        )
 
     def test_a_saved_pair_that_does_not_fit_is_fixed_quietly_at_startup(self) -> None:
         """The panel is built before the widget can take commands, so it sends none."""
-        owner, panel = self._panel({"svdThreshold": 80, "svdLowerThreshold": 40})
-        self.assertEqual(panel._svd_lower_slider.value(), 20)
-        self.assertEqual(panel._svd_lower_spinbox.value(), 20)
+        owner, panel = self._panel(
+            {"svdTissueComponents": 280, "svdNoiseComponents": 40}
+        )
+        self.assertEqual(panel.svd_cutoffs, (280, 19))
+        self.assertEqual(panel._svd_last.value(), 281)
         owner.write_shared_memory_command.assert_not_called()
 
+    def test_ensemble_changes_preserve_counts_until_they_no_longer_fit(self) -> None:
+        """Increasing the size keeps rejection counts, and shrinking clamps them."""
+        owner, panel = self._panel({"svdNoiseComponents": 50})
+        ensemble = owner._sequence_panel._ensemble_slider
+        ensemble.setValue(500)
+        self.assertEqual(panel._svd_first.value(), 121)
+        self.assertEqual(panel._svd_last.value(), 450)
+        owner.write_shared_memory_command.assert_not_called()
+        ensemble.setValue(150)
+        self.assertEqual(panel.svd_cutoffs, (120, 29))
+        ensemble.setValue(80)
+        self.assertEqual(panel.svd_cutoffs, (79, 0))
+        self.assertEqual(panel._svd_range.value(), (79, 80))
+
     def test_it_locks_with_the_other_record_controls(self) -> None:
-        """Both controls are among the widgets locked while recording."""
+        """The range and both rank fields lock while recording."""
         _, panel = self._panel()
-        self.assertIn(panel._svd_lower_slider, panel._record_locked_widgets)
-        self.assertIn(panel._svd_lower_spinbox, panel._record_locked_widgets)
+        self.assertIn(panel._svd_range, panel._record_locked_widgets)
+        self.assertIn(panel._svd_first, panel._record_locked_widgets)
+        self.assertIn(panel._svd_last, panel._record_locked_widgets)
 
 
 if __name__ == "__main__":

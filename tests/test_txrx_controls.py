@@ -227,40 +227,39 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         self.assertEqual(self.panel._fps_slider.period_us(), 84)
         self.assertIn("→", self.panel._fps_spinbox.toolTip())
 
-    def test_a_deeper_image_raises_the_shortest_period(self) -> None:
-        """An echo from 50 mm needs 67 us to return, at 1510 m/s."""
-        self.panel._depth_spinbox.setValue(50.0)
-        self.assertGreaterEqual(self.panel._fps_slider.period_us(), 67)
-        self.assertGreaterEqual(self.panel._fps_spinbox.period_us(), 67)
-        self.panel._fps_spinbox.stepBy(100)  # as fast as the depth allows.
-        self.assertEqual(self.panel._fps_spinbox.period_us(), 67)
-        self.panel._depth_spinbox.setValue(5.0)
-        self.panel._fps_spinbox.stepBy(100)
-        self.assertEqual(self.panel._fps_spinbox.period_us(), 10)
-
-    def test_a_depth_that_forces_a_slower_rate_says_so(self) -> None:
-        """The depth wins over the rate: the period is raised, logged and explained."""
-        self.panel._set_period_us(20)
+    def test_a_faster_rate_clamps_depth_and_updates_preflight(self) -> None:
+        """Rate wins, and the worker-facing slider and displayed depth agree."""
+        self.panel._depth_slider.setValue(500)
         self.owner._log_queue.reset_mock()
-        self.panel._depth_spinbox.setValue(50.0)
-        self.assertEqual(self.panel._fps_slider.period_us(), 67)
-        self.assertEqual(self.panel._fps_spinbox.period_us(), 67)
-        logged = self.owner._log_queue.put.call_args.args[0]
-        self.assertIn("Frame rate lowered", logged)
-        self.assertIn("Limited by the imaging depth", self.panel._fps_spinbox.toolTip())
-        self.assertIn("Limited by the imaging depth", self.panel._fps_slider.toolTip())
-        # Nothing limits the rate at a shallow depth, so the note goes away.
-        self.panel._depth_spinbox.setValue(5.0)
-        self.assertNotIn("Limited by", self.panel._fps_spinbox.toolTip())
-        self.assertNotIn("Limited by", self.panel._fps_slider.toolTip())
+        _type_rate(self.panel._fps_spinbox, "50000")
+        self.assertEqual(self.panel._fps_slider.period_us(), 20)
+        self.assertEqual(self.panel._depth_slider.value(), 151)
+        self.assertEqual(self.panel._depth_spinbox.value(), 15.1)
+        self.assertEqual(self.owner._config.sequence.imaging_depth_mm, 15.1)
+        self.assertIn(
+            "Imaging depth reduced", self.owner._log_queue.put.call_args_list[0].args[0]
+        )
 
-    def test_the_depth_limit_follows_the_configured_sound_speed(self) -> None:
-        """A faster sound speed brings the echo back sooner."""
         self.panel._depth_spinbox.setValue(50.0)
-        self.assertEqual(self.panel._fps_spinbox.minimum(), 1e6 / 1000)
-        self.panel._sound_speed_spinbox.setValue(1540.0)
-        self.panel._fps_spinbox.stepBy(100)  # as fast as the depth allows.
-        self.assertEqual(self.panel._fps_spinbox.period_us(), 65)
+        self.assertEqual(self.panel._depth_spinbox.value(), 15.1)
+        self.panel._depth_slider.setValue(50)
+        self.assertEqual(self.panel.acquisition_inputs().depth_mm, 5.0)
+        self.assertEqual(self.panel.budget.n_samples, 256)
+        self.assertNotIn("period", {f.key for f in self.panel.budget.errors})
+
+        _type_rate(self.panel._fps_spinbox, "15000")
+        self.assertEqual(self.panel._depth_spinbox.maximum(), 50.0)
+        self.assertEqual(self.panel._depth_spinbox.value(), 5.0)
+
+
+    def test_startup_clamps_a_depth_from_worker_settings(self) -> None:
+        """Clamp both controls before the owner has assigned its Sequence panel."""
+        self.owner._worker_cfg = {"desiredEndDepthMm": 50.0, "txrxPeriodUs": 20}
+        panel = SequencePanel(self.owner)
+        self.addCleanup(panel.deleteLater)
+        self.assertEqual(panel._depth_spinbox.value(), 15.1)
+        self.assertEqual(panel._depth_slider.value(), 151)
+        self.assertNotIn("period", {f.key for f in panel.budget.errors})
 
 
 class SoundSpeedControlTests(unittest.TestCase):
@@ -319,16 +318,15 @@ class SoundSpeedControlTests(unittest.TestCase):
         self.assertIn("Speed of sound", logged)
         self.assertIn("1480 m/s", logged)
 
-    def test_changing_it_moves_the_depth_limit_on_the_frame_rate(self) -> None:
-        """At 50 mm, 1480 m/s needs 68 us for the echo and 1540 m/s needs 65 us."""
+    def test_changing_it_moves_the_depth_limit(self) -> None:
+        """A slower sound speed shortens the depth that fits the same period."""
         self.panel._depth_spinbox.setValue(50.0)
         self.panel._sound_speed_spinbox.setValue(1480.0)
-        self.panel._fps_spinbox.stepBy(100)
-        self.assertEqual(self.panel._fps_spinbox.period_us(), 68)
+        self.assertEqual(self.panel._depth_spinbox.value(), 49.5)
+        self.assertEqual(self.panel._fps_spinbox.period_us(), 67)
         self.panel._sound_speed_spinbox.setValue(1540.0)
-        self.panel._fps_spinbox.stepBy(100)
-        self.assertEqual(self.panel._fps_spinbox.period_us(), 65)
-        self.assertIn("1540 m/s", self.panel._fps_spinbox.toolTip())
+        self.assertEqual(self.panel._depth_spinbox.maximum(), 50.0)
+        self.assertIn("1540 m/s", self.panel._depth_spinbox.toolTip())
 
     def test_the_reset_restores_the_shipped_speed(self) -> None:
         """Reset to defaults puts 1510 m/s back."""
