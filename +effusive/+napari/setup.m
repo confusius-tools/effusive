@@ -26,6 +26,7 @@ function setup()
 % - `nRepeats` (double): Ensemble size.
 % - `planewaveOpeningAngle` (double): Total steering angle range [deg].
 % - `desiredEndDepthMm` (double): Imaging depth [mm].
+% - `soundSpeed` (double): Speed of sound of the sequence [m/s].
 % - `tgcGain` (double): Initial TGC gain.
 % - `tgcControlPoints` (double): Initial Verasonics TGC control points.
 % - `simulateMode` (double): `0` for real hardware, `1` for Media
@@ -90,6 +91,7 @@ function setup()
     nRepeats                    = evalin('base', 'nRepeats');
     opening_angle               = evalin('base', 'planewaveOpeningAngle');
     desiredEndDepthMm           = evalin('base', 'desiredEndDepthMm');
+    soundSpeed                  = evalin('base', 'soundSpeed');
     tgcGain                     = evalin('base', 'tgcGain');
     tgcControlPoints            = evalin('base', 'tgcControlPoints');
     simulateMode                = evalin('base', 'simulateMode');
@@ -194,6 +196,7 @@ function setup()
         transmitAperturePercentage=transmitAperturePercentage, ...
         receiveAperturePercentage=receiveAperturePercentage, ...
         desiredEndDepthMm=desiredEndDepthMm, ...
+        c0=soundSpeed, ...
         nTransmissions=nTransmissions, ...
         nRepeats=nRepeats, ...
         planewaveOpeningAngle=opening_angle, ...

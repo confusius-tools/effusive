@@ -273,9 +273,15 @@ the manual does not say. To be measured on the system. The notes in
 - The real fast limit is the event duration plus overhead (transmit, the receive window,
   TPC and receive-profile transitions, TGC settling), which VSX checks and reports with
   a `missedTimeToNextAcq` warning. The controls bound the period below by the round trip
-  to the requested depth at the sequence's 1510 m/s (67 µs at 50 mm), which is a lower
-  bound only: the window is a little longer, because VSX takes samples in multiples of
-  128.
+  to the requested depth at the sequence's speed of sound (67 µs at 50 mm and 1510 m/s),
+  which is a lower bound only: the window is a little longer, because VSX takes samples
+  in multiples of 128 (12.4 mm for a requested 12 mm).
+- The depth and the frame rate are linked. When a deeper image needs a longer period
+  than the current one, the depth wins and the rate drops, which is the safe direction.
+  The controls then log it and explain the limit in their tooltips.
+- The speed of sound is `[sequence] sound_speed_m_s` in the config (default 1510) and is
+  passed to MATLAB as `c0`, so the sequence and the depth limit use one value. There is no
+  control for it yet.
 - MATLAB receives `txrxPeriodUs`. `configurePowerDopplerSequence` derives the realized
   rate from it, so `TransmitSpec.txrxFrameRate`, `dopplerSamplingFrequency` and
   `acquisitionTime` follow the integer period. The saved probe default is the realized

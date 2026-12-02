@@ -164,6 +164,7 @@ class TxrxRateSpinBox(QDoubleSpinBox):
         self._min_period_us = min_period_us
         self._max_period_us = max_period_us
         self._snap_note = ""
+        self._limit_note = ""
         self._period_us = self._clamp_period(period_us)
         self._update_range()
         self._show_period()
@@ -221,6 +222,23 @@ class TxrxRateSpinBox(QDoubleSpinBox):
         self._update_range()
         self._show_period()
 
+    def set_limit_note(self, note: str) -> None:
+        """Say in the tooltip why the fastest rate is not reachable.
+
+        Parameters
+        ----------
+        note : str
+            Explanation of the limit, or an empty string when nothing limits the
+            rate beyond the range itself.
+
+        Returns
+        -------
+        None
+            This method updates the tooltip in place.
+        """
+        self._limit_note = note
+        self._show_period()
+
     def stepBy(self, steps: int) -> None:
         """Move the period by one microsecond per step, a faster rate going up.
 
@@ -249,8 +267,9 @@ class TxrxRateSpinBox(QDoubleSpinBox):
         self.setValue(txrx_timing.period_to_rate(self._period_us))
         self.blockSignals(False)
         text = self._EXPLANATION
-        if self._snap_note:
-            text += f"\n\n{self._snap_note}"
+        for note in (self._limit_note, self._snap_note):
+            if note:
+                text += f"\n\n{note}"
         self.setToolTip(text)
 
     def _change_period(self, period_us: int, note: str) -> None:

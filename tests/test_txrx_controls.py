@@ -238,6 +238,41 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         self.panel._fps_spinbox.stepBy(100)
         self.assertEqual(self.panel._fps_spinbox.period_us(), 10)
 
+    def test_a_depth_that_forces_a_slower_rate_says_so(self) -> None:
+        """The depth wins over the rate: the period is raised, logged and explained."""
+        self.panel._set_period_us(20)
+        self.owner._log_queue.reset_mock()
+        self.panel._depth_spinbox.setValue(50.0)
+        self.assertEqual(self.panel._fps_slider.period_us(), 67)
+        self.assertEqual(self.panel._fps_spinbox.period_us(), 67)
+        logged = self.owner._log_queue.put.call_args.args[0]
+        self.assertIn("Frame rate lowered", logged)
+        self.assertIn("Limited by the imaging depth", self.panel._fps_spinbox.toolTip())
+        self.assertIn("Limited by the imaging depth", self.panel._fps_slider.toolTip())
+        # Nothing limits the rate at a shallow depth, so the note goes away.
+        self.panel._depth_spinbox.setValue(5.0)
+        self.assertNotIn("Limited by", self.panel._fps_spinbox.toolTip())
+        self.assertNotIn("Limited by", self.panel._fps_slider.toolTip())
+
+    def test_the_depth_limit_follows_the_configured_sound_speed(self) -> None:
+        """A faster sound speed brings the echo back sooner."""
+        self.panel._depth_spinbox.setValue(50.0)
+        self.assertEqual(self.panel._fps_spinbox.minimum(), 1e6 / 1000)
+        self.owner._config.sequence.sound_speed_m_s = 1540.0
+        self.panel._update_period_limits()
+        self.panel._fps_spinbox.stepBy(100)  # as fast as the depth allows.
+        self.assertEqual(self.panel._fps_spinbox.period_us(), 65)
+
+
+class SoundSpeedConfigTests(unittest.TestCase):
+    """The sound speed is one setting for the sequence and for the depth limit."""
+
+    def test_it_defaults_to_the_value_matlab_used_before(self) -> None:
+        """Config files written before the setting existed still load."""
+        sequence = config.SequenceConfig(transmit_pulse_length=3, imaging_depth_mm=12.0)
+        self.assertEqual(sequence.sound_speed_m_s, 1510.0)
+        self.assertEqual(config.load_default_config().sequence.sound_speed_m_s, 1510.0)
+
 
 if __name__ == "__main__":
     unittest.main()

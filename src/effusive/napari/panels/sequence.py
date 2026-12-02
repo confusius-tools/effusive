@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 from typing import TYPE_CHECKING
 
 from qtpy.QtCore import Qt
@@ -129,10 +130,11 @@ class SequencePanel(QWidget):
             MIN_PERIOD_US, MAX_PERIOD_US, default_period_us
         )
         mark_dangerous_slider(self._fps_slider)
-        self._fps_slider.setToolTip(
+        self._fps_slider_tooltip = (
             "Frame rate, in whole microseconds between TX/RX events. "
             "Right is faster, on a logarithmic scale."
         )
+        self._fps_slider.setToolTip(self._fps_slider_tooltip)
         self._fps_spinbox = TxrxRateSpinBox(
             default_period_us, MIN_PERIOD_US, MAX_PERIOD_US
         )
@@ -321,13 +323,44 @@ class SequencePanel(QWidget):
         self._fps_spinbox.set_period_us(period_us)
 
     def _update_period_limits(self) -> None:
-        """Keep the frame rate from asking for less than the depth round trip."""
-        min_period_us = max(
-            MIN_PERIOD_US,
-            txrx_timing.min_txrx_period_us(self._depth_spinbox.value()),
-        )
+        """Keep the frame rate from asking for less than the depth round trip.
+
+        The imaging depth and the frame rate are linked: an echo from the full depth
+        must return before the next transmit. When the depth asks for a longer
+        period than the current one, the depth wins and the rate drops, which is the
+        safe direction, and the controls say so.
+        """
+        depth_mm = self._depth_spinbox.value()
+        sound_speed_m_s = self._widget._config.sequence.sound_speed_m_s
+        depth_period_us = txrx_timing.min_txrx_period_us(depth_mm, sound_speed_m_s)
+        min_period_us = max(MIN_PERIOD_US, depth_period_us)
+        before_us = self._fps_slider.period_us()
         self._fps_slider.set_min_period_us(min_period_us)
         self._fps_spinbox.set_period_limits(min_period_us, MAX_PERIOD_US)
+
+        note = ""
+        if depth_period_us > MIN_PERIOD_US:
+            note = (
+                f"Limited by the imaging depth: an echo from {depth_mm:.1f} mm "
+                f"takes {depth_period_us} \u00b5s to return at {sound_speed_m_s:.0f} "
+                f"m/s, so the rate cannot exceed "
+                f"{txrx_timing.period_to_rate(min_period_us):,.1f} Hz."
+            )
+        self._fps_spinbox.set_limit_note(note)
+        self._fps_slider.setToolTip(
+            f"{self._fps_slider_tooltip}\n\n{note}"
+            if note
+            else self._fps_slider_tooltip
+        )
+
+        after_us = self._fps_slider.period_us()
+        if after_us != before_us:
+            ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
+            self._widget._log_queue.put(
+                f"[{ts}] [viewer] Frame rate lowered to "
+                f"{txrx_timing.period_to_rate(after_us):,.1f} Hz ({after_us} \u00b5s) "
+                f"for the imaging depth.\n"
+            )
 
     # ------------------------------------------------------------------
     # Probe change

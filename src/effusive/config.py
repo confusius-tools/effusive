@@ -111,10 +111,15 @@ class SequenceConfig:
         Default pulse length in half-cycles.
     imaging_depth_mm : float
         Default desired end depth in millimetres.
+    sound_speed_m_s : float
+        Speed of sound assumed by the sequence, in m/s. It converts the imaging depth
+        into receive samples and the depth of an echo into a time, so it also sets the
+        shortest TX/RX period that the depth allows.
     """
 
     transmit_pulse_length: int
     imaging_depth_mm: float
+    sound_speed_m_s: float = 1510.0
 
 
 @dataclass
@@ -347,6 +352,7 @@ def _config_to_dict(config: EffusiveConfig) -> dict:
         "sequence": {
             "transmit_pulse_length": config.sequence.transmit_pulse_length,
             "imaging_depth_mm": config.sequence.imaging_depth_mm,
+            "sound_speed_m_s": config.sequence.sound_speed_m_s,
         },
         "acquisition": {
             "voltage_v": config.acquisition.voltage_v,
