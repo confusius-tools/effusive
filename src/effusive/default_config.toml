@@ -41,6 +41,7 @@ voltage_v = 1.6
 tx_aperture_percent = 100
 rx_aperture_percent = 100
 svd_threshold_percent = 40
+svd_lower_threshold_percent = 0
 tgc_control_points = [900, 900, 900, 900, 900, 900, 900, 900]
 tgc_all_gain = 0.0
 

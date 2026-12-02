@@ -31,7 +31,8 @@ Message verbs are intentionally consistent:
 | TX aperture | `tx_aperture`, `tx_aperture_req_id` | Recalculates TX apodization, issues `TX` update command |
 | RX aperture | `rx_aperture`, `rx_aperture_req_id` | Recalculates RX apodization, issues `Receive` update command |
 | TGC | `tgc_point_1..8`, `tgc_req_id` | Updates `TGC.CntrlPts` and recomputes the TGC waveform, issues `TGC` update command |
-| SVD threshold | `svd_threshold`, `svd_req_id` | Sets `svdThreshold` and arms `svdUpdateFlag`; Process 2 applies it next frame |
+| SVD tissue threshold | `svd_threshold`, `svd_req_id` | Sets `svdThreshold` and arms `svdUpdateFlag`; Process 2 applies it next frame |
+| SVD noise threshold | `svd_lower_threshold`, `svd_lower_req_id` | Sets `svdLowerThreshold` and arms `svdNoiseUpdateFlag`; Process 2 applies it next frame, after the tissue threshold if both changed |
 | Crop | `roi_top/bottom/left/right`, `crop_update_flag`, `crop_req_id` | Updates `ReconSpec.croppingROI`, arms `updateCropping`; Process 2 re-inits EchoFrame next frame |
 | Crop reset | `crop_reset_flag`, `crop_req_id` | Resets ROI to full FOV, arms `updateCropping` |
 | RF snapshot | `show_rf` | Rising edge sets `FrameRuntimeState.publishRfSnapshot`; Process 4 writes `cf_rf` that frame |
@@ -90,7 +91,7 @@ TX aperture, RX aperture, and TGC updates modify Verasonics workspace structs an
 
 Crop and SVD changes require EchoFrame to reinitialise its internal buffers. Rather than calling directly into EchoFrame from Process 3, `processRuntimeControl` arms flag variables that Process 2 checks at the top of its next call:
 
-- **SVD**: sets `svdThreshold` and `svdUpdateFlag = 1`. Process 2 calls `echoframe_mex('updatePDIthreshold&process', RF, ...)` to update the SVD filter while processing the current RF buffer, but this branch does not repopulate `FrameRuntimeState`, so `publishProcessedFrame` skips that frame.
+- **SVD**: sets `svdThreshold` and `svdUpdateFlag = 1`. The noise threshold works the same way with `svdLowerThreshold` and `svdNoiseUpdateFlag`, and calls `echoframe_mex('updatePDInoiseThreshold&process', ...)`, because EchoFrame takes one threshold per processed ensemble. Process 2 calls `echoframe_mex('updatePDIthreshold&process', RF, ...)` to update the SVD filter while processing the current RF buffer, but this branch does not repopulate `FrameRuntimeState`, so `publishProcessedFrame` skips that frame.
 - **Crop**: sets `ReconSpec.croppingROI`, `ReconSpec.cropBF`, `PDISpec.cropPDI`, and `updateCropping = 1`. Process 2 calls `echoframe_mex('re-init storage', ...)` (preserving current storage config) then `echoframe_mex('process', ...)` with the new ROI, repopulates `FrameRuntimeState`, and publishes the cropped frame normally.
 
 ## Z-Stack State Machine

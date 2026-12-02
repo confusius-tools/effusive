@@ -70,9 +70,9 @@ The first per-buffer event is a synchronization placeholder (no external process
 
 The beamforming event carries `seqControl=waitForTransferComplete`, so VSX stalls until the DMA transfer is complete before invoking `processRFEnsembleBlock`. This function:
 
-1. Reads `svdUpdateFlag` and `updateCropping` from the base workspace to select the processing branch.
+1. Reads `svdUpdateFlag`, `svdNoiseUpdateFlag` and `updateCropping` from the base workspace to select the processing branch.
 2. In normal operation calls `echoframe_mex('process', RF, storeEchoFrameOutput)` to produce `PDI` and `Bmode` arrays.
-3. On SVD update calls `echoframe_mex('updatePDIthreshold&process', ...)` which also updates the clutter filter threshold.
+3. On SVD update calls `echoframe_mex('updatePDIthreshold&process', ...)` which also updates the clutter filter tissue threshold, or `echoframe_mex('updatePDInoiseThreshold&process', ...)` for the noise threshold.
 4. On crop or experiment update calls `echoframe_mex('re-init storage', ...)` then `echoframe_mex('process', ...)`.
 5. Writes results into `FrameRuntimeState` in the base workspace, including the raw `PDI`/`Bmode` arrays, a reference to the raw RF ensemble, the hardware ensemble timestamp, and timing bookkeeping fields.
 

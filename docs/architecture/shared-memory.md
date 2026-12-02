@@ -21,7 +21,7 @@ previous run.
 | `cf_meta` | `cf_meta_20260519_153012_123456` | 60 bytes | MATLAB (setup + publish) | Python | Frame counter, image dimensions, depth axes, runtime flags, hardware timestamp, RF time-tag integrity counts |
 | `cf_bmode` | `cf_bmode_...` | 1 MB | MATLAB (publish) | Python | Raw B-mode image (float32, un-normalized) |
 | `cf_pdi` | `cf_pdi_...` | 1 MB | MATLAB (publish) | Python | Raw PDI image (float32, un-normalized) |
-| `cf_cmd` | `cf_cmd_...` | 116 bytes | Python | MATLAB | Operator commands and request IDs |
+| `cf_cmd` | `cf_cmd_...` | 124 bytes | Python | MATLAB | Operator commands and request IDs |
 | `cf_rf` | `cf_rf_...` | ~1 MB | MATLAB (publish) | Python | Raw RF snapshot header + int16 data |
 | `cf_stack` | `cf_stack_...` | 16 bytes | MATLAB (control) | Python | Z-stack state machine status |
 | `cf_ack` | `cf_ack_...` | 36 bytes | MATLAB (control) | Python | Command acknowledgement IDs |
@@ -78,7 +78,7 @@ elements, then log-compresses each to dB relative to that frame's own peak
 Doing this on the Python side keeps the max-reduce and log10 work off the VSX-blocking MATLAB
 callback chain; it runs on napari's decoupled polling tick instead, which cannot stall acquisition.
 
-### `cf_cmd` / `cf_cmd_*` (116 bytes)
+### `cf_cmd` / `cf_cmd_*` (124 bytes)
 
 Written entirely by Python each command; MATLAB reads it every frame in `processRuntimeControl`.
 
@@ -87,7 +87,7 @@ Written entirely by Python each command; MATLAB reads it every frame in `process
 [1]      uint8    freeze                  0=run, 1=freeze acquisition
 [2]      uint8    save_to_disk            master save switch (1=enabled)
 [3]      uint8    svd_update_flag         1=apply new SVD threshold
-[4:6]    int16    svd_threshold           SVD rejection threshold (0-100 %; stored as percent×100)
+[4:6]    int16    svd_threshold           SVD tissue threshold (0-100 %); MATLAB divides by 100
 [6]      uint8    voltage_update_flag     1=apply new transmit voltage
 [7]               pad
 [8:12]   float32  voltage_v               transmit voltage (V)
@@ -129,6 +129,9 @@ Written entirely by Python each command; MATLAB reads it every frame in `process
 [104:108] uint32  tgc_req_id              request counter for TGC update
 [108:112] uint32  crop_req_id             request counter for crop update
 [112:116] uint32  stack_req_id            request counter for z-stack command
+[116:118] int16    svd_lower_threshold     SVD noise threshold (0-100 %)
+[118:120]          pad
+[120:124] uint32  svd_lower_req_id        request counter for SVD noise threshold update
 ```
 
 ### `cf_rf` / `cf_rf_*` (~1 MB)

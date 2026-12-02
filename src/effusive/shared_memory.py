@@ -70,8 +70,8 @@ META_FLAG_TIME_TAGS_CHECKED = 1 << 2
 """Runtime flag bit indicating that the RF time tags are checked, so the integrity
 counts mean something. It is set on hardware only."""
 
-CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIII"
-# Byte layout (80 bytes, 40 unpacked values, little-endian):
+CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxI"
+# Byte layout (124 bytes, 42 unpacked values, little-endian):
 #   [0]     uint8   vsExit
 #   [1]     uint8   freeze
 #   [2]     uint8   save_to_disk
@@ -125,7 +125,10 @@ CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIII"
 #   [104:108] uint32 tgc_req_id
 #   [108:112] uint32 crop_req_id
 #   [112:116] uint32 stack_req_id
-CMD_SIZE = struct.calcsize(CMD_FORMAT)  # 116 bytes
+#   [116:118] int16  svd_lower_threshold   (SVD noise threshold, 0-100 %)
+#   [118:120]        pad
+#   [120:124] uint32 svd_lower_req_id
+CMD_SIZE = struct.calcsize(CMD_FORMAT)  # 124 bytes
 
 CMD_FIELDS = (
     "vsExit",
@@ -177,6 +180,8 @@ CMD_FIELDS = (
     "tgc_req_id",
     "crop_req_id",
     "stack_req_id",
+    "svd_lower_threshold",
+    "svd_lower_req_id",
 )
 """Command channel fields in `CMD_FORMAT` unpack order."""
 
@@ -193,7 +198,7 @@ STACK_FORMAT = "<BBhiii"
 #   [12:16] int32   target_position_um  (current motor target, micrometers)
 STACK_SIZE = struct.calcsize(STACK_FORMAT)  # 16 bytes
 
-ACK_FORMAT = "<IIIIIIIII"
+ACK_FORMAT = "<IIIIIIIIII"
 ACK_SIZE = struct.calcsize(ACK_FORMAT)
 ACK_FIELDS = (
     "freeze_ack_id",
@@ -205,6 +210,7 @@ ACK_FIELDS = (
     "tgc_ack_id",
     "crop_ack_id",
     "stack_ack_id",
+    "svd_lower_ack_id",
 )
 ACK_FIELD_INDEX = {name: idx for idx, name in enumerate(ACK_FIELDS)}
 

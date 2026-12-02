@@ -21,6 +21,7 @@ function processRuntimeControl()
 % - `storageConfigApplied` (struct): last applied storage configuration.
 % - `StorageSpec` (struct): EchoFrame storage specification.
 % - `svdUpdateFlag` (logical): guard against re-arming SVD on same frame.
+% - `svdNoiseUpdateFlag` (logical): the same guard for the SVD noise threshold.
 % - `freeze` (double): current freeze state for change-detection.
 % - `freezeResumedByNapari` (logical): ack flag after napari unfreeze.
 % - `experimentControlOwner` (char): 'manual' or 'zstack'.
@@ -37,6 +38,8 @@ function processRuntimeControl()
 % - `freeze` (double): updated on freeze/unfreeze command.
 % - `freezeResumedByNapari` (logical): reset after ack.
 % - `svdThreshold`, `svdUpdateFlag`, `PDISpec`: updated on SVD command.
+% - `svdLowerThreshold`, `svdNoiseUpdateFlag`, `PDISpec`: updated on the SVD noise
+%   threshold command.
 % - `updateCropping`, `ReconSpec`, `PDISpec`: updated on crop command.
 % - `TX`, `TransmitSpec`: updated on TX aperture command.
 % - `Receive`, `ReceiveSpec`: updated on RX aperture command.
@@ -45,7 +48,7 @@ function processRuntimeControl()
 
     persistent sharedMemoryCmd sharedMemoryStack sharedMemoryAck freezeBtn
     persistent lastShowRfFlag zStackState
-    persistent lastFreezeReqId lastSaveReqId lastSvdReqId
+    persistent lastFreezeReqId lastSaveReqId lastSvdReqId lastSvdLowerReqId
     persistent lastVoltageReqId lastTxApertureReqId lastRxApertureReqId
     persistent lastTgcReqId lastCropReqId lastStackReqId
     persistent lastSaveRejectMessage
@@ -57,6 +60,7 @@ function processRuntimeControl()
     if isempty(lastFreezeReqId),     lastFreezeReqId = uint32(0); end
     if isempty(lastSaveReqId),       lastSaveReqId = uint32(0); end
     if isempty(lastSvdReqId),        lastSvdReqId = uint32(0); end
+    if isempty(lastSvdLowerReqId),   lastSvdLowerReqId = uint32(0); end
     if isempty(lastVoltageReqId),    lastVoltageReqId = uint32(0); end
     if isempty(lastTxApertureReqId), lastTxApertureReqId = uint32(0); end
     if isempty(lastRxApertureReqId), lastRxApertureReqId = uint32(0); end
@@ -89,6 +93,7 @@ function processRuntimeControl()
     ExperimentSpec    = evalin('base', 'ExperimentSpec');
     freezeResumedByNapari = evalin('base', 'freezeResumedByNapari');
     svdUpdateFlag     = evalin('base', 'svdUpdateFlag');
+    svdNoiseUpdateFlag = evalin('base', 'svdNoiseUpdateFlag');
 
     % Decode command packet.
     cmd = uint8(py.array.array('B', sharedMemoryCmd.buf));
@@ -109,6 +114,8 @@ function processRuntimeControl()
     %   [37:38] tgc_point_1  ...  [51:52] tgc_point_8
     %   [53]    stack_start_flag    [54]    stack_abort_flag
     %   [55]    stack_use_dummy_motor
+    %   [117:118] svd_lower_threshold (int16, percent)
+    %   [121:124] svd_lower_req_id (uint32)
     %   [57:60] stack_start_um      [61:64] stack_step_um
     %   [65:68] stack_n_slices      [69:72] stack_npdi_per_slice
     %   [73:76] stack_settle_ms     [77:80] stack_jog_um
@@ -116,6 +123,7 @@ function processRuntimeControl()
     freeze                  = logical(cmd(2));
     save_to_disk_cmd        = logical(cmd(3));
     svd_threshold_cmd       = single(typecast(cmd(5:6), 'int16')) * single(0.01);
+    svd_lower_threshold_cmd = single(typecast(cmd(117:118), 'int16')) * single(0.01);
     voltage_v_cmd           = double(typecast(cmd(9:12), 'single'));
     tx_aperture_cmd         = double(typecast(cmd(15:16), 'int16'));
     rx_aperture_cmd         = double(typecast(cmd(17:18), 'int16'));
@@ -152,6 +160,7 @@ function processRuntimeControl()
     freeze_req_id_cmd        = typecast(cmd(81:84), 'uint32');
     save_req_id_cmd          = typecast(cmd(85:88), 'uint32');
     svd_req_id_cmd           = typecast(cmd(89:92), 'uint32');
+    svd_lower_req_id_cmd     = typecast(cmd(121:124), 'uint32');
     voltage_req_id_cmd       = typecast(cmd(93:96), 'uint32');
     tx_aperture_req_id_cmd   = typecast(cmd(97:100), 'uint32');
     rx_aperture_req_id_cmd   = typecast(cmd(101:104), 'uint32');
@@ -323,6 +332,23 @@ function processRuntimeControl()
     if svdReqChanged
         lastSvdReqId = svd_req_id_cmd;
         cfWriteAckId(sharedMemoryAck, 3, svd_req_id_cmd);
+    end
+
+    % --- SVD noise (lower) threshold update ---
+    % EchoFrame takes one threshold per process call, so this is applied on the
+    % ensemble after a tissue threshold update, if both changed.
+    svdLowerReqChanged = svd_lower_req_id_cmd ~= lastSvdLowerReqId;
+    if svdLowerReqChanged && ~svdNoiseUpdateFlag
+        svdNoiseUpdateFlag = 1;
+        PDISpec = evalin('base', 'PDISpec');
+        PDISpec.lowerThreshold = svd_lower_threshold_cmd;
+        assignin('base', 'svdLowerThreshold',  svd_lower_threshold_cmd);
+        assignin('base', 'svdNoiseUpdateFlag', svdNoiseUpdateFlag);
+        assignin('base', 'PDISpec',            PDISpec);
+    end
+    if svdLowerReqChanged
+        lastSvdLowerReqId = svd_lower_req_id_cmd;
+        cfWriteAckId(sharedMemoryAck, 10, svd_lower_req_id_cmd);
     end
 
     % --- Z-stack jog and state machine (only on normal processed frames) ---

@@ -170,9 +170,11 @@ def start_acquisition(
         save_bf=1 if dp._save_bf_checkbox.isChecked() else 0,
         save_pdi=1 if dp._save_pdi_checkbox.isChecked() else 0,
         svd_threshold=widget._processing_panel._svd_slider.value(),
+        svd_lower_threshold=widget._processing_panel._svd_lower_slider.value(),
         freeze_req_id=widget.next_command_request_id("freeze"),
         save_req_id=widget.next_command_request_id("save"),
         svd_req_id=widget.next_command_request_id("svd"),
+        svd_lower_req_id=widget.next_command_request_id("svd_lower"),
     )
 
     try:

@@ -135,7 +135,11 @@ class AcquisitionConfig:
     rx_aperture_percent : int
         Default RX aperture as a percentage of the full array.
     svd_threshold_percent : int
-        Default SVD clutter-filter threshold as a percentage.
+        Default SVD tissue threshold: the share of the strongest SVD components
+        rejected as tissue clutter, as a percentage.
+    svd_lower_threshold_percent : int
+        Default SVD noise threshold: the share of the weakest SVD components rejected
+        as noise, as a percentage. Zero rejects none.
     tgc_control_points : list of int
         Eight TGC control-point values in the range 0–1023.
     """
@@ -144,6 +148,7 @@ class AcquisitionConfig:
     tx_aperture_percent: int
     rx_aperture_percent: int
     svd_threshold_percent: int
+    svd_lower_threshold_percent: int = 0
     tgc_control_points: list[int] = field(default_factory=lambda: [900] * 8)
     tgc_all_gain: float = 0.0
 
@@ -359,6 +364,7 @@ def _config_to_dict(config: EffusiveConfig) -> dict:
             "tx_aperture_percent": config.acquisition.tx_aperture_percent,
             "rx_aperture_percent": config.acquisition.rx_aperture_percent,
             "svd_threshold_percent": config.acquisition.svd_threshold_percent,
+            "svd_lower_threshold_percent": config.acquisition.svd_lower_threshold_percent,
             "tgc_control_points": config.acquisition.tgc_control_points,
             "tgc_all_gain": config.acquisition.tgc_all_gain,
         },
@@ -529,6 +535,7 @@ def update_config_from_widget(widget: "EffusiveWidget") -> None:
         cfg.acquisition.tx_aperture_percent = pp._tx_aperture_slider.value()
         cfg.acquisition.rx_aperture_percent = pp._rx_aperture_slider.value()
         cfg.acquisition.svd_threshold_percent = pp._svd_slider.value()
+        cfg.acquisition.svd_lower_threshold_percent = pp._svd_lower_slider.value()
         if len(pp._tgc_sliders) == 8:
             cfg.acquisition.tgc_control_points = [s.value() for s in pp._tgc_sliders]
 

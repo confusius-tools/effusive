@@ -139,6 +139,7 @@ class EffusiveWidget(QWidget):
             "freeze": 0,
             "save": 0,
             "svd": 0,
+            "svd_lower": 0,
             "voltage": 0,
             "tx_aperture": 0,
             "rx_aperture": 0,

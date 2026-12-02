@@ -8,9 +8,9 @@ function processRFEnsembleBlock(RF)
 %
 % Notes
 % -----
-% This is Process(2) in the Verasonics event sequence.  It handles four
-% exclusive processing branches (SVD update, crop re-init, experiment
-% re-init, and normal processing) and writes the results into the
+% This is Process(2) in the Verasonics event sequence.  It handles five
+% exclusive processing branches (SVD tissue threshold update, SVD noise threshold
+% update, crop re-init, experiment re-init, and normal processing) and writes the results into the
 % `FrameRuntimeState` base workspace struct for downstream callbacks.
 %
 % Base workspace variables (read):
@@ -19,6 +19,8 @@ function processRFEnsembleBlock(RF)
 % - `storeEchoFrameOutput` (logical): controls whether echoframe_mex saves.
 % - `svdThreshold` (single): current SVD rejection threshold.
 % - `svdUpdateFlag` (logical): set by processRuntimeControl; reset here.
+% - `svdLowerThreshold` (single): current SVD noise rejection threshold.
+% - `svdNoiseUpdateFlag` (logical): set by processRuntimeControl; reset here.
 % - `updateCropping` (logical): set by processRuntimeControl; reset here.
 % - `ReconSpec` (struct): reconstruction spec; read in re-init branches.
 % - `StorageSpec` (struct): storage spec; read in re-init branches.
@@ -32,6 +34,7 @@ function processRFEnsembleBlock(RF)
 % Base workspace variables (written):
 %
 % - `svdUpdateFlag`: reset to 0 after SVD branch.
+% - `svdNoiseUpdateFlag`: reset to 0 after the SVD noise threshold branch.
 % - `updateCropping`: reset to 0 after crop branch.
 % - `ExperimentSpec`: updateExperiment reset to false after experiment branch.
 % - `FrameRuntimeState`: updated every frame with processing results and
@@ -55,6 +58,8 @@ function processRFEnsembleBlock(RF)
     storeEchoFrameOutput = evalin('base', 'storeEchoFrameOutput');
     svdThreshold         = single(evalin('base', 'svdThreshold'));
     svdUpdateFlag        = evalin('base', 'svdUpdateFlag');
+    svdNoiseUpdateFlag   = evalin('base', 'svdNoiseUpdateFlag');
+    svdLowerThreshold    = single(evalin('base', 'svdLowerThreshold'));
     updateCropping       = evalin('base', 'updateCropping');
 
     if svdUpdateFlag
@@ -63,6 +68,13 @@ function processRFEnsembleBlock(RF)
         );
         effusive.util.logMessage('SVD threshold -> %.0f%%.', 100 * double(svdThreshold));
         assignin('base', 'svdUpdateFlag', 0);
+
+    elseif svdNoiseUpdateFlag
+        echoframe_mex( ...
+            'updatePDInoiseThreshold&process', RF, storeEchoFrameOutput, svdLowerThreshold ...
+        );
+        effusive.util.logMessage('SVD noise threshold -> %.0f%%.', 100 * double(svdLowerThreshold));
+        assignin('base', 'svdNoiseUpdateFlag', 0);
 
     elseif updateCropping
         effusive.util.logMessage('Updating cropping in the MEX.');

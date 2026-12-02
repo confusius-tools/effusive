@@ -251,6 +251,9 @@ function setup()
     %% Control variables (read by processRFEnsembleBlock and processRuntimeControl).
     storeEchoFrameOutput = initialStorageConfig.initialized;
     svdUpdateFlag = 0;
+    % SVD noise (lower) threshold, a 0-1 fraction like svdThreshold. 0 rejects none.
+    svdLowerThreshold = single(0);
+    svdNoiseUpdateFlag = 0;
     % Fractional threshold (0-1), matches PDISpec.threshold.
     svdThreshold = single(0.40); 
     updateCropping = 0;
@@ -284,6 +287,7 @@ function setup()
     %% PDI parameters.
     PDISpec.ensembleSize = ReceiveSpec.nRepeats;
     PDISpec.threshold    = single(0.4);
+    PDISpec.lowerThreshold = single(0);
     PDISpec.shiftSize    = ReceiveSpec.nRepeats;
     PDISpec.cropPDI      = logical(false);
     PDISpec.svdMethod    = 'Covariance';
@@ -405,6 +409,8 @@ function setup()
     assignin('base', 'storageConfigApplied',     initialStorageConfig);
     assignin('base', 'storeEchoFrameOutput',     storeEchoFrameOutput);
     assignin('base', 'svdUpdateFlag',            svdUpdateFlag);
+    assignin('base', 'svdLowerThreshold',        svdLowerThreshold);
+    assignin('base', 'svdNoiseUpdateFlag',       svdNoiseUpdateFlag);
     assignin('base', 'svdThreshold',             svdThreshold);
     assignin('base', 'updateCropping',           updateCropping);
     assignin('base', 'freeze',                   freeze);

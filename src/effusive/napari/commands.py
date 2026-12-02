@@ -161,7 +161,8 @@ def handle_svd(widget: "EffusiveWidget", value: int) -> None:
     Returns
     -------
     None
-        This helper updates the SVD spin box and writes a shared-memory command.
+        This helper updates the SVD spin box, writes a shared-memory command, and
+        updates the limit of the noise threshold.
     """
     widget._processing_panel._svd_spinbox.blockSignals(True)
     widget._processing_panel._svd_spinbox.setValue(value)
@@ -172,7 +173,36 @@ def handle_svd(widget: "EffusiveWidget", value: int) -> None:
         svd_req_id=widget.next_command_request_id("svd"),
     )
     ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-    widget._log_queue.put(f"[{ts}] [viewer] SVD threshold → {value}%.\n")
+    widget._log_queue.put(f"[{ts}] [viewer] SVD tissue threshold → {value}%.\n")
+    # A higher tissue threshold leaves less room for the noise threshold.
+    widget._processing_panel.update_noise_threshold_limit()
+
+
+def handle_svd_lower(widget: "EffusiveWidget", value: int) -> None:
+    """Handle an SVD noise threshold change from the noise threshold slider.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget instance owning the SVD controls and command channel.
+    value : int
+        New SVD noise threshold in percent.
+
+    Returns
+    -------
+    None
+        This helper updates the spin box and writes a shared-memory command.
+    """
+    widget._processing_panel._svd_lower_spinbox.blockSignals(True)
+    widget._processing_panel._svd_lower_spinbox.setValue(value)
+    widget._processing_panel._svd_lower_spinbox.blockSignals(False)
+    widget._config.acquisition.svd_lower_threshold_percent = value
+    widget.write_shared_memory_command(
+        svd_lower_threshold=value,
+        svd_lower_req_id=widget.next_command_request_id("svd_lower"),
+    )
+    ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
+    widget._log_queue.put(f"[{ts}] [viewer] SVD noise threshold → {value}%.\n")
 
 
 def handle_voltage(widget: "EffusiveWidget", value: int) -> None:

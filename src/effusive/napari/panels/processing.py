@@ -166,9 +166,47 @@ class ProcessingPanel(QWidget):
         self._svd_spinbox.valueChanged.connect(self._svd_slider.setValue)
         svd_row.addWidget(self._svd_slider)
         svd_row.addWidget(self._svd_spinbox)
-        add_labeled_form_row(
-            form, self._record_locked_labels, "SVD threshold:", svd_row
+        tissue_tooltip = (
+            "Share of the ensemble's strongest SVD components rejected as tissue "
+            "clutter."
         )
+        self._svd_slider.setToolTip(tissue_tooltip)
+        self._svd_spinbox.setToolTip(tissue_tooltip)
+        add_labeled_form_row(
+            form, self._record_locked_labels, "SVD tissue threshold:", svd_row
+        )
+
+        svd_lower_row = QHBoxLayout()
+        self._svd_lower_slider = QSlider(Qt.Orientation.Horizontal)
+        self._svd_lower_slider.setRange(0, 100)
+        default_svd_lower = int(
+            widget._worker_cfg.get(
+                "svdLowerThreshold", proc_cfg.svd_lower_threshold_percent
+            )
+        )
+        self._svd_lower_slider.setValue(default_svd_lower)
+        self._svd_lower_spinbox = QSpinBox()
+        self._svd_lower_spinbox.setRange(0, 100)
+        self._svd_lower_spinbox.setSuffix("%")
+        self._svd_lower_spinbox.setValue(default_svd_lower)
+        self._svd_lower_slider.valueChanged.connect(
+            lambda v: commands.handle_svd_lower(widget, v)
+        )
+        self._svd_lower_spinbox.valueChanged.connect(self._svd_lower_slider.setValue)
+        svd_lower_row.addWidget(self._svd_lower_slider)
+        svd_lower_row.addWidget(self._svd_lower_spinbox)
+        noise_tooltip = (
+            "Share of the ensemble's weakest SVD components rejected as noise. "
+            "Zero keeps them all. At most all but one component can be rejected "
+            "together with the tissue threshold, so this cannot exceed what the "
+            "tissue threshold leaves."
+        )
+        self._svd_lower_slider.setToolTip(noise_tooltip)
+        self._svd_lower_spinbox.setToolTip(noise_tooltip)
+        add_labeled_form_row(
+            form, self._record_locked_labels, "SVD noise threshold:", svd_lower_row
+        )
+        self.update_noise_threshold_limit(announce=False)
 
         layout.addLayout(form)
 
@@ -304,6 +342,8 @@ class ProcessingPanel(QWidget):
             self._rx_aperture_spinbox,
             self._svd_slider,
             self._svd_spinbox,
+            self._svd_lower_slider,
+            self._svd_lower_spinbox,
             self._tgc_all_slider,
             self._tgc_all_spinbox,
             *self._tgc_sliders,
@@ -421,6 +461,27 @@ class ProcessingPanel(QWidget):
     # Reset
     # ------------------------------------------------------------------
 
+    def update_noise_threshold_limit(self, announce: bool = True) -> None:
+        """Keep the noise threshold within what the tissue threshold leaves.
+
+        The two thresholds reject components from opposite ends of the SVD, so
+        together they cannot reject more than all of them. A noise threshold above
+        the limit is lowered.
+
+        Parameters
+        ----------
+        announce : bool, default: True
+            Send the lowered value like any other change. Panel construction passes
+            False: the widget is not ready for commands yet, and the value is sent
+            with the startup commands.
+        """
+        limit = 100 - self._svd_slider.value()
+        controls = (self._svd_lower_slider, self._svd_lower_spinbox)
+        for control in controls:
+            control.blockSignals(not announce)
+            control.setMaximum(limit)
+            control.blockSignals(False)
+
     def reset_to_defaults(self) -> None:
         """Reset all processing controls to the shipped defaults and save."""
         widget = self._widget
@@ -430,6 +491,7 @@ class ProcessingPanel(QWidget):
         self._tx_aperture_slider.setValue(defaults.tx_aperture_percent)
         self._rx_aperture_slider.setValue(defaults.rx_aperture_percent)
         self._svd_slider.setValue(defaults.svd_threshold_percent)
+        self._svd_lower_slider.setValue(defaults.svd_lower_threshold_percent)
 
         self._updating_tgc_controls = True
         for slider, spin, value in zip(

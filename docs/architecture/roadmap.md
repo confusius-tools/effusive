@@ -594,13 +594,29 @@ Overlapping PDIs (an ensemble shift below the ensemble size) are out of scope.
 | Parameter | Today | EchoFrame | Kind | Worth exposing |
 |-----------|-------|-----------|------|----------------|
 | Speed of sound `c0` | config, 1510 m/s | `TransmitSpec.c0`, `ReconSpec.c0`, VSX `speedOfSound` | Startup | **Yes**, see below |
-| SVD lower (noise) threshold | not set, 0 | `PDISpec.lowerThreshold`, runtime `updatePDInoiseThreshold&process` | Live | **Yes**: beside the upper threshold as a two-handle range. Cheap, and it needs no restart |
+| SVD lower (noise) threshold | **implemented**: a second slider, default 0 | `PDISpec.lowerThreshold`, runtime `updatePDInoiseThreshold&process` | Live | Done, see below |
 | Lateral grid `extraVoxelsX` | 128, so 256 pixels across the 128-element aperture | `ReconSpec.extraVoxelsX` | Startup | Not for now. If it is exposed later, as an **interpolation factor**, not a field of view (see below) |
 | Axial grid `extraVoxelsZ` | 0, so one pixel per IQ sample | same | Startup | With the lateral grid |
 | SVD method | `Covariance` | `Covariance` or `Full` | Startup | No: a developer option |
 | Frequency filter | off | `ReconSpec.filterFrequencies` | Startup | No, until its effect is understood |
 | Apodization tapers | 0.1 transmit, 0.2 receive | per-element vectors | Startup | No |
 | TGC kernel and margins | fixed in `initializeImageReconstruction` | derived `tgcVector` | Startup | No |
+
+### SVD noise threshold
+
+Implemented. The Processing panel has two rows: **SVD tissue threshold** (the existing one,
+the share of the strongest components rejected as tissue) and **SVD noise threshold** (the
+share of the weakest components rejected as noise, default 0, so nothing changes unless it
+is used). They reject from opposite ends of the SVD, so the noise slider cannot go above
+`100 - tissue`: raising the tissue threshold lowers the noise threshold with it, and the
+lowered value is sent. EchoFrame also keeps at least one component. It is a separate row,
+not a two-handle slider, because the tissue slider already means "share rejected" and a
+range slider would have flipped it to "share kept".
+
+The command is new fields at the end of `cf_cmd` (now 124 bytes). EchoFrame takes one
+threshold per processed ensemble, so when both change the noise threshold is applied on the
+ensemble after the tissue one. Each update drops the displayed frame, as the tissue update
+already did.
 
 ### Grid size
 
