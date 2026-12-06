@@ -46,6 +46,11 @@ The application creates this file from its shipped defaults on first launch. Use
 the interface to change settings rather than editing the shipped
 `src/effusive/default_config.toml`.
 
+If startup reports unsupported settings after switching versions or branches,
+EffUSIve leaves your saved config unchanged. Back up the file at the path shown
+in the error, then remove only the listed settings, or open the file with the
+EffUSIve version that supports them.
+
 !!! info "Documentation under construction"
     We're still building this guide. Detailed explanations of acquisition settings,
     storage, simulation, and z-stack configuration are coming soon.

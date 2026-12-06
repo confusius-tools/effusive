@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -30,6 +30,10 @@ USER_CONFIG_DIR = Path(platformdirs.user_config_dir("effusive"))
 
 USER_CONFIG_PATH = USER_CONFIG_DIR / "current_config.toml"
 """User-writable config file; created from defaults on first run."""
+
+
+class UnsupportedConfigError(ValueError):
+    """The saved configuration contains settings unknown to this version."""
 
 
 # ---------------------------------------------------------------------------
@@ -283,13 +287,15 @@ class EffusiveConfig:
 # ---------------------------------------------------------------------------
 
 
-def _config_from_dict(data: dict) -> EffusiveConfig:
-    """Build a EffusiveConfig from a raw TOML-parsed dictionary.
+def _config_from_dict(data: dict, *, saved: bool = False) -> EffusiveConfig:
+    """Build an EffusiveConfig from a raw TOML-parsed dictionary.
 
     Parameters
     ----------
     data : dict
         Dictionary as returned by `tomllib.load`.
+    saved : bool, optional
+        Report unsupported user settings after handling retired keys.
 
     Returns
     -------
@@ -314,6 +320,11 @@ def _config_from_dict(data: dict) -> EffusiveConfig:
     acquisition_data.update(data["acquisition"])
     acquisition_data.pop("svd_threshold_percent", None)
     acquisition_data.pop("svd_lower_threshold_percent", None)
+
+    if saved:
+        _check_saved_config_keys(
+            {**data, "system": system_data, "acquisition": acquisition_data}
+        )
 
     return EffusiveConfig(
         probe_names=data["probe_names"],
@@ -451,6 +462,38 @@ def load_default_config() -> EffusiveConfig:
         return _config_from_dict(tomllib.load(f))
 
 
+def _check_saved_config_keys(data: dict) -> None:
+    """Report all unknown keys in sections unpacked into dataclasses."""
+    sections = [
+        ("system", data.get("system"), SystemConfig),
+        ("sequence", data.get("sequence"), SequenceConfig),
+        ("acquisition", data.get("acquisition"), AcquisitionConfig),
+        ("stack", data.get("stack"), StackConfig),
+        ("bids", data.get("bids"), BidsConfig),
+    ]
+    probes = data.get("probe_defaults", {})
+    if isinstance(probes, dict):
+        sections.extend(
+            (f"probe_defaults.{name}", settings, ProbeConfig)
+            for name, settings in probes.items()
+        )
+    unknown = []
+    for section, settings, config_class in sections:
+        if isinstance(settings, dict):
+            supported = {field.name for field in fields(config_class)}
+            unknown.extend(
+                f"[{section}] {key}" for key in sorted(settings.keys() - supported)
+            )
+    if unknown:
+        settings_list = "\n".join(f"  - {setting}" for setting in unknown)
+        raise UnsupportedConfigError(
+            f"Saved settings in {USER_CONFIG_PATH} are not supported by this "
+            f"version of Effusive:\n{settings_list}\n"
+            "The file was not changed. Back it up, then remove the listed settings "
+            "and restart, or run the Effusive version that supports them."
+        )
+
+
 def load_config() -> EffusiveConfig:
     """Load the user config, creating it from defaults if it does not exist.
 
@@ -459,10 +502,15 @@ def load_config() -> EffusiveConfig:
     EffusiveConfig
         Config populated from `~/.config/effusive/current_config.toml`,
         or from the shipped defaults if no user config exists yet.
+
+    Raises
+    ------
+    UnsupportedConfigError
+        If the saved file contains settings not supported by this version.
     """
     if USER_CONFIG_PATH.exists():
         with USER_CONFIG_PATH.open("rb") as f:
-            return _config_from_dict(tomllib.load(f))
+            return _config_from_dict(tomllib.load(f), saved=True)
     config = load_default_config()
     save_config(config)
     return config

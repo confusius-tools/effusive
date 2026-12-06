@@ -22,9 +22,19 @@ from effusive.napari.plugin import make_main_widget
 
 
 def main() -> None:
-    """Run the Effusive napari viewer."""
+    """Run the Effusive napari viewer.
+
+    Raises
+    ------
+    SystemExit
+        If the saved configuration contains unsupported settings.
+    """
     viewer = napari.Viewer(title="Effusive")
-    widget = make_main_widget(viewer)
+    try:
+        widget = make_main_widget(viewer)
+    except cf_config.UnsupportedConfigError as exc:
+        viewer.close()
+        raise SystemExit(f"Effusive could not start: {exc}") from None
     viewer.window.add_dock_widget(widget, name="Effusive", area="right")
 
     # widget._config is kept live by command handlers and panel connections;
