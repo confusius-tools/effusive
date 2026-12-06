@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from qtpy.QtCore import QObject, Signal
 
-from effusive import budget, endurance, endurance_run
+from effusive import budget, endurance, endurance_run, worker_process
 from effusive.napari import worker as worker_helpers
 
 if TYPE_CHECKING:
@@ -235,9 +235,12 @@ class EnduranceTest(QObject):
 
     def cancel(self) -> None:
         """Stop a running test."""
+        if not self.running:
+            return
         self._cancelled = True
-        if self._process is not None:
-            worker_helpers.kill_worker_tree(self._process)
+        process = self._process
+        if process is not None:
+            worker_process.force_stop_worker(process)
 
     def _work(
         self, config: dict[str, Any], sequence: dict[str, Any], folder: Path
@@ -260,6 +263,8 @@ class EnduranceTest(QObject):
     def _remember_process(self, process: subprocess.Popen[str]) -> None:
         """Keep the process so that `cancel` can end it."""
         self._process = process
+        if self._cancelled:
+            worker_process.force_stop_worker(process)
 
     def _on_line(self, line: str) -> None:
         """Forward a line of the worker to the log."""

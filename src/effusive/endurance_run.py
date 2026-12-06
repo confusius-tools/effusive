@@ -7,7 +7,6 @@ starts it, and turns the JSON into the inputs of `effusive.endurance.judge`.
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -16,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from effusive.endurance import EnduranceTimes
+from effusive.worker_process import start_worker
 
 DEFAULT_ENDURANCE_GIB = 100
 """Volume the benchmark writes. It has to outlast the cache of the drive, which is
@@ -95,32 +95,24 @@ def run_worker(
     with tempfile.TemporaryDirectory(prefix="effusive_endurance_") as folder:
         result_file = Path(folder) / "result.json"
         full = {**config, "resultFile": str(result_file)}
-        options: dict[str, Any] = {}
-        if os.name == "posix":
-            options["start_new_session"] = True
-        elif os.name == "nt":
-            options["creationflags"] = getattr(
-                subprocess, "CREATE_NEW_PROCESS_GROUP", 0
-            )
-        process = subprocess.Popen(
-            [sys.executable, "-u", "-m", "effusive.endurance_worker", json.dumps(full)],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-            env=os.environ,
-            **options,
-        )
-        if on_start is not None:
-            on_start(process)
+        command = [
+            sys.executable,
+            "-u",
+            "-m",
+            "effusive.endurance_worker",
+            json.dumps(full),
+        ]
         tail: list[str] = []
-        assert process.stdout is not None  # noqa: S101 (PIPE was requested above)
-        for line in process.stdout:
-            text = line.rstrip("\n")
-            tail = [*tail, text][-8:]
-            if on_line is not None:
-                on_line(text)
-        code = process.wait()
+        with start_worker(command) as process:
+            if on_start is not None:
+                on_start(process)
+            assert process.stdout is not None  # noqa: S101 (PIPE was requested above)
+            for line in process.stdout:
+                text = line.rstrip("\n")
+                tail = [*tail, text][-8:]
+                if on_line is not None:
+                    on_line(text)
+            code = process.wait()
         if code != 0 or not result_file.is_file():
             detail = "\n".join(tail)
             raise RuntimeError(

@@ -257,25 +257,9 @@ def handle_worker_exit(widget: "EffusiveWidget") -> bool:
         return False
 
     return_code = widget._worker.returncode
-    widget._worker = None
     timestamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
     widget._log_queue.put(f"[{timestamp}] [viewer] Worker exited (rc={return_code}).\n")
-    if widget._timer is not None:
-        widget._timer.stop()
-        widget._timer = None
-
-    reader = widget._shared_memory_reader
-    widget._shared_memory_reader = None
-    shared_memory_segments = widget._shared_memory_segments
-    widget._shared_memory_segments = ()
-    log_file_handle = widget._log_file
-    widget._log_file = None
-    if reader:
-        reader.close()
-    if shared_memory_segments:
-        shared_memory.close_segments(*shared_memory_segments, unlink=False)
-    if log_file_handle:
-        log_file_handle.close()
+    worker_module.release_acquisition(widget, unlink=False)
     worker_module.finish_stop(widget)
     widget._set_viewer_status_overlay(
         "cf_status_error" if return_code != 0 else "cf_status_ready",
@@ -310,7 +294,7 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
     apply_pending_udp_metadata(widget)
     drain_log(widget)
 
-    if handle_worker_exit(widget):
+    if worker_module.poll_stop(widget) or handle_worker_exit(widget):
         return
 
     if widget._shared_memory_reader is None:

@@ -43,9 +43,11 @@ def main() -> None:
     assert app is not None
     app.aboutToQuit.connect(lambda: cf_config.save_config(widget._config))
 
-    napari.run()
-
-    worker_module.stop_acquisition(widget, from_close=True)
+    try:
+        napari.run()
+    finally:
+        widget._sequence_panel.endurance.cancel()
+        worker_module.stop_acquisition(widget, from_close=True)
 
 
 if __name__ == "__main__":

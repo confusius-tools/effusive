@@ -99,7 +99,9 @@ class EffusiveWidget(QWidget):
         self._config = cf_config.load_config()
 
         # Acquisition state
-        self._worker: subprocess.Popen | None = None
+        self._worker: subprocess.Popen[str] | None = None
+        self._stop_deadline: float | None = None
+        self._stop_forced = False
         self._shared_memory_segments: tuple = ()
         self._shared_memory_reader: shared_memory.ShmReader | None = None
         self._debug_dialog: SharedMemoryDebugPanel | None = None
@@ -875,10 +877,6 @@ class EffusiveWidget(QWidget):
     # Lifecycle
     # ------------------------------------------------------------------
 
-    def _finish_stop(self) -> None:
-        """Delegate to worker_runtime.finish_stop from the main thread."""
-        worker_runtime.finish_stop(self)
-
     def closeEvent(self, event: QtGui.QCloseEvent | None) -> None:  # ty: ignore[invalid-method-override]
         """Ensure cleanup happens when the widget is closed.
 
@@ -887,9 +885,12 @@ class EffusiveWidget(QWidget):
         event : QtGui.QCloseEvent or None
             The Qt close event.
         """
-        cf_config.update_config_from_widget(self)
-        stack_helpers.close_motor_controller(self)
-        worker_runtime.stop_acquisition(self, from_close=True)
+        try:
+            cf_config.update_config_from_widget(self)
+            stack_helpers.close_motor_controller(self)
+        finally:
+            self._sequence_panel.endurance.cancel()
+            worker_runtime.stop_acquisition(self, from_close=True)
         self.viewer.canvas.overlays.pop("cf_status", None)
         self.viewer.canvas.overlays.pop("cf_info", None)
         if self._rf_viewer is not None:

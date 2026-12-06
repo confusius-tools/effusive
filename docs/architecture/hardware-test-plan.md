@@ -32,13 +32,19 @@ the result can be judged without being there.
 1. Start effusive and open the **System** and **Sequence** panels, before pressing Run.
 2. Check that the pre-flight readout says what you expect for the settings (ready, or
    warnings you understand), and that the viewer label shows `Ready`, `Pre-flight
-   warnings` or `Pre-flight errors` to match.
+   warnings` or `Pre-flight errors` to match. The nominal B-mode / Power Doppler
+   rate below the RF ensemble line should be the reciprocal of the ensemble period.
 3. Raise the ensemble size until the readout turns red, confirm **Run is disabled**, and
    put it back.
 4. Press Run with a configuration that passes.
+5. In simulation, start a run and note its MATLAB PID in `nvidia-smi`. Press **Stop**
+   and verify that the PID disappears before **Run** becomes available again. Repeat
+   by closing the viewer during a run, and again by clicking **Stop** and immediately
+   closing the viewer. Check the session log for `Sending vsExit` and any timeout.
 
 **Pass:** the readout and the viewer label agree, Run is disabled exactly when the
 readout is red, and the worker starts with no `time-tag report unavailable` line.
+No MATLAB process from any stopped simulation remains in `nvidia-smi`.
 
 **Send:** a screenshot of the Sequence panel with the readout (green or amber), one with
 it red, and the log of the start.

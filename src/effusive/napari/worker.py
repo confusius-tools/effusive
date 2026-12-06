@@ -5,17 +5,16 @@ from __future__ import annotations
 import datetime
 import json
 import os
-import signal
 import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from qtpy.QtCore import QTimer
 
-from effusive import shared_memory
+from effusive import shared_memory, worker_process
 from effusive.napari import controls, udp_control
 from effusive.napari import crop as crop_helpers
 from effusive.napari import runtime as runtime_polling
@@ -23,6 +22,9 @@ from effusive.napari import stack as stack_helpers
 
 if TYPE_CHECKING:
     from effusive.napari.widget import EffusiveWidget
+
+STOP_TIMEOUT_S = 30
+FORCE_STOP_TIMEOUT_S = 5
 
 
 def build_worker_config(widget: "EffusiveWidget") -> dict:
@@ -222,101 +224,110 @@ def stop_acquisition(widget: "EffusiveWidget", from_close: bool = False) -> None
     None
         This helper mutates widget state in place.
     """
-    if not from_close:
-        controls.set_runtime_controls_enabled(widget, False)
-        controls.set_run_button_state(widget, "stopping")
-        widget._set_viewer_status_overlay("cf_status_stopping")
+    worker = widget._worker
+    if worker is not None and widget._stop_deadline is None:
+        widget._stop_deadline = time.monotonic() + STOP_TIMEOUT_S
+        _log_stop(widget, "Sending vsExit to MATLAB...")
+        widget.write_shared_memory_command(vsExit=1)
 
     udp_control.stop_udp_control_server(widget)
+    if not from_close:
+        if worker is not None:
+            controls.set_runtime_controls_enabled(widget, False)
+            controls.set_run_button_state(widget, "stopping")
+            widget._set_viewer_status_overlay("cf_status_stopping")
+        return
 
+    deadline = widget._stop_deadline
+    if worker is not None and deadline is not None:
+        try:
+            worker.wait(timeout=max(0, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            _force_stop(widget, worker)
+            try:
+                worker.wait(timeout=FORCE_STOP_TIMEOUT_S)
+            except subprocess.TimeoutExpired:
+                _log_stop(widget, "Worker did not exit after forced shutdown.")
+    release_acquisition(widget, unlink=True)
+
+
+def poll_stop(widget: EffusiveWidget) -> bool:
+    """Advance a requested stop on the Qt timer and report whether it owns the tick.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget whose worker is stopping.
+
+    Returns
+    -------
+    bool
+        True if this tick should skip normal acquisition polling.
+    """
+    worker = widget._worker
+    deadline = widget._stop_deadline
+    if worker is None or deadline is None:
+        return False
+    if worker.poll() is not None:
+        release_acquisition(widget, unlink=False)
+        finish_stop(widget)
+    elif time.monotonic() >= deadline:
+        _force_stop(widget, worker)
+    return True
+
+
+def _force_stop(widget: EffusiveWidget, worker: subprocess.Popen[str]) -> None:
+    """Escalate an unresponsive worker exactly once."""
+    if not widget._stop_forced:
+        worker_process.force_stop_worker(worker)
+        widget._stop_forced = True
+        _log_stop(widget, "Stop timed out; forcing worker shutdown.")
+
+
+def _log_stop(widget: EffusiveWidget, message: str) -> None:
+    """Preserve shutdown diagnostics in the live queue and the session log."""
+    ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
+    line = f"[{ts}] [viewer] {message}\n"
+    widget._log_queue.put(line)
+    if widget._log_file is not None:
+        try:
+            widget._log_file.write(line)
+            widget._log_file.flush()
+        except OSError:
+            pass
+
+
+def release_acquisition(widget: EffusiveWidget, *, unlink: bool) -> None:
+    """Release viewer runtime resources after worker shutdown.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget owning the worker and acquisition resources.
+    unlink : bool
+        Whether to unlink the shared-memory names immediately.
+    """
+    udp_control.stop_udp_control_server(widget)
     if widget._timer is not None:
         try:
             widget._timer.stop()
         except RuntimeError:
             pass
         widget._timer = None
-
-    ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-    widget._log_queue.put(f"[{ts}] [viewer] Sending vsExit to MATLAB...\n")
-    if not from_close:
-        runtime_polling.drain_log(widget)
-    widget.write_shared_memory_command(vsExit=1)
-
-    worker = widget._worker
+    if widget._worker is not None and widget._worker.stdin is not None:
+        widget._worker.stdin.close()
     widget._worker = None
-    reader = widget._shared_memory_reader
-    widget._shared_memory_reader = None
-    shared_memory_segments = widget._shared_memory_segments
-    widget._shared_memory_segments = ()
-    log_file_handle = widget._log_file
-    widget._log_file = None
-
-    if from_close:
-        if worker is not None and worker.poll() is None:
-            try:
-                worker.wait(timeout=30)
-            except subprocess.TimeoutExpired:
-                kill_worker_tree(worker)
-        if reader:
-            reader.close()
-        if shared_memory_segments:
-            shared_memory.close_segments(*shared_memory_segments, unlink=True)
-        if log_file_handle:
-            log_file_handle.close()
-        return
-
-    def _bg_cleanup() -> None:
-        if worker is not None and worker.poll() is None:
-            try:
-                worker.wait(timeout=30)
-            except subprocess.TimeoutExpired:
-                kill_worker_tree(worker)
-                ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-                widget._log_queue.put(
-                    f"[{ts}] [viewer] Worker killed (stop timed out).\n"
-                )
-        if reader:
-            reader.close()
-        if shared_memory_segments:
-            shared_memory.close_segments(*shared_memory_segments, unlink=False)
-        if log_file_handle:
-            log_file_handle.close()
-        QTimer.singleShot(0, widget._finish_stop)
-
-    threading.Thread(target=_bg_cleanup, daemon=True).start()
-
-
-def kill_worker_tree(worker: subprocess.Popen[str]) -> None:
-    """Force-kill the worker process and its process group if needed.
-
-    Parameters
-    ----------
-    worker : subprocess.Popen[str]
-        Running worker subprocess to terminate.
-
-    Returns
-    -------
-    None
-        This helper attempts best-effort termination in place.
-    """
-    if worker.poll() is not None:
-        return
-    try:
-        if os.name == "posix":
-            os.killpg(worker.pid, signal.SIGKILL)
-        else:
-            worker.kill()
-    except ProcessLookupError:
-        return
-    except Exception:
-        try:
-            worker.kill()
-        except Exception:
-            return
-    try:
-        worker.wait(timeout=5)
-    except Exception:
-        pass
+    widget._stop_deadline = None
+    widget._stop_forced = False
+    if widget._shared_memory_reader is not None:
+        widget._shared_memory_reader.close()
+        widget._shared_memory_reader = None
+    if widget._shared_memory_segments:
+        shared_memory.close_segments(*widget._shared_memory_segments, unlink=unlink)
+        widget._shared_memory_segments = ()
+    if widget._log_file is not None:
+        widget._log_file.close()
+        widget._log_file = None
 
 
 def finish_stop(widget: "EffusiveWidget") -> None:
@@ -394,24 +405,11 @@ def start_worker_process(
     None
         This helper mutates widget state in place.
     """
-    config_json = json.dumps(config)
-    popen_kwargs: dict[str, Any] = {}
-    if os.name == "posix":
-        popen_kwargs["start_new_session"] = True
-    elif os.name == "nt":
-        popen_kwargs["creationflags"] = getattr(
-            subprocess, "CREATE_NEW_PROCESS_GROUP", 0
-        )
-    widget._worker = subprocess.Popen(
-        [sys.executable, worker_script, config_json],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        bufsize=1,
-        env=os.environ,
-        **popen_kwargs,
+    worker = worker_process.start_worker(
+        [sys.executable, worker_script, json.dumps(config)]
     )
-    threading.Thread(target=lambda: forward_output(widget), daemon=True).start()
+    widget._worker = worker
+    threading.Thread(target=forward_output, args=(widget, worker), daemon=True).start()
 
 
 def classify_worker_line(line: str) -> str:
@@ -434,22 +432,24 @@ def classify_worker_line(line: str) -> str:
     return f"[worker] {stripped}"
 
 
-def forward_output(widget: "EffusiveWidget") -> None:
+def forward_output(widget: EffusiveWidget, worker: subprocess.Popen[str]) -> None:
     """Forward worker stdout into the in-widget console and log file.
 
     Parameters
     ----------
     widget : EffusiveWidget
         Widget instance that owns the worker subprocess and log sinks.
+    worker : subprocess.Popen[str]
+        Worker whose output is being forwarded.
 
     Returns
     -------
     None
         This helper streams output until the worker pipe closes.
     """
-    if widget._worker is None or widget._worker.stdout is None:
+    if worker.stdout is None:
         return
-    for line in widget._worker.stdout:
+    for line in worker.stdout:
         ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
         tagged_line = classify_worker_line(line.rstrip("\n"))
         tagged = f"[{ts}] {tagged_line}\n"
