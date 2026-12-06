@@ -2,7 +2,7 @@ set windows-shell := ["pwsh.exe", "-c"]
 
 # Print the help message.
 @help:
-    echo "Usage: just [RECIPE]\n"
+    echo "Usage: just [RECIPE]"
     just --list
 
 # Build documentation.
