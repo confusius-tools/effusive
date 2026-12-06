@@ -1,15 +1,47 @@
-"""Test startup with saved settings from another Effusive version."""
+"""Test startup with saved Effusive settings."""
 
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from effusive import cli, config
+from effusive import budget, cli, config, endurance
 
 
 class ConfigStartupTests(unittest.TestCase):
-    """Check startup errors for unsupported saved settings."""
+    """Check startup with compatible and incompatible settings."""
+
+    def test_startup_with_saved_storage_folder(self) -> None:
+        """Build the real dock when the saved config has a storage folder."""
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            saved = config.load_default_config()
+            saved.system.storage_path = str(folder)
+            with (
+                patch.object(config, "USER_CONFIG_DIR", folder),
+                patch.object(
+                    config, "USER_CONFIG_PATH", folder / "current_config.toml"
+                ),
+                patch.object(
+                    budget,
+                    "query_system_resources",
+                    return_value=budget.SystemResources(),
+                ),
+                patch.object(
+                    endurance.platformdirs, "user_cache_dir", return_value=tmp
+                ),
+            ):
+                config.save_config(saved)
+                viewer = cli.napari.Viewer(show=False)
+                try:
+                    widget = cli.make_main_widget(viewer)
+                    widget.deleteLater()
+                    self.assertIn(
+                        "not run for these settings",
+                        widget._sequence_panel.endurance.status_html(dark=False),
+                    )
+                finally:
+                    viewer.close()
 
     def test_unsupported_config_stops_startup_without_writing(self) -> None:
         """List incompatible settings together and leave the original file alone."""

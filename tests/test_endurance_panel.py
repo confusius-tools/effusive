@@ -10,7 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from qtpy.QtWidgets import QApplication
+from qtpy.QtWidgets import QApplication, QComboBox, QWidget
 
 from effusive import budget, endurance, endurance_run
 from effusive.endurance import EnduranceCache, EnduranceTimes
@@ -34,6 +34,17 @@ RESULT = {
     "periodS": 0.6,
     "nBuffers": 4,
 }
+
+
+class _SequencePanel(QWidget):
+    """Provide the sequence inputs and Qt ownership used by the controller."""
+
+    def __init__(self) -> None:
+        """Set up the initial acquisition inputs and selected probe."""
+        super().__init__()
+        self.acquisition_inputs = MagicMock(return_value=INPUTS)
+        self._probe_combo = QComboBox(self)
+        self._probe_combo.addItem("L22-14v")
 
 
 class EnduranceTestPanelTests(unittest.TestCase):
@@ -62,14 +73,15 @@ class EnduranceTestPanelTests(unittest.TestCase):
             _metadata_panel=SimpleNamespace(
                 _storage_edit=MagicMock(text=MagicMock(return_value=str(self.folder)))
             ),
-            _sequence_panel=SimpleNamespace(
-                acquisition_inputs=lambda: INPUTS,
-                _probe_combo=MagicMock(currentText=MagicMock(return_value="L22-14v")),
-            ),
         )
-        with patch.object(endurance.platformdirs, "user_cache_dir", return_value=str(self.folder / "cache")):
-            self.test = EnduranceTest(self.widget)
-        self.addCleanup(self.test.deleteLater)
+        self.sequence_panel = _SequencePanel()
+        with patch.object(
+            endurance.platformdirs,
+            "user_cache_dir",
+            return_value=str(self.folder / "cache"),
+        ):
+            self.test = EnduranceTest(self.widget, self.sequence_panel)
+        self.addCleanup(self.sequence_panel.deleteLater)
 
     def _store(self, verdict: endurance.EnduranceVerdict) -> None:
         described = self.test._sequence_and_folder()
@@ -92,7 +104,7 @@ class EnduranceTestPanelTests(unittest.TestCase):
     def test_other_settings_do_not_show_it(self) -> None:
         times = EnduranceTimes((0.3,) * 24, 0.6, 1_000_000_000, 0.6, 0.0, 4)
         self._store(endurance.judge(times))
-        self.widget._sequence_panel.acquisition_inputs = lambda: INPUTS.__class__(
+        self.sequence_panel.acquisition_inputs.return_value = INPUTS.__class__(
             **{**INPUTS.__dict__, "n_repeats": 200}
         )
         self.assertIn("not run for these settings", self.test.status_html(dark=True))

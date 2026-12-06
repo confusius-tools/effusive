@@ -21,6 +21,7 @@ from effusive import budget, endurance, endurance_run
 from effusive.napari import worker as worker_helpers
 
 if TYPE_CHECKING:
+    from effusive.napari.panels.sequence import SequencePanel
     from effusive.napari.widget import EffusiveWidget
 
 _VERDICT_TEXT = {
@@ -65,17 +66,18 @@ class EnduranceTest(QObject):
     ----------
     widget : EffusiveWidget
         Widget that provides the controls, the configuration and the log.
-    parent : QObject, optional
-        Qt parent.
+    sequence_panel : SequencePanel
+        Source of the sequence settings and Qt parent of the test.
     """
 
     changed = Signal()
     _finished = Signal(object, object)
 
-    def __init__(self, widget: "EffusiveWidget", parent: QObject | None = None) -> None:
+    def __init__(self, widget: EffusiveWidget, sequence_panel: SequencePanel) -> None:
         """Start idle, with nothing measured."""
-        super().__init__(parent)
+        super().__init__(sequence_panel)
         self._widget = widget
+        self._sequence_panel = sequence_panel
         self._cache = endurance.EnduranceCache()
         self._process: subprocess.Popen[str] | None = None
         self._cancelled = False
@@ -94,9 +96,8 @@ class EnduranceTest(QObject):
         folder_text = self._widget._metadata_panel._storage_edit.text().strip()
         if not folder_text:
             return None
-        sequence_panel = self._widget._sequence_panel
-        sequence = dataclasses.asdict(sequence_panel.acquisition_inputs())
-        sequence["probe"] = sequence_panel._probe_combo.currentText()
+        sequence = dataclasses.asdict(self._sequence_panel.acquisition_inputs())
+        sequence["probe"] = self._sequence_panel._probe_combo.currentText()
         return sequence, Path(folder_text).expanduser()
 
     def cached(self) -> endurance.CachedVerdict | None:
