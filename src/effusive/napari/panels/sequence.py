@@ -347,6 +347,7 @@ class SequencePanel(QWidget):
         layout.addWidget(group)
         self.endurance = EnduranceTest(widget, self)
         self.endurance.changed.connect(self.refresh_endurance)
+        widget._metadata_panel._storage_edit.textChanged.connect(self.refresh_endurance)
         group.test_button.clicked.connect(self.endurance.toggle)
         for signal in (
             self._freq_slider.valueChanged,
@@ -538,12 +539,14 @@ class SequencePanel(QWidget):
 
     def refresh_endurance(self) -> None:
         """Show the system test in every pre-flight group, in the viewer theme."""
-        dark = self._widget._is_dark()
+        status, details = self.endurance.status(dark=self._widget._is_dark())
         for group in self._preflight_groups:
             group.set_endurance(
-                self.endurance.status_html(dark=dark),
+                status,
                 self.endurance.button_text(),
+                details=details,
                 busy=self.endurance.running,
+                progress=self.endurance.progress,
             )
 
     def _on_sound_speed_changed(self, value: float) -> None:

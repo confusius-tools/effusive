@@ -524,8 +524,9 @@ only the `echoframe_mex` it already uses.
   `echoframe_mex` with the same storage specifications and environment, and returns the
   time of each `process()` call.
 - `effusive.endurance` replays those times against the receive ring, judges them, and
-  remembers the verdict per sequence and drive (30 days, invalidated when the free
-  space changes by more than 25%). It is pure Python with pytest tests.
+  remembers the verdict per sequence and storage folder (30 days, invalidated when
+  the drive changes or free space changes by more than 25%). It is pure Python with
+  pytest tests.
 - `effusive.endurance_worker` runs MATLAB in a subprocess, `effusive.endurance_run`
   starts it, and the **Test this machine** button of the Pre-flight group shows the
   verdict beside the pre-flight checks.

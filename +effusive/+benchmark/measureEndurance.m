@@ -183,6 +183,8 @@ function result = measureEndurance(cfg)
     %% The run.
     service = zeros(nEnsembles, 1);
     checked = 0; corrupted = 0; delayed = 0;
+    progressStep = max(1, ceil(nEnsembles / 100));
+    fprintf('[endurance] Progress: 0/%d\n', nEnsembles);
     for k = 1:nEnsembles
         idx = mod(k - 1, cfg.poolSize) + 1;
         % Tags are written in place: the buffer keeps its address, which the pinned
@@ -200,6 +202,9 @@ function result = measureEndurance(cfg)
             delayed = delayed + double(report.delayed);
         catch
             % A MEX without the time-tag report. The run is unaffected.
+        end
+        if mod(k, progressStep) == 0 || k == nEnsembles
+            fprintf('[endurance] Progress: %d/%d\n', k, nEnsembles);
         end
     end
 

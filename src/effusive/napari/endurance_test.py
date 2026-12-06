@@ -2,7 +2,7 @@
 
 The measuring is done by `effusive.endurance_worker` in a subprocess, the verdict by
 `effusive.endurance`. This module owns the state of one test, remembers verdicts per
-sequence and drive, and tells the pre-flight groups what to show.
+sequence and storage folder, and tells the pre-flight groups what to show.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 import dataclasses
 import datetime
 import html
+import re
 import subprocess
 import threading
 from pathlib import Path
@@ -68,9 +69,15 @@ class EnduranceTest(QObject):
         Widget that provides the controls, the configuration and the log.
     sequence_panel : SequencePanel
         Source of the sequence settings and Qt parent of the test.
+
+    Attributes
+    ----------
+    progress : tuple of int or None
+        Processed and total ensembles, or None before measurement starts.
     """
 
     changed = Signal()
+    _worker_status = Signal(str)
     _finished = Signal(object, object)
 
     def __init__(self, widget: EffusiveWidget, sequence_panel: SequencePanel) -> None:
@@ -82,8 +89,10 @@ class EnduranceTest(QObject):
         self._process: subprocess.Popen[str] | None = None
         self._cancelled = False
         self._error = ""
-        self._progress = ""
+        self._stage = ""
+        self.progress: tuple[int, int] | None = None
         self.running = False
+        self._worker_status.connect(self._update_progress)
         self._finished.connect(self._on_finished)
 
     def _log(self, message: str) -> None:
@@ -106,7 +115,7 @@ class EnduranceTest(QObject):
         Returns
         -------
         endurance.CachedVerdict or None
-            The verdict measured on this sequence and drive, or None.
+            The verdict measured for the current sequence and storage folder, or None.
         """
         described = self._sequence_and_folder()
         if described is None:
@@ -147,8 +156,8 @@ class EnduranceTest(QObject):
         """
         return "Cancel the test" if self.running else "Test this machine"
 
-    def status_html(self, *, dark: bool) -> str:
-        """Render the state of the test as rich text.
+    def status(self, *, dark: bool) -> tuple[str, str]:
+        """Render a compact status and optional tooltip details.
 
         Parameters
         ----------
@@ -157,8 +166,8 @@ class EnduranceTest(QObject):
 
         Returns
         -------
-        str
-            One line: running, failed, a verdict, or that nothing was measured.
+        tuple of str
+            Rich text for the label and plain text for its tooltip.
         """
         colors = (
             {"ok": "#44d17a", "warning": "#f0b04a", "error": "#ff5a5a"}
@@ -166,23 +175,23 @@ class EnduranceTest(QObject):
             else {"ok": "#16713b", "warning": "#855600", "error": "#b22222"}
         )
         if self.running:
-            return f"<b>System test:</b> running… {html.escape(self._progress)}"
+            return f"<b>System test:</b> {html.escape(self._stage)}", ""
         if self._error:
             return (
                 f'<span style="color:{colors["error"]}"><b>System test failed:</b> '
-                f"{html.escape(self._error)}</span>"
+                f"{html.escape(self._error)}</span>",
+                "",
             )
         cached = self.cached()
         if cached is None:
-            return "<b>System test:</b> not run for these settings"
-        severity, _ = _VERDICT_TEXT[cached.verdict.verdict]
+            return "<b>System test:</b> not run for these settings", ""
+        severity, summary = _VERDICT_TEXT[cached.verdict.verdict]
         age = datetime.datetime.fromtimestamp(cached.measured_at).strftime(
             "%Y-%m-%d %H:%M"
         )
         return (
-            f'<span style="color:{colors[severity]}"><b>System test:</b> '
-            f"{html.escape(describe(cached.verdict))}</span> "
-            f"<i>(measured {age})</i>"
+            f'<span style="color:{colors[severity]}"><b>System test:</b> {summary}</span>',
+            f"{describe(cached.verdict)}\nMeasured {age}",
         )
 
     def toggle(self) -> None:
@@ -216,7 +225,8 @@ class EnduranceTest(QObject):
         self.running = True
         self._cancelled = False
         self._error = ""
-        self._progress = ""
+        self._stage = "Starting…"
+        self.progress = None
         self._log("started.")
         self.changed.emit()
         threading.Thread(
@@ -254,7 +264,23 @@ class EnduranceTest(QObject):
     def _on_line(self, line: str) -> None:
         """Forward a line of the worker to the log."""
         self._log(line)
-        self._progress = line.removeprefix("[endurance] ")
+        if line.startswith("[endurance] "):
+            self._worker_status.emit(line.removeprefix("[endurance] "))
+
+    def _update_progress(self, status: str) -> None:
+        """Update the status and ensemble count on the Qt thread."""
+        if not self.running:
+            return
+        match = re.fullmatch(r"Progress: (\d+)/([1-9]\d*)", status)
+        if match:
+            completed, total = map(int, match.groups())
+            if completed > total:
+                return
+            self.progress = completed, total
+            self._stage = "Measuring…" if completed < total else "Finalizing…"
+        else:
+            self._stage = status
+        self.changed.emit()
 
     def _on_finished(
         self, verdict: endurance.EnduranceVerdict | None, error: str
@@ -262,6 +288,7 @@ class EnduranceTest(QObject):
         """Back on the Qt thread: record the outcome and refresh the readouts."""
         self.running = False
         self._process = None
+        self.progress = None
         if self._cancelled:
             self._error = "cancelled."
         elif verdict is None:

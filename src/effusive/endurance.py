@@ -317,15 +317,18 @@ def signature(sequence: dict[str, object], storage_dir: Path) -> str:
         Everything that changes the data or the work: sizes, rates and the streams
         saved.
     storage_dir : pathlib.Path
-        Folder the benchmark wrote to. Its device identifies the drive.
+        Folder the benchmark wrote to. The path and device identify the location.
 
     Returns
     -------
     str
         A short hash.
     """
-    device = storage_dir.stat().st_dev if storage_dir.exists() else None
-    payload = json.dumps({"sequence": sequence, "device": device}, sort_keys=True)
+    folder = storage_dir.resolve()
+    device = folder.stat().st_dev if folder.exists() else None
+    payload = json.dumps(
+        {"sequence": sequence, "folder": str(folder), "device": device}, sort_keys=True
+    )
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
 
@@ -349,7 +352,7 @@ class CachedVerdict:
 
 
 class EnduranceCache:
-    """Verdicts remembered per sequence and drive, in the user's cache folder.
+    """Verdicts remembered per sequence and storage folder in the user's cache.
 
     Parameters
     ----------

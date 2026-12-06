@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from napari.utils.notifications import show_error, show_warning
 from qtpy.QtCore import Qt
-from qtpy.QtWidgets import QGroupBox, QLabel, QPushButton, QVBoxLayout
+from qtpy.QtWidgets import QGroupBox, QLabel, QProgressBar, QPushButton, QVBoxLayout
 
 from effusive import budget
 
@@ -54,6 +54,9 @@ class PreflightGroup(QGroupBox):
         self._test = QLabel()
         self._test.setTextFormat(Qt.TextFormat.RichText)
         self._test.setWordWrap(True)
+        self._test_progress = QProgressBar()
+        self._test_progress.setAccessibleName("System test progress")
+        self._test_progress.hide()
         self.test_button = QPushButton("Test this machine")
         self.test_button.setToolTip(
             "Beamform, compute power Doppler and write random RF of this sequence's exact "
@@ -64,6 +67,7 @@ class PreflightGroup(QGroupBox):
         layout.addWidget(self._checks)
         layout.addWidget(self._ensemble)
         layout.addWidget(self._test)
+        layout.addWidget(self._test_progress)
         layout.addWidget(self.test_button)
 
     def set_budget(self, result: budget.AcquisitionBudget, *, dark: bool) -> None:
@@ -93,8 +97,16 @@ class PreflightGroup(QGroupBox):
             f"{budget.format_bytes(result.rf_rate_bytes_s)}/s{dma}"
         )
 
-    def set_endurance(self, status_html: str, button_text: str, *, busy: bool) -> None:
-        """Show the state of the system test.
+    def set_endurance(
+        self,
+        status_html: str,
+        button_text: str,
+        *,
+        details: str,
+        busy: bool,
+        progress: tuple[int, int] | None,
+    ) -> None:
+        """Show the state and progress of the system test.
 
         Parameters
         ----------
@@ -102,17 +114,22 @@ class PreflightGroup(QGroupBox):
             Rich text saying what the test found, or that it is running or failed.
         button_text : str
             Label of the test button.
+        details : str
+            Optional measurement details for the status tooltip.
         busy : bool
             True while the test runs, when the button cancels it.
-
-        Returns
-        -------
-        None
-            This method updates the label and the button in place.
+        progress : tuple of int or None
+            Processed and total ensembles, or None while the count is unknown.
         """
         self._test.setText(status_html)
+        self._test.setToolTip(details)
         self.test_button.setText(button_text)
         self.test_button.setProperty("busy", busy)
+        if busy:
+            completed, total = progress or (0, 0)
+            self._test_progress.setRange(0, total)
+            self._test_progress.setValue(completed)
+        self._test_progress.setVisible(busy)
 
 
 def format_readout(result: budget.AcquisitionBudget, *, dark: bool = True) -> str:

@@ -6,6 +6,7 @@ import queue
 import tempfile
 import time
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -13,9 +14,10 @@ from unittest.mock import MagicMock, patch
 from qtpy.QtWidgets import QApplication, QComboBox, QWidget
 
 from effusive import budget, endurance, endurance_run
-from effusive.endurance import EnduranceCache, EnduranceTimes
+from effusive.endurance import EnduranceTimes
 from effusive.napari import endurance_test
 from effusive.napari.endurance_test import EnduranceTest
+from effusive.napari.preflight import PreflightGroup
 
 INPUTS = budget.AcquisitionInputs(
     frequency_mhz=15.625,
@@ -91,15 +93,16 @@ class EnduranceTestPanelTests(unittest.TestCase):
         self.test._cache.store(endurance.signature(sequence, folder), verdict, free)
 
     def test_nothing_measured_says_so(self) -> None:
-        self.assertIn("not run for these settings", self.test.status_html(dark=True))
+        self.assertIn("not run for these settings", self.test.status(dark=True)[0])
 
     def test_a_remembered_verdict_is_shown_for_the_same_settings(self) -> None:
         times = EnduranceTimes((0.3,) * 24, 0.6, 1_000_000_000, 0.6, 0.0, 4)
         self._store(endurance.judge(times))
-        text = self.test.status_html(dark=True)
+        text, details = self.test.status(dark=True)
         self.assertIn("can run this sequence", text)
-        self.assertIn("2.00", text)
-        self.assertIn("measured", text)
+        self.assertNotIn("2.00", text)
+        self.assertIn("2.00", details)
+        self.assertIn("Measured", details)
 
     def test_other_settings_do_not_show_it(self) -> None:
         times = EnduranceTimes((0.3,) * 24, 0.6, 1_000_000_000, 0.6, 0.0, 4)
@@ -107,7 +110,7 @@ class EnduranceTestPanelTests(unittest.TestCase):
         self.sequence_panel.acquisition_inputs.return_value = INPUTS.__class__(
             **{**INPUTS.__dict__, "n_repeats": 200}
         )
-        self.assertIn("not run for these settings", self.test.status_html(dark=True))
+        self.assertIn("not run for these settings", self.test.status(dark=True)[0])
 
     def test_the_text_names_the_failure_to_keep_up(self) -> None:
         times = EnduranceTimes([0.2] * 16 + [0.8] * 24, 0.6, 1_000_000_000, 0.6, 0.0, 4)  # type: ignore[arg-type]
@@ -134,7 +137,7 @@ class EnduranceTestPanelTests(unittest.TestCase):
         self.widget._run_button_state = "running"
         self.test.toggle()
         self.assertFalse(self.test.running)
-        self.assertIn("Stop the acquisition first.", self.test.status_html(dark=False))
+        self.assertIn("Stop the acquisition first.", self.test.status(dark=False)[0])
 
     def _run(self, side_effect: object) -> None:
         with (
@@ -155,7 +158,41 @@ class EnduranceTestPanelTests(unittest.TestCase):
     def test_a_finished_run_is_judged_and_remembered(self) -> None:
         self._run(lambda *args, **kwargs: RESULT)
         self.assertFalse(self.test.running)
-        self.assertIn("can run this sequence", self.test.status_html(dark=True))
+        self.assertIn("can run this sequence", self.test.status(dark=True)[0])
+
+    def test_progress_bar_tracks_worker_ensembles(self) -> None:
+        """Use a busy bar during startup, then real progress until completion."""
+        group = PreflightGroup()
+        self.addCleanup(group.deleteLater)
+        bar = group._test_progress
+        states: list[tuple[bool, int, int]] = []
+
+        def render() -> None:
+            """Record the bar state on each GUI update."""
+            status, details = self.test.status(dark=False)
+            group.set_endurance(
+                status,
+                self.test.button_text(),
+                details=details,
+                busy=self.test.running,
+                progress=self.test.progress,
+            )
+            states.append((bar.isHidden(), bar.maximum(), bar.value()))
+
+        def fake(
+            _config: object, *, on_line: Callable[[str], None], **_: object
+        ) -> dict:
+            """Send the same progress lines as the MATLAB benchmark."""
+            on_line("[endurance] Progress: 0/24")
+            on_line("[endurance] Progress: 12/24")
+            on_line("[endurance] Progress: 24/24")
+            return RESULT
+
+        self.test.changed.connect(render)
+        self._run(fake)
+        self.assertEqual(states[0][:2], (False, 0))
+        self.assertEqual(states[1:4], [(False, 24, n) for n in (0, 12, 24)])
+        self.assertTrue(states[-1][0])
 
     def test_the_worker_gets_the_streams_and_the_folder(self) -> None:
         seen: dict[str, object] = {}
@@ -172,10 +209,12 @@ class EnduranceTestPanelTests(unittest.TestCase):
 
     def test_a_failed_run_shows_the_first_line_of_the_error(self) -> None:
         def boom(*args: object, **kwargs: object) -> None:
-            raise RuntimeError("The benchmark did not finish (exit code 1).\nMATLAB said no")
+            raise RuntimeError(
+                "The benchmark did not finish (exit code 1).\nMATLAB said no"
+            )
 
         self._run(boom)
-        text = self.test.status_html(dark=False)
+        text, _ = self.test.status(dark=False)
         self.assertIn("System test failed", text)
         self.assertIn("did not finish", text)
         self.assertNotIn("MATLAB said no", text)

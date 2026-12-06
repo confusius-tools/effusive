@@ -12,7 +12,7 @@ class ConfigStartupTests(unittest.TestCase):
     """Check startup with compatible and incompatible settings."""
 
     def test_startup_with_saved_storage_folder(self) -> None:
-        """Build the real dock when the saved config has a storage folder."""
+        """Open with a saved folder and refresh the verdict when it changes."""
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
             saved = config.load_default_config()
@@ -36,10 +36,32 @@ class ConfigStartupTests(unittest.TestCase):
                 try:
                     widget = cli.make_main_widget(viewer)
                     widget.deleteLater()
-                    self.assertIn(
-                        "not run for these settings",
-                        widget._sequence_panel.endurance.status_html(dark=False),
+                    panel = widget._sequence_panel
+                    group = panel._preflight_groups[0]
+                    self.assertIn("not run", group._test.text())
+
+                    described = panel.endurance._sequence_and_folder()
+                    assert described is not None
+                    sequence, storage = described
+                    times = endurance.EnduranceTimes(
+                        (0.3,) * 24, 0.6, 1_000_000_000, 0.6, 0.0, 4
                     )
+                    panel.endurance._cache.store(
+                        endurance.signature(sequence, storage),
+                        endurance.judge(times),
+                        budget.free_disk_bytes(str(storage)) or 0,
+                    )
+                    panel.refresh_endurance()
+                    self.assertIn("can run this sequence", group._test.text())
+
+                    other_folder = folder / "other"
+                    other_folder.mkdir()
+                    edit = widget._metadata_panel._storage_edit
+                    edit.setText(str(other_folder))
+                    self.assertIn("not run", group._test.text())
+                    self.assertEqual(group._test.toolTip(), "")
+                    edit.setText(str(folder))
+                    self.assertIn("can run this sequence", group._test.text())
                 finally:
                     viewer.close()
 

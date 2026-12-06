@@ -103,7 +103,7 @@ def run_worker(
                 subprocess, "CREATE_NEW_PROCESS_GROUP", 0
             )
         process = subprocess.Popen(
-            [sys.executable, "-m", "effusive.endurance_worker", json.dumps(full)],
+            [sys.executable, "-u", "-m", "effusive.endurance_worker", json.dumps(full)],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
