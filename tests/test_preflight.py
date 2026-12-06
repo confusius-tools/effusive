@@ -209,6 +209,9 @@ class PanelBudgetTests(unittest.TestCase):
             layout.indexOf(self.group),
         )
         self.assertEqual(self.group._ensemble.text(), "RF ensemble: 0.603 s · 1.10 GiB · 1.82 GiB/s")
+        self.assertEqual(
+            self.group._output_rate.text(), "B-mode / Power Doppler: 1.66 Hz nominal"
+        )
 
     def test_the_inputs_follow_the_controls(self) -> None:
         self.panel._ensemble_slider.setValue(123)
@@ -231,6 +234,12 @@ class PanelBudgetTests(unittest.TestCase):
         self.assertNotEqual(self.group._ensemble.text(), summary)
         self.assertEqual(self.system.preflight_group._checks.text(), self.group._checks.text())
         self.assertEqual(self.system.preflight_group._ensemble.text(), self.group._ensemble.text())
+        self.assertEqual(
+            self.group._output_rate.text(), "B-mode / Power Doppler: 0.829 Hz nominal"
+        )
+        self.assertEqual(
+            self.system.preflight_group._output_rate.text(), self.group._output_rate.text()
+        )
 
     def test_the_streams_chosen_for_recording_set_the_saved_rate(self) -> None:
         # RF is not recorded by default, so the rate starts without it.

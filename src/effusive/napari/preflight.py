@@ -51,6 +51,11 @@ class PreflightGroup(QGroupBox):
         self._checks.setToolTip("Errors block startup; warnings do not.")
         self._ensemble = QLabel()
         self._ensemble.setWordWrap(True)
+        self._output_rate = QLabel()
+        self._output_rate.setWordWrap(True)
+        self._output_rate.setToolTip(
+            "One image of each type per RF ensemble, assuming no stalls."
+        )
         self._test = QLabel()
         self._test.setTextFormat(Qt.TextFormat.RichText)
         self._test.setWordWrap(True)
@@ -66,6 +71,7 @@ class PreflightGroup(QGroupBox):
         )
         layout.addWidget(self._checks)
         layout.addWidget(self._ensemble)
+        layout.addWidget(self._output_rate)
         layout.addWidget(self._test)
         layout.addWidget(self._test_progress)
         layout.addWidget(self.test_button)
@@ -95,6 +101,9 @@ class PreflightGroup(QGroupBox):
             f"RF ensemble: {result.ensemble_period_s:.3g} s · "
             f"{budget.format_bytes(result.rf_ensemble_bytes)} · "
             f"{budget.format_bytes(result.rf_rate_bytes_s)}/s{dma}"
+        )
+        self._output_rate.setText(
+            f"B-mode / Power Doppler: {1 / result.ensemble_period_s:.3g} Hz nominal"
         )
 
     def set_endurance(
