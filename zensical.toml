@@ -1,6 +1,6 @@
 [project]
 site_name = "EffUSIve"
-site_url = "https://effusive.tools"
+site_url = "https://confusius.tools/effusive/"
 site_description = "Acquisition and control application for functional ultrasound imaging data."
 site_author = "Samuel Le Meur-Diebolt"
 copyright = "Copyright © 2026 The EffUSIve developers"

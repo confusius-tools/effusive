@@ -20,7 +20,7 @@ beamforming and acquisition.
 
 ## Documentation
 
-The [EffUSIve documentation](https://effusive.tools/) is currently being
+The [EffUSIve documentation](https://confusius.tools/effusive/) is currently being
 built. Architecture and API references are available; operator guides and interface
 walkthroughs are marked as under construction.
 
@@ -61,5 +61,5 @@ Defaults ship in `src/effusive/default_config.toml`. User settings persist in
 Config covers probe defaults, acquisition settings, storage path,
 simulate mode, z-stack defaults, BIDS-like metadata, and the last crop ROI.
 
-See [the configuration guide](https://effusive.tools/user-guide/configuration/)
+See [the configuration guide](https://confusius.tools/effusive/user-guide/configuration/)
 for more about system paths and saved settings.
