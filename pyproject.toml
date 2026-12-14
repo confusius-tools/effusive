@@ -40,6 +40,7 @@ dev = [
     "prek>=0.3.6",
     "ty>=0.0.61",
     "zensical>=0.0.66",
+    "mike",
 ]
 
 [tool.numpydoc_validation]
@@ -55,3 +56,6 @@ checks = [
     "EX01",
 ]
 numpydoc_validation_checks = ["all", "GL01", "ES01", "SA01", "EX01"]
+
+[tool.uv.sources]
+mike = { git = "https://github.com/squidfunk/mike.git" }

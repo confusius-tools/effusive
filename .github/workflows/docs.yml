@@ -1,5 +1,8 @@
 name: Docs
 
+# Versioned docs on the `gh-pages` branch, served at confusius.tools/effusive
+# because the organization site (confusius-tools.github.io) owns that domain.
+# `main` deploys `dev`; `v*` tags deploy the version and move `latest` to it.
 on:
   push:
     branches: [main]
@@ -15,42 +18,82 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v8.1.0
         with:
           python-version: "3.11"
-      - run: |
+
+      # The full project needs MATLAB, so install only what the docs import.
+      - name: Install dependencies
+        run: |
           uv sync --frozen --only-group dev
           uv pip install "napari[all]>=0.9.0" "numpy>=1.24" "platformdirs>=3.0" "pyserial>=3.5" "tomli-w>=1.0"
-      - run: uv run --no-sync zensical build --clean --strict
-      - uses: actions/upload-artifact@v4
-        with:
-          name: site-${{ github.sha }}
-          path: site/
-          retention-days: 14
+
+      - name: Build documentation
+        run: uv run --no-sync zensical build --clean --strict
 
   deploy:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    # Every deploy pushes to `gh-pages`: queue them and never cancel one halfway.
     concurrency:
-      group: github-pages
+      group: docs-publish
+      queue: max
       cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     permissions:
-      contents: read
-      pages: write
-      id-token: write
+      contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      # Credentials stay configured so that mike and the deduplication step can push.
+      - uses: actions/checkout@v7
         with:
-          name: site-${{ github.sha }}
-          path: site/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v8.1.0
         with:
-          path: site/
-      - uses: actions/deploy-pages@v4
-        id: deployment
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          uv sync --frozen --only-group dev
+          uv pip install "napari[all]>=0.9.0" "numpy>=1.24" "platformdirs>=3.0" "pyserial>=3.5" "tomli-w>=1.0"
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          # mike commits to the local `gh-pages`; start from the published one.
+          if git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
+            git fetch origin gh-pages:gh-pages
+          fi
+
+      - name: Deploy dev docs
+        if: github.ref == 'refs/heads/main'
+        run: |
+          uv run --no-sync mike deploy --config-file zensical.toml --branch gh-pages --update-aliases dev
+          # Until a release creates `latest`, the site root redirects to `dev`.
+          if ! git show gh-pages:versions.json | grep -q '"latest"'; then
+            uv run --no-sync mike set-default --config-file zensical.toml --branch gh-pages dev
+          fi
+
+      - name: Deploy release docs
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          uv run --no-sync mike deploy --config-file zensical.toml --branch gh-pages --update-aliases "$VERSION" latest
+          uv run --no-sync mike set-default --config-file zensical.toml --branch gh-pages latest
+
+      - name: Deduplicate published assets and push
+        run: |
+          git worktree add /tmp/gh-pages gh-pages
+          python tools/deduplicate_docs_assets.py /tmp/gh-pages
+          git -C /tmp/gh-pages add -A
+          if ! git -C /tmp/gh-pages diff --cached --quiet; then
+            git -C /tmp/gh-pages commit -m "chore: deduplicate documentation assets"
+          fi
+          git -C /tmp/gh-pages push origin gh-pages
