@@ -30,7 +30,7 @@ jobs:
       # The full project needs MATLAB, so install only what the docs import.
       - name: Install dependencies
         run: |
-          uv sync --frozen --only-group dev
+          uv sync --frozen --only-group dev --only-group docs
           uv pip install "napari[all]>=0.9.0" "numpy>=1.24" "platformdirs>=3.0" "pyserial>=3.5" "tomli-w>=1.0"
 
       - name: Build documentation
@@ -60,7 +60,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          uv sync --frozen --only-group dev
+          uv sync --frozen --only-group dev --only-group docs
           uv pip install "napari[all]>=0.9.0" "numpy>=1.24" "platformdirs>=3.0" "pyserial>=3.5" "tomli-w>=1.0"
 
       - name: Configure Git

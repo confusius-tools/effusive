@@ -363,12 +363,14 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "mike" },
     { name = "mkdocstrings", extra = ["python"] },
     { name = "mkdocstrings-matlab" },
     { name = "prek" },
     { name = "ty" },
     { name = "zensical" },
+]
+docs = [
+    { name = "mike" },
 ]
 
 [package.metadata]
@@ -384,13 +386,13 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "mike", git = "https://github.com/squidfunk/mike.git" },
     { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.3" },
     { name = "mkdocstrings-matlab", specifier = ">=2.1.0" },
     { name = "prek", specifier = ">=0.3.6" },
     { name = "ty", specifier = ">=0.0.61" },
     { name = "zensical", specifier = ">=0.0.66" },
 ]
+docs = [{ name = "mike", git = "https://github.com/squidfunk/mike.git" }]
 
 [[package]]
 name = "executing"
