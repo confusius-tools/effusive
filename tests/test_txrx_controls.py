@@ -244,39 +244,63 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         self.assertIn("→", self.panel._fps_spinbox.toolTip())
 
     def test_a_faster_rate_clamps_depth_and_updates_preflight(self) -> None:
-        """Rate wins, and the worker-facing slider and displayed depth agree."""
-        self.panel._depth_slider.setValue(500)
+        """Rate wins, and the worker-facing depth and displayed depth agree."""
+        block = self.panel._block_mm
+        self.panel._depth_spinbox.setValue(50.0)
         self.owner._log_queue.reset_mock()
         _type_rate(self.panel._fps_spinbox, "50000")
         self.assertEqual(self.panel._fps_slider.period_us(), 20)
-        self.assertEqual(self.panel._depth_slider.value(), 123)
-        self.assertEqual(self.panel._depth_spinbox.value(), 12.3)
-        self.assertEqual(self.owner._config.sequence.imaging_depth_mm, 12.3)
+        # At 20 us, four blocks (12.37 mm) fit and five do not.
+        self.assertEqual(self.panel._depth_slider.value(), 4)
+        self.assertAlmostEqual(self.panel.depth_mm(), 4 * block)
+        self.assertEqual(self.panel._depth_spinbox.value(), 12.37)
+        self.assertAlmostEqual(self.owner._config.sequence.imaging_depth_mm, 4 * block)
         self.assertIn(
             "Imaging depth reduced", self.owner._log_queue.put.call_args_list[0].args[0]
         )
 
         self.panel._depth_spinbox.setValue(50.0)
-        self.assertEqual(self.panel._depth_spinbox.value(), 12.3)
-        self.panel._depth_slider.setValue(50)
-        self.assertEqual(self.panel.acquisition_inputs().depth_mm, 5.0)
+        self.assertEqual(self.panel._depth_spinbox.value(), 12.37)
+        self.panel._depth_slider.setValue(2)
+        self.assertAlmostEqual(self.panel.acquisition_inputs().depth_mm, 2 * block)
         self.assertEqual(self.panel.budget.n_samples, 256)
         self.assertNotIn("period", {f.key for f in self.panel.budget.errors})
 
         _type_rate(self.panel._fps_spinbox, "15000")
-        # At 67 us the window of a 50 mm request would need 69.6 us, so the cap is
-        # 49.4 mm.
-        self.assertEqual(self.panel._depth_spinbox.maximum(), 49.4)
-        self.assertEqual(self.panel._depth_spinbox.value(), 5.0)
+        self.assertEqual(self.panel._depth_slider.maximum(), 15)
+        self.assertEqual(self.panel._depth_spinbox.maximum(), 46.39)
+        self.assertEqual(self.panel._depth_spinbox.value(), 6.18)
 
+    def test_a_typed_depth_snaps_up_to_a_whole_block(self) -> None:
+        """10 mm is between three and four blocks, so it takes four."""
+        self.panel._depth_spinbox.setValue(10.0)
+        self.assertEqual(self.panel._depth_slider.value(), 4)
+        self.assertEqual(self.panel._depth_spinbox.value(), 12.37)
+        # The arrows move by one block, and the rounded value stays in its block.
+        self.panel._depth_spinbox.stepBy(1)
+        self.assertEqual(self.panel._depth_slider.value(), 5)
+        self.panel._depth_spinbox.stepBy(-1)
+        self.assertEqual(self.panel._depth_slider.value(), 4)
+        self.assertIn("steps of 3.09 mm", self.panel._depth_spinbox.toolTip())
+
+    def test_a_new_block_size_keeps_the_requested_depth(self) -> None:
+        """Changing the frequency and back gives the same depth, without creeping up."""
+        self.panel._depth_slider.setValue(5)
+        depth = self.panel.depth_mm()
+        self.panel._freq_slider.setValue(20000)
+        # The blocks are shorter, so the depth is rounded up to the new blocks.
+        self.assertGreaterEqual(self.panel.depth_mm(), depth)
+        self.assertLess(self.panel.depth_mm(), depth + self.panel._block_mm)
+        self.panel._freq_slider.setValue(15625)
+        self.assertAlmostEqual(self.panel.depth_mm(), depth)
 
     def test_startup_clamps_a_depth_from_worker_settings(self) -> None:
         """Clamp both controls before the owner has assigned its Sequence panel."""
         self.owner._worker_cfg = {"desiredEndDepthMm": 50.0, "txrxPeriodUs": 20}
         panel = SequencePanel(self.owner)
         self.addCleanup(panel.deleteLater)
-        self.assertEqual(panel._depth_spinbox.value(), 12.3)
-        self.assertEqual(panel._depth_slider.value(), 123)
+        self.assertEqual(panel._depth_spinbox.value(), 12.37)
+        self.assertEqual(panel._depth_slider.value(), 4)
         self.assertNotIn("period", {f.key for f in panel.budget.errors})
 
 
@@ -333,18 +357,24 @@ class SoundSpeedControlTests(unittest.TestCase):
         """The in-memory config follows, and the change is logged."""
         self.panel._sound_speed_spinbox.setValue(1480.0)
         self.assertEqual(self.owner._config.sequence.sound_speed_m_s, 1480.0)
-        logged = self.owner._log_queue.put.call_args_list[-1].args[0]
-        self.assertIn("Speed of sound", logged)
+        # The shorter blocks can move the depth too, which is logged after it.
+        logged = next(
+            call.args[0]
+            for call in self.owner._log_queue.put.call_args_list
+            if "Speed of sound" in call.args[0]
+        )
         self.assertIn("1480 m/s", logged)
 
     def test_changing_it_moves_the_depth_limit(self) -> None:
-        """A slower sound speed shortens the depth that fits the same period."""
+        """A slower sound speed shortens the blocks and the depth that fits."""
         self.panel._depth_spinbox.setValue(50.0)
+        self.assertEqual(self.panel._depth_spinbox.value(), 46.39)
         self.panel._sound_speed_spinbox.setValue(1480.0)
-        self.assertEqual(self.panel._depth_spinbox.value(), 48.4)
+        self.assertEqual(self.panel._depth_slider.value(), 15)
+        self.assertEqual(self.panel._depth_spinbox.value(), 45.47)
         self.assertEqual(self.panel._fps_spinbox.period_us(), 67)
         self.panel._sound_speed_spinbox.setValue(1540.0)
-        self.assertEqual(self.panel._depth_spinbox.maximum(), 50.0)
+        self.assertEqual(self.panel._depth_spinbox.maximum(), 47.31)
         self.assertIn("1540 m/s", self.panel._depth_spinbox.toolTip())
 
     def test_the_reset_restores_the_shipped_speed(self) -> None:

@@ -219,7 +219,9 @@ class PanelBudgetTests(unittest.TestCase):
         self.panel._sound_speed_spinbox.setValue(1540.0)
         inputs = self.panel.acquisition_inputs()
         self.assertEqual(inputs.n_repeats, 123)
-        self.assertEqual(inputs.depth_mm, 20.0)
+        # 20 mm snaps up to seven blocks, which stay seven at 1540 m/s.
+        self.assertAlmostEqual(inputs.depth_mm, 7 * self.panel._block_mm)
+        self.assertEqual(inputs.depth_mm, self.panel.depth_mm())
         self.assertEqual(inputs.sound_speed_m_s, 1540.0)
         self.assertEqual(inputs.txrx_period_us, self.panel._fps_slider.period_us())
 

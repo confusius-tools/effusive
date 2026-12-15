@@ -54,7 +54,7 @@ def build_worker_config(widget: "EffusiveWidget") -> dict:
     config["nTransmissions"] = sp._tx_count_slider.value()
     config["nRepeats"] = sp._ensemble_slider.value()
     config["planewaveOpeningAngle"] = sp._angle_slider.value()
-    config["desiredEndDepthMm"] = sp._depth_slider.value() / 10.0
+    config["desiredEndDepthMm"] = sp.depth_mm()
     config["soundSpeed"] = sp._sound_speed_spinbox.value()
     config["tgcGain"] = tgc_points[0]
     config["tgcControlPoints"] = tgc_points

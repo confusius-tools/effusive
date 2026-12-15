@@ -586,7 +586,7 @@ def update_config_from_widget(widget: "EffusiveWidget") -> None:
         probe.n_repeats = sp._ensemble_slider.value()
         probe.planewave_opening_angle_deg = sp._angle_slider.value()
         cfg.sequence.transmit_pulse_length = sp._pulse_slider.value()
-        cfg.sequence.imaging_depth_mm = sp._depth_slider.value() / 10.0
+        cfg.sequence.imaging_depth_mm = sp.depth_mm()
         cfg.sequence.sound_speed_m_s = sp._sound_speed_spinbox.value()
 
     if hasattr(widget, "_processing_panel"):

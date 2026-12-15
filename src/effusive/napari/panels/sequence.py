@@ -42,7 +42,7 @@ RESOURCES_MAX_AGE_S = 3.0
 # The frame-rate controls span the sequencer's shortest period to 1 kHz.
 MIN_PERIOD_US = txrx_timing.MIN_TXRX_PERIOD_US
 MAX_PERIOD_US = 1000
-MAX_DEPTH_TENTHS_MM = 500
+MAX_DEPTH_MM = 50.0
 
 
 class SequencePanel(QWidget):
@@ -251,21 +251,23 @@ class SequencePanel(QWidget):
             form, self._startup_only_labels, "Opening angle:", angle_row
         )
 
+        # The depth is a whole number of the 128-sample blocks VSX acquires: the slider
+        # counts blocks and the spin box shows their depth. The requested depth is kept
+        # apart, so that the frequency, sampling mode or speed of sound can change the
+        # block size and back without the depth creeping up.
         depth_row = QHBoxLayout()
         self._depth_slider = QSlider(Qt.Orientation.Horizontal)
-        self._depth_slider.setRange(10, MAX_DEPTH_TENTHS_MM)
-        default_depth = float(
+        self._requested_depth_mm = float(
             widget._worker_cfg.get(
                 "desiredEndDepthMm", widget._config.sequence.imaging_depth_mm
             )
         )
-        self._depth_slider.setValue(round(default_depth * 10))
+        self._block_mm = 1.0
         self._depth_spinbox = QDoubleSpinBox()
-        self._depth_spinbox.setRange(1.0, MAX_DEPTH_TENTHS_MM / 10)
-        self._depth_spinbox.setDecimals(1)
-        self._depth_spinbox.setSingleStep(0.1)
+        self._depth_spinbox.setDecimals(2)
         self._depth_spinbox.setSuffix(" mm")
-        self._depth_spinbox.setValue(default_depth)
+        # Snap once the value is entered, not on every keystroke.
+        self._depth_spinbox.setKeyboardTracking(False)
         depth_row.addWidget(self._depth_slider)
         depth_row.addWidget(self._spinbox_field(self._depth_spinbox))
         add_labeled_form_row(
@@ -298,16 +300,14 @@ class SequencePanel(QWidget):
             self._spinbox_field(self._sound_speed_spinbox),
         )
 
-        self._max_depth_mm = MAX_DEPTH_TENTHS_MM / 10
+        self._max_depth_mm = MAX_DEPTH_MM
         self._update_depth_limits()
         self._freq_slider.valueChanged.connect(lambda *_: self._update_depth_limits())
-        self._depth_slider.valueChanged.connect(lambda *_: self._update_depth_tooltip())
-        self._depth_slider.valueChanged.connect(
-            lambda v: commands.handle_imaging_depth(widget, v)
+        self._probe_combo.currentTextChanged.connect(
+            lambda *_: self._update_depth_limits()
         )
-        self._depth_spinbox.valueChanged.connect(
-            lambda value: self._depth_slider.setValue(round(value * 10))
-        )
+        self._depth_slider.valueChanged.connect(self._on_depth_blocks_changed)
+        self._depth_spinbox.valueChanged.connect(self._on_depth_typed)
 
         self._startup_only_widgets = [
             self._probe_combo,
@@ -475,8 +475,9 @@ class SequencePanel(QWidget):
             n_transmissions=self._tx_count_slider.value(),
             n_repeats=self._ensemble_slider.value(),
             txrx_period_us=self._fps_slider.period_us(),
-            depth_mm=self._depth_spinbox.value(),
+            depth_mm=self.depth_mm(),
             sound_speed_m_s=self._sound_speed_spinbox.value(),
+            echo_delay_us=budget.echo_delay_us(self._probe_combo.currentText()),
             save_rf=True if data is None else data._save_rf_checkbox.isChecked(),
             save_bf=True if data is None else data._save_bf_checkbox.isChecked(),
             save_pdi=True if data is None else data._save_pdi_checkbox.isChecked(),
@@ -564,48 +565,107 @@ class SequencePanel(QWidget):
         )
         self._update_depth_limits()
 
-    def _update_depth_limits(self) -> None:
-        """Cap the depth at what the receive window can reach before the next transmit.
+    def depth_mm(self) -> float:
+        """Return the imaging depth: the depth of the blocks VSX acquires.
 
-        The echo from the end of the window has to return before the next transmit.
-        The window is deeper than the depth requested, because VSX takes samples in
-        blocks of 128, so the cap follows the transmit frequency and the sampling mode
-        as well as the period and the speed of sound. The frame rate is the acoustic
-        safety parameter, so it is never changed for the depth: raising it lowers the
-        depth, which is logged.
+        Returns
+        -------
+        float
+            Depth [mm].
+        """
+        return self._depth_slider.value() * self._block_mm
+
+    def _on_depth_blocks_changed(self, n_blocks: int) -> None:
+        """Take a depth chosen on the slider as the requested depth.
+
+        Parameters
+        ----------
+        n_blocks : int
+            Number of 128-sample blocks.
+        """
+        self._requested_depth_mm = n_blocks * self._block_mm
+        self._show_depth()
+
+    def _on_depth_typed(self, value: float) -> None:
+        """Snap a depth entered in the spin box up to a whole number of blocks.
+
+        Parameters
+        ----------
+        value : float
+            Depth entered [mm].
+        """
+        # The spin box rounds the depth it shows, so a shown block depth can sit just
+        # above the boundary; half its last digit keeps it in its block.
+        half_digit = 0.5 * 10 ** -self._depth_spinbox.decimals()
+        n_blocks = budget.depth_blocks(value - half_digit, self._block_mm)
+        self._requested_depth_mm = n_blocks * self._block_mm
+        if n_blocks == self._depth_slider.value():
+            # The slider does not move, so put the snapped depth back by hand.
+            self._show_depth()
+        else:
+            self._depth_slider.setValue(n_blocks)
+
+    def _show_depth(self) -> None:
+        """Show the depth of the slider's blocks and pass it on."""
+        depth = self.depth_mm()
+        self._depth_spinbox.blockSignals(True)
+        self._depth_spinbox.setValue(depth)
+        self._depth_spinbox.blockSignals(False)
+        if depth != self._widget._config.sequence.imaging_depth_mm:
+            commands.handle_imaging_depth(self._widget, depth)
+        self._update_depth_tooltip()
+
+    def _update_depth_limits(self) -> None:
+        """Size the depth blocks and cap the depth at what fits the TX/RX period.
+
+        VSX acquires 128-sample blocks, whose depth follows the transmit frequency,
+        the sampling mode and the speed of sound. The echo from the end of the window
+        has to return before the next transmit, so the period caps the number of
+        blocks. The frame rate is the acoustic safety parameter, so it is never
+        changed for the depth: raising it lowers the depth, which is logged.
         """
         period_us = self._fps_slider.period_us()
         sound_speed = self._sound_speed_spinbox.value()
-        frequency_mhz = self._freq_slider.value() / 1000.0
-        mode = budget.default_sampling_mode(self._probe_combo.currentText())
-        max_depth = budget.max_depth_tenths_mm(
-            period_us, frequency_mhz, mode, sound_speed, MAX_DEPTH_TENTHS_MM
-        )
-        if self._depth_slider.value() > max_depth:
-            ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-            self._widget._log_queue.put(
-                f"[{ts}] [viewer] Imaging depth reduced to {max_depth / 10:.1f} mm "
-                f"for the {period_us} µs TX/RX period at {sound_speed:.0f} m/s.\n"
-            )
-        self._depth_slider.setMaximum(max_depth)
-        self._depth_spinbox.setMaximum(max_depth / 10)
-        self._max_depth_mm = max_depth / 10
-        self._update_depth_tooltip()
-
-    def _update_depth_tooltip(self) -> None:
-        """Say how deep the depth limit is, and how deep the window really goes."""
-        period_us = self._fps_slider.period_us()
-        sound_speed = self._sound_speed_spinbox.value()
-        reached = budget.acquired_depth_mm(
+        probe_name = self._probe_combo.currentText()
+        self._block_mm = budget.depth_block_mm(
             self._freq_slider.value() / 1000.0,
-            budget.default_sampling_mode(self._probe_combo.currentText()),
-            self._depth_spinbox.value(),
+            budget.default_sampling_mode(probe_name),
             sound_speed,
         )
+        max_blocks = budget.max_depth_blocks(
+            period_us,
+            self._block_mm,
+            sound_speed,
+            budget.echo_delay_us(probe_name),
+            MAX_DEPTH_MM,
+        )
+        n_blocks = budget.depth_blocks(self._requested_depth_mm, self._block_mm)
+        if n_blocks > max_blocks:
+            n_blocks = max_blocks
+            ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
+            self._widget._log_queue.put(
+                f"[{ts}] [viewer] Imaging depth reduced to "
+                f"{max_blocks * self._block_mm:.2f} mm for the {period_us} µs TX/RX "
+                f"period at {sound_speed:.0f} m/s.\n"
+            )
+        self._max_depth_mm = max_blocks * self._block_mm
+        for control in (self._depth_slider, self._depth_spinbox):
+            control.blockSignals(True)
+        self._depth_slider.setRange(1, max_blocks)
+        self._depth_slider.setValue(n_blocks)
+        self._depth_spinbox.setRange(self._block_mm, self._max_depth_mm)
+        self._depth_spinbox.setSingleStep(self._block_mm)
+        for control in (self._depth_slider, self._depth_spinbox):
+            control.blockSignals(False)
+        self._show_depth()
+
+    def _update_depth_tooltip(self) -> None:
+        """Say how the depth steps and how deep it can go."""
         note = (
-            f"Maximum depth at {period_us} \u00b5s and {sound_speed:.0f} m/s: "
-            f"{self._max_depth_mm:.1f} mm. VSX takes samples in blocks of 128, so "
-            f"this depth acquires down to {reached:.1f} mm."
+            f"Imaging depth, in steps of {self._block_mm:.2f} mm because VSX "
+            f"records in blocks of 128 samples. Maximum {self._max_depth_mm:.2f} mm "
+            f"at {self._fps_slider.period_us()} \u00b5s and "
+            f"{self._sound_speed_spinbox.value():.0f} m/s."
         )
         self._depth_slider.setToolTip(note)
         self._depth_spinbox.setToolTip(note)
@@ -654,8 +714,9 @@ class SequencePanel(QWidget):
         self._angle_slider.setValue(probe.planewave_opening_angle_deg)
         self._pulse_slider.setValue(seq.transmit_pulse_length)
         self._sound_speed_spinbox.setValue(seq.sound_speed_m_s)
-        self._depth_spinbox.setValue(seq.imaging_depth_mm)
-        seq.imaging_depth_mm = self._depth_spinbox.value()
+        self._requested_depth_mm = seq.imaging_depth_mm
+        self._update_depth_limits()
+        seq.imaging_depth_mm = self.depth_mm()
 
         widget._config.probe_defaults[probe_name] = probe
         widget._config.sequence = seq

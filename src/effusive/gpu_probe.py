@@ -246,6 +246,7 @@ def _inputs_from_args(args: argparse.Namespace) -> budget.AcquisitionInputs:
         txrx_period_us=period_us,
         depth_mm=args.depth or config.sequence.imaging_depth_mm,
         sound_speed_m_s=config.sequence.sound_speed_m_s,
+        echo_delay_us=budget.echo_delay_us(config.system.default_probe),
     )
 
 

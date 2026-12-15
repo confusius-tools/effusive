@@ -545,7 +545,7 @@ function [Resource, ReceiveSpec, Receive] = cfConfigureRcvDataPlayback(Resource,
     Resource.RcvBuffer(1).colsPerFrame = nChannels;
     Resource.RcvBuffer(1).numFrames = nFrames;
 
-    endDepth = ReceiveSpec.lensOffset + ReceiveSpec.endDepthWavelengths;
+    endDepth = ReceiveSpec.echoDelayWavelengths + ReceiveSpec.endDepthWavelengths;
     for iReceive = 1:numel(Receive)
         Receive(iReceive).callMediaFunc = 0;
         Receive(iReceive).endDepth = endDepth;

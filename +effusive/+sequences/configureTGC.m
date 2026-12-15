@@ -4,8 +4,8 @@ function TGC = configureTGC(ReceiveSpec, Trans)
 % Parameters
 % ----------
 % ReceiveSpec : struct
-%     EchoFrame receive specification; tgcGain and endDepthWavelengths
-%     used.
+%     EchoFrame receive specification; tgcGain, echoDelayWavelengths and
+%     endDepthWavelengths used.
 % Trans : struct
 %     Verasonics transducer structure. Not directly referenced in this function, but
 %     must be present in the workspace for `computeTGCWaveform` to access
@@ -33,6 +33,7 @@ end
     else
         TGC(1).CntrlPts = [1,1,1,1,1,1,1,1] .* ReceiveSpec.tgcGain;
     end
-    TGC(1).rangeMax = ReceiveSpec.endDepthWavelengths;
+    % The range counts from the transmit, so it ends where the receive window ends.
+    TGC(1).rangeMax = ReceiveSpec.echoDelayWavelengths + ReceiveSpec.endDepthWavelengths;
     TGC(1).Waveform = computeTGCWaveform(TGC(1));
 end

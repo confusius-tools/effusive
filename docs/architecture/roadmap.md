@@ -396,13 +396,25 @@ Simulation uses the same EchoFrame reconstruction path.
 - The real fast limit is the event duration plus overhead (transmit, the receive window,
   TPC and receive-profile transitions, TGC settling), which VSX checks and reports with
   a `missedTimeToNextAcq` warning. The depth cap is the round trip to the end of the
-  receive window at the sequence's speed of sound, not to the requested depth: VSX takes
-  samples in multiples of 128, so the window is deeper than requested (12.4 mm for a
-  requested 12 mm, and 52.6 mm for 50 mm, which needs 69.6 µs, not the 67 µs of the
-  requested depth). The cap depends on the transmit frequency and the sampling mode for
-  that reason, and is the deepest requested depth, in steps of 0.1 mm, whose window fits
-  (49.4 mm at 67 µs and 1510 m/s). VSX still adds transmit and overhead time, so this
+  receive window at the sequence's speed of sound, plus the echo delay below. VSX takes
+  samples in blocks of 128, so the depth control only offers whole blocks: the slider
+  counts blocks and the spin box shows their depth (3.09 mm each for the L22-14v at
+  15.625 MHz, BS100BW and 1510 m/s, so the default 12 mm is 12.37 mm). A typed depth
+  snaps up to the next block. The block depends on the transmit frequency, the sampling
+  mode and the speed of sound, and the requested depth is kept apart so that changing
+  them and back does not move it. The cap is the most blocks whose window fits (15, or
+  46.39 mm, at 67 µs and 1510 m/s). VSX still adds transmit and overhead time, so this
   remains a lower bound on the period.
+- An echo peaks later than its time of flight: it crosses the lens twice, and the pulse
+  envelope peaks `TW.peak` after the transmit starts. MATLAB starts the receive window
+  that much later (`computeEchoDelay`: the lens in wavelengths plus half `TW.peak`), so
+  that the first sample is depth 0 for the reconstruction. A VSX simulation of a point
+  scatterer, beamformed by EchoFrame, puts it within one grid step (0.05 mm) of its true
+  depth; the window offset used before put it 0.3 mm too deep. The lens correction is
+  rescaled to the sequence's speed of sound, because `computeTrans` takes it from the
+  base workspace or 1540 m/s. Python uses the lens delay of each probe and an upper
+  bound of 0.7 µs on `TW.peak` (`budget.echo_delay_us`), so the cap can be one block
+  short of what fits exactly.
 - Increasing the rate reduces the maximum depth. If the current depth exceeds that
   maximum, the controls reduce it and log the change. Slowing down allows deeper
   settings without changing the current depth.

@@ -95,21 +95,24 @@ def quantize_txrx_rate(rate_hz: float) -> TxrxTiming:
 
 
 def min_txrx_period_us(
-    depth_mm: float, sound_speed_m_s: float = DEFAULT_SOUND_SPEED_M_S
+    depth_mm: float,
+    sound_speed_m_s: float = DEFAULT_SOUND_SPEED_M_S,
+    echo_delay_us: float = 0.0,
 ) -> int:
     """Return the shortest period that lets an echo from the full depth return.
 
-    This is the round trip to the requested imaging depth. It is a lower bound: the
-    receive window is a little longer, because VSX takes the number of samples in
-    multiples of 128 and the sequence starts at the start depth, and VSX also needs
-    time for the transmit. VSX checks the real limit itself.
+    This is the round trip to `depth_mm`, plus the delay the lens and the pulse add
+    to every echo (see `budget.echo_delay_us`). It is a lower bound: VSX also needs
+    time for the transmit, and checks the real limit itself.
 
     Parameters
     ----------
     depth_mm : float
-        Imaging depth [mm].
+        Depth the receive window reaches [mm].
     sound_speed_m_s : float, default: 1510.0
         Speed of sound [m/s].
+    echo_delay_us : float, default: 0.0
+        Delay of the echo peak beyond the time of flight [us].
 
     Returns
     -------
@@ -119,10 +122,13 @@ def min_txrx_period_us(
     Raises
     ------
     ValueError
-        If `depth_mm` or `sound_speed_m_s` is not positive.
+        If `depth_mm` or `sound_speed_m_s` is not positive, or `echo_delay_us` is
+        negative.
     """
     if depth_mm <= 0 or sound_speed_m_s <= 0:
         raise ValueError("The depth and the speed of sound must be positive.")
-    round_trip_us = 2 * depth_mm * 1e3 / sound_speed_m_s
+    if echo_delay_us < 0:
+        raise ValueError(f"The echo delay must not be negative, got {echo_delay_us}.")
+    round_trip_us = 2 * depth_mm * 1e3 / sound_speed_m_s + echo_delay_us
     # A depth on the boundary can round one ULP above an integer period.
     return max(MIN_TXRX_PERIOD_US, math.ceil(math.nextafter(round_trip_us, 0.0)))

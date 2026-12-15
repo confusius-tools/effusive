@@ -150,6 +150,13 @@ end
         case {'L22-14v', 'L35-16vX'}
             % Use VSX computeTrans for standard Verasonics probes.
             Trans = computeTrans(struct(name=probeName, units='mm'));
+            % computeTrans gives the lens as a path in tissue at the speed of sound
+            % of the base-workspace `Resource`, or 1540 m/s without one. The lens
+            % delay is a fixed time, so rescale that path to c0.
+            % shortcut: VSX gives some lenses as a fixed path (0.1 mm on the
+            % L35-16vX), assumed here to hold at that speed too; the error is
+            % under 0.01 mm, so revisit only for a probe with a thick fixed lens.
+            Trans.lensCorrection = Trans.lensCorrection * options.c0 / computeTransSoundSpeed();
         case 'MiniProbe'
             % MiniProbe requires manual configuration with custom mapping.
             Trans = effusive.sequences.configureMiniProbeTransducer();
@@ -180,13 +187,19 @@ end
         options.c0 ...
     );
 
+    % Transmit waveform. The receive window starts at the echo delay it causes.
+    TW = effusive.sequences.configureTransmitWaveform( ...
+        Trans.frequency * 1e6, TransmitSpec.transmitPulseLength ...
+    );
+    echoDelayWavelengths = effusive.sequences.computeEchoDelay(Trans, TW, options.c0);
+
     % numRcvChannels is a Vantage hardware constant, also set in configureResource.
     numRcvChannels = 128;
     ReceiveSpec = effusive.sequences.configureReceiveSpec( ...
         Trans.numelements, ...
         numRcvChannels, ...
         Trans.frequency, ...
-        Trans.lensCorrection, ...
+        echoDelayWavelengths, ...
         options.c0, ...
         options.samplingMode, ...
         options.receiveAperturePercentage, ...
@@ -240,11 +253,6 @@ end
         );
     end
 
-    % Transmit waveform.
-    TW = effusive.sequences.configureTransmitWaveform( ...
-        ProbeSpec.Fc, TransmitSpec.transmitPulseLength ...
-    );
-
     % Transmit beam steering.
     TX = effusive.sequences.configureTransmitBeams( ...
         TransmitSpec, Trans, Resource, ReceiveSpec ...
@@ -295,4 +303,21 @@ end
         ReceiveSpec=ReceiveSpec, ...
         ReconSpec=ReconSpec ...
     );
+end
+
+function c = computeTransSoundSpeed()
+% Return the speed of sound that `computeTrans` used [m/s].
+%
+% This mirrors how `computeTrans` (Vantage `Utilities/computeTrans.m`) picks it:
+% `Resource.Parameters.speedOfSound` from the base workspace, or 1540 m/s.
+%
+% Returns
+% -------
+% c : double
+%     Speed of sound [m/s].
+    c = 1540;
+    if evalin('base', ['exist(''Resource'', ''var'') && isfield(Resource, ''Parameters'') ' ...
+            '&& isfield(Resource.Parameters, ''speedOfSound'')'])
+        c = evalin('base', 'Resource.Parameters.speedOfSound');
+    end
 end

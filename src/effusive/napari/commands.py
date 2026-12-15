@@ -445,30 +445,27 @@ def handle_opening_angle(widget: "EffusiveWidget", value: int) -> None:
         )
 
 
-def handle_imaging_depth(widget: "EffusiveWidget", value: int) -> None:
-    """Handle an imaging depth change from the depth slider.
+def handle_imaging_depth(widget: "EffusiveWidget", depth_mm: float) -> None:
+    """Record an imaging depth chosen in the Sequence panel.
 
     Parameters
     ----------
     widget : EffusiveWidget
-        Widget instance owning the depth controls and command channel.
-    value : int
-        New imaging depth in tenths of millimetres (slider units; divide by 10 for mm).
+        Widget instance owning the configuration and the log.
+    depth_mm : float
+        New imaging depth, a whole number of 128-sample blocks [mm].
 
     Returns
     -------
     None
-        This helper updates the depth spin box and writes a shared-memory command.
+        This helper updates the configuration and logs the change while running.
     """
-    depth = value / 10.0
-    widget._sequence_panel._depth_spinbox.blockSignals(True)
-    widget._sequence_panel._depth_spinbox.setValue(depth)
-    widget._sequence_panel._depth_spinbox.blockSignals(False)
-    widget._config.sequence.imaging_depth_mm = depth
+    widget._config.sequence.imaging_depth_mm = depth_mm
     if widget._shared_memory_segments:
         ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
         widget._log_queue.put(
-            f"[{ts}] [viewer] Imaging depth → {depth:.1f} mm (applies on next start).\n"
+            f"[{ts}] [viewer] Imaging depth → {depth_mm:.2f} mm "
+            "(applies on next start).\n"
         )
 
 

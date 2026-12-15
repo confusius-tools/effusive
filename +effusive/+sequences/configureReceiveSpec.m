@@ -1,5 +1,5 @@
 function ReceiveSpec = configureReceiveSpec( ...
-    numElements, numRcvChannels, transFrequencyMHz, lensCorrection, c0, ...
+    numElements, numRcvChannels, transFrequencyMHz, echoDelayWavelengths, c0, ...
     samplingMode, aperturePercentage, startDepthMm, desiredEndDepthMm, ...
     nTransmissions, nRepeats, txrxPeriodUs, tgcGain, tgcControlPoints, nBuffers ...
 )
@@ -13,8 +13,11 @@ function ReceiveSpec = configureReceiveSpec( ...
 %     Number of hardware receive channels.
 % transFrequencyMHz : float
 %     Transducer center frequency [MHz].
-% lensCorrection : float
-%     Lens correction depth offset [wavelengths].
+% echoDelayWavelengths : float
+%     Delay between the start of the transmit and the peak of an echo from depth 0,
+%     as a depth [wavelengths]: the one-way lens correction plus half the pulse peak
+%     (`TW.peak`). The receive window starts this much later, so that its first
+%     sample is depth 0 for the reconstruction. See `computeEchoDelay`.
 % c0 : float
 %     Speed of sound [m/s].
 % samplingMode : {'BS50BW', 'BS67BW', 'BS100BW', 'NS200BW'}
@@ -48,7 +51,7 @@ arguments
     numElements (1,1) double
     numRcvChannels (1,1) double
     transFrequencyMHz (1,1) double
-    lensCorrection (1,1) double
+    echoDelayWavelengths (1,1) double
     c0 (1,1) double
     samplingMode (1,:) char {mustBeMember(samplingMode, {'BS50BW', 'BS67BW', 'BS100BW', 'NS200BW'})}
     aperturePercentage (1,1) double
@@ -101,7 +104,9 @@ end
     maxAcqLngth = (desiredEndDepthMm - startDepthMm) * 1e-3 * wvc0;
 
     % VSX only allows nSamples in multiples of 128, so actual end depth differs.
-    ReceiveSpec.nSamples = ceil(maxAcqLngth / 64) * 64 * 2;
+    % The tolerance keeps a depth that is already a whole number of blocks, as the
+    % depth control gives, from rounding up to the next one.
+    ReceiveSpec.nSamples = ceil(maxAcqLngth / 64 - 1e-9) * 64 * 2;
     ReceiveSpec.nSamplesIQ = ReceiveSpec.nSamples / 2;
     ReceiveSpec.startDepthMm = startDepthMm;
     ReceiveSpec.desiredEndDepthMm = desiredEndDepthMm;
@@ -111,7 +116,7 @@ end
         startDepthMm * 1e-3 * transFrequencyMHz * 1e6 / c0;
     ReceiveSpec.endDepthWavelengths = ...
         ReceiveSpec.actualEndDepthMm * 1e-3 * transFrequencyMHz * 1e6 / c0;
-    ReceiveSpec.lensOffset = lensCorrection * 4 * ReceiveSpec.samples_per_wavelength;
+    ReceiveSpec.echoDelayWavelengths = echoDelayWavelengths;
 
     % Acquisition timing.
     txrxFrameRate = 1e6 / txrxPeriodUs;

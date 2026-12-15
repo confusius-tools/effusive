@@ -337,35 +337,58 @@ def test_acquired_depth_matches_matlab(case: dict) -> None:
     assert reached >= case["depth_mm"]
 
 
+@pytest.mark.parametrize("case", FIXTURES["receive"])
+def test_a_block_is_the_depth_of_128_samples(case: dict) -> None:
+    """Whole blocks are the depths `configureReceiveSpec` acquires."""
+    block = budget.depth_block_mm(
+        case["frequency_mhz"], case["mode"], case["sound_speed_m_s"]
+    )
+    n_blocks = case["n_samples"] // 128
+    assert n_blocks * block == pytest.approx(case["actual_end_depth_mm"], abs=1e-9)
+    assert budget.depth_blocks(case["depth_mm"], block) == n_blocks
+    # A depth on a block boundary, as the depth control gives, stays in its block.
+    assert budget.depth_blocks(n_blocks * block, block) == n_blocks
+    assert (
+        budget.rf_samples_per_event(
+            case["frequency_mhz"], case["mode"], n_blocks * block, case["sound_speed_m_s"]
+        )
+        == case["n_samples"]
+    )
+
+
 @pytest.mark.parametrize("mode_and_frequency", [("BS100BW", 15.625), ("BS67BW", 28.0)])
 @pytest.mark.parametrize("sound_speed", [1480.0, 1510.0, 1540.0])
 def test_the_depth_cap_keeps_the_receive_window_inside_the_period(
     mode_and_frequency: tuple[str, float], sound_speed: float
 ) -> None:
     mode, frequency = mode_and_frequency
+    block = budget.depth_block_mm(frequency, mode, sound_speed)
+    delay = budget.echo_delay_us("L22-14v")
     for period_us in range(10, 1001, 3):
-        cap = budget.max_depth_tenths_mm(period_us, frequency, mode, sound_speed, 500)
-        reached = budget.acquired_depth_mm(frequency, mode, cap / 10, sound_speed)
-        window_us = 2 * reached * 1e-3 / sound_speed * 1e6
-        # Unless even the shallowest depth does not fit, which the period floor of
-        # 10 us makes impossible above 3 mm.
-        assert cap == 10 or window_us <= period_us + 1e-6, (period_us, cap)
+        n_blocks = budget.max_depth_blocks(period_us, block, sound_speed, delay, 50.0)
+        window_us = 2 * n_blocks * block * 1e-3 / sound_speed * 1e6 + delay
+        # Unless even one block does not fit.
+        assert n_blocks == 1 or window_us <= period_us + 1e-6, (period_us, n_blocks)
+        # One block more does not fit, unless the control's ceiling stops it.
+        if (n_blocks + 1) * block <= 50.0:
+            deeper = budget.txrx_timing.min_txrx_period_us(
+                (n_blocks + 1) * block, sound_speed, delay
+            )
+            assert deeper > period_us, (period_us, n_blocks)
 
 
-def test_the_depth_cap_is_the_deepest_that_fits() -> None:
-    # One step deeper must not fit, unless the control's ceiling stops it.
-    for period_us in (20, 40, 67, 84):
-        cap = budget.max_depth_tenths_mm(period_us, 15.625, "BS100BW", 1510.0, 500)
-        if cap < 500:
-            deeper = budget.acquired_depth_mm(15.625, "BS100BW", (cap + 1) / 10, 1510.0)
-            assert budget.txrx_timing.min_txrx_period_us(deeper, 1510.0) > period_us
-
-
-def test_the_cap_is_tighter_than_the_requested_depth_round_trip() -> None:
-    # At 67 us the requested-depth round trip allows 50 mm, which acquires 52.6 mm
-    # and needs 69.6 us. The cap stops short of that.
-    cap = budget.max_depth_tenths_mm(67, 15.625, "BS100BW", 1510.0, 500)
-    assert cap == 494
+def test_the_echo_delay_lengthens_the_shortest_period() -> None:
+    # 12.37 mm at 1510 m/s is 16.4 us of flight; the L22-14v lens and pulse add
+    # 1.58 us at most.
+    assert budget.txrx_timing.min_txrx_period_us(12.36992, 1510.0) == 17
+    assert (
+        budget.txrx_timing.min_txrx_period_us(
+            12.36992, 1510.0, budget.echo_delay_us("L22-14v")
+        )
+        == 18
+    )
+    with pytest.raises(ValueError, match="Unknown probe"):
+        budget.echo_delay_us("L7-4")
 
 
 def test_a_period_that_fits_the_requested_depth_but_not_the_window_is_an_error() -> None:
@@ -376,6 +399,9 @@ def test_a_period_that_fits_the_requested_depth_but_not_the_window_is_an_error()
     assert "52.6 mm window" in message
     fits = replace(DEFAULT, depth_mm=49.4, txrx_period_us=67)
     assert "period" not in _keys(budget.compute_acquisition_budget(fits, ROOMY), "error")
+    # The lens and pulse delay the echo from the end of that window past 67 us.
+    delayed = replace(fits, echo_delay_us=budget.echo_delay_us("L22-14v"))
+    assert "period" in _keys(budget.compute_acquisition_budget(delayed, ROOMY), "error")
 
 
 class TestRecordingCheck:

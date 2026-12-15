@@ -90,12 +90,56 @@ DISK_FREE_WARNING_S = 600.0
 DISK_MARGIN = 1.1
 """Free space is checked against the data rate with this margin."""
 
+LENS_DELAY_US = {
+    "L22-14v": 1e3 * (0.05 / 2145 + 0.48 / 1147),
+    "L35-16vX": 0.1 / 1.540,
+    "MiniProbe": 0.0,
+}
+"""One-way delay through the lens of each probe [us]. The L22-14v and L35-16vX values
+come from `computeTrans` in Vantage, which gives the lens as a path in tissue: for the
+L22-14v from the thickness and speed of its layers, and for the L35-16vX as 0.1 mm,
+taken here at 1540 m/s."""
+
+PULSE_PEAK_BOUND_US = 0.7
+"""Upper bound on `TW.peak`, the delay from the start of the transmit waveform to the
+peak of its envelope [us]. VSX gives at most 0.70 us across the probes, the 1 to 10
+half-cycle pulses and the 5 to 40 MHz the controls offer (3.48 wavelengths at 5 MHz on
+the L22-14v). MATLAB uses the exact value to start the receive window."""
+
 _SAMPLES_PER_WAVELENGTH = {
     "BS50BW": 1.0,
     "BS67BW": 4.0 / 3.0,
     "BS100BW": 2.0,
     "NS200BW": 4.0,
 }
+
+
+def echo_delay_us(probe_name: str) -> float:
+    """Return how much later than its time of flight an echo peaks.
+
+    An echo crosses the lens twice, and its envelope peaks `TW.peak` after the start
+    of the transmit. MATLAB starts the receive window that much later
+    (`computeEchoDelay`), so the window ends that much later too. The pulse peak is
+    bounded from above (`PULSE_PEAK_BOUND_US`), so this errs on the long side.
+
+    Parameters
+    ----------
+    probe_name : str
+        Probe identifier.
+
+    Returns
+    -------
+    float
+        Delay [us].
+
+    Raises
+    ------
+    ValueError
+        If the probe is unknown.
+    """
+    if probe_name not in LENS_DELAY_US:
+        raise ValueError(f"Unknown probe {probe_name!r}.")
+    return 2 * LENS_DELAY_US[probe_name] + PULSE_PEAK_BOUND_US
 
 
 def default_sampling_mode(probe_name: str) -> str:
@@ -157,7 +201,8 @@ def rf_samples_per_event(
     samples_per_wavelength = _SAMPLES_PER_WAVELENGTH[sampling_mode]
     samples_per_metre = (frequency_mhz * 1e6 / sound_speed_m_s) * samples_per_wavelength
     acquisition_length = (depth_mm - start_depth_mm) * 1e-3 * samples_per_metre
-    return math.ceil(acquisition_length / 64) * 64 * 2
+    # As in `configureReceiveSpec`, a whole number of blocks does not round up.
+    return math.ceil(acquisition_length / 64 - 1e-9) * 64 * 2
 
 
 def acquired_depth_mm(
@@ -202,47 +247,98 @@ def acquired_depth_mm(
     return n_samples / samples_per_metre * 1e3 / 2 + start_depth_mm
 
 
-def max_depth_tenths_mm(
-    period_us: int,
-    frequency_mhz: float,
-    sampling_mode: str,
-    sound_speed_m_s: float,
-    ceiling_tenths_mm: int,
-    floor_tenths_mm: int = 10,
-) -> int:
-    """Return the deepest requested depth whose receive window fits the TX/RX period.
+def depth_block_mm(
+    frequency_mhz: float, sampling_mode: str, sound_speed_m_s: float
+) -> float:
+    """Return the depth one block of 128 samples covers.
 
-    The echo from the end of the window has to return before the next transmit. The
-    window is deeper than the depth requested (see `acquired_depth_mm`), so this
-    searches the depths in steps of 0.1 mm rather than inverting the round trip.
+    VSX takes the samples of a receive window in blocks of 128, so the windows it can
+    acquire are whole numbers of blocks deep.
 
     Parameters
     ----------
-    period_us : int
-        Time between TX/RX events [us].
     frequency_mhz : float
         Transmit frequency [MHz].
     sampling_mode : str
         One of `BS50BW`, `BS67BW`, `BS100BW` or `NS200BW`.
     sound_speed_m_s : float
         Speed of sound [m/s].
-    ceiling_tenths_mm : int
-        Deepest depth the control offers, in tenths of a millimetre.
-    floor_tenths_mm : int, default: 10
-        Shallowest depth the control offers, returned when none fits.
+
+    Returns
+    -------
+    float
+        Depth of one block [mm].
+
+    Raises
+    ------
+    ValueError
+        If the sampling mode is unknown.
+    """
+    if sampling_mode not in _SAMPLES_PER_WAVELENGTH:
+        raise ValueError(f"Unknown sampling mode {sampling_mode!r}.")
+    samples_per_metre = (
+        frequency_mhz * 1e6 / sound_speed_m_s
+    ) * _SAMPLES_PER_WAVELENGTH[sampling_mode]
+    return 128 / samples_per_metre * 1e3 / 2
+
+
+def depth_blocks(depth_mm: float, block_mm: float) -> int:
+    """Return how many blocks VSX acquires for a depth: at least one, rounded up.
+
+    Parameters
+    ----------
+    depth_mm : float
+        Requested depth [mm].
+    block_mm : float
+        Depth of one block, from `depth_block_mm` [mm].
 
     Returns
     -------
     int
-        The depth, in tenths of a millimetre.
+        Number of blocks.
     """
-    for tenths in range(ceiling_tenths_mm, floor_tenths_mm, -1):
-        reached = acquired_depth_mm(
-            frequency_mhz, sampling_mode, tenths / 10, sound_speed_m_s
+    # A depth already on a block boundary, as `n * block_mm` gives, stays there.
+    return max(1, math.ceil(depth_mm / block_mm - 1e-9))
+
+
+def max_depth_blocks(
+    period_us: int,
+    block_mm: float,
+    sound_speed_m_s: float,
+    echo_delay_us: float,
+    ceiling_mm: float,
+) -> int:
+    """Return the most blocks whose receive window fits the TX/RX period.
+
+    The echo from the end of the window has to return before the next transmit.
+
+    Parameters
+    ----------
+    period_us : int
+        Time between TX/RX events [us].
+    block_mm : float
+        Depth of one block, from `depth_block_mm` [mm].
+    sound_speed_m_s : float
+        Speed of sound [m/s].
+    echo_delay_us : float
+        Delay of the echo peak beyond the time of flight, from `echo_delay_us` [us].
+    ceiling_mm : float
+        Deepest depth the control offers [mm].
+
+    Returns
+    -------
+    int
+        Number of blocks, at least one even when none fits.
+    """
+    n_blocks = max(1, math.floor(ceiling_mm / block_mm + 1e-9))
+    while n_blocks > 1 and (
+        txrx_timing.min_txrx_period_us(
+            n_blocks * block_mm, sound_speed_m_s, echo_delay_us
         )
-        if txrx_timing.min_txrx_period_us(reached, sound_speed_m_s) <= period_us:
-            return tenths
-    return floor_tenths_mm
+        > period_us
+    ):
+        n_blocks -= 1
+    return n_blocks
 
 
 def _even(value: int) -> int:
@@ -279,6 +375,8 @@ class AcquisitionInputs:
         `EF_RF_STORAGE_BUFFERS`. None means it follows the ring.
     extra_voxels_x, extra_voxels_z : int
         Padding of the reconstruction grid.
+    echo_delay_us : float, default: 0.0
+        Delay of the echo peak beyond the time of flight, from `echo_delay_us` [us].
     """
 
     frequency_mhz: float
@@ -296,6 +394,7 @@ class AcquisitionInputs:
     rf_queue_depth: int | None = None
     extra_voxels_x: int = DEFAULT_EXTRA_VOXELS_X
     extra_voxels_z: int = DEFAULT_EXTRA_VOXELS_Z
+    echo_delay_us: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -648,7 +747,9 @@ def _check_period(findings: list[Finding], inputs: AcquisitionInputs) -> None:
         inputs.depth_mm,
         inputs.sound_speed_m_s,
     )
-    shortest = txrx_timing.min_txrx_period_us(reached, inputs.sound_speed_m_s)
+    shortest = txrx_timing.min_txrx_period_us(
+        reached, inputs.sound_speed_m_s, inputs.echo_delay_us
+    )
     if inputs.txrx_period_us < shortest:
         findings.append(
             Finding(
