@@ -44,12 +44,14 @@ classdef EchoDelayTest < matlab.unittest.TestCase
                 'Vantage is not on the path.');
             evalin('base', 'clear(''Trans'')');
             assignin('base', 'Resource', struct('marker', 1));
-            testCase.addTeardown(@() evalin('base', 'clear(''Resource'')'));
+            assignin('base', 'TPC', struct('maxHighVoltage', 7));
+            testCase.addTeardown(@() evalin('base', 'clear(''Resource'', ''TPC'')'));
             Trans = computeTrans(struct('name', 'L22-14v', 'units', 'mm'));
             effusive.sequences.computeEchoDelay( ...
                 Trans, effusive.sequences.configureTransmitWaveform(15.625e6, 3), 1510);
             testCase.verifyEqual(evalin('base', 'exist(''Trans'', ''var'')'), 0);
             testCase.verifyEqual(evalin('base', 'Resource'), struct('marker', 1));
+            testCase.verifyEqual(evalin('base', 'TPC'), struct('maxHighVoltage', 7));
         end
     end
 

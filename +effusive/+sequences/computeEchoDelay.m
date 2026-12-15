@@ -45,8 +45,11 @@ end
 function peak = pulsePeak(Trans, TW)
 % Return `TW.peak` as VSX computes it, in wavelengths.
 %
-% `computeTWWaveform` reads `Trans` and `Resource` from the base workspace and may
-% write `Trans` back, so they are swapped in for the call and restored after it.
+% `computeTWWaveform` reads `Trans` and `Resource` from the base workspace, and
+% may write back `Trans` and, when it lowers the voltage limit, `TPC`. They are
+% swapped in for the call and restored after it: VSX calls `computeTWWaveform`
+% again at startup (`VsUpdate('TW')`) with the real `Trans` and `TPC`, and that is
+% where the voltage limit is applied.
 %
 % Parameters
 % ----------
@@ -60,7 +63,7 @@ function peak = pulsePeak(Trans, TW)
 % peak : double
 %     Delay from the start of the waveform to the peak of its envelope
 %     [wavelengths].
-    names = {'Trans', 'Resource'};
+    names = {'Trans', 'Resource', 'TPC'};
     saved = cell(size(names));
     existed = false(size(names));
     for k = 1:numel(names)
@@ -73,6 +76,7 @@ function peak = pulsePeak(Trans, TW)
 
     assignin('base', 'Trans', Trans);
     assignin('base', 'Resource', struct('Parameters', struct('verbose', 0)));
+    evalin('base', 'clear(''TPC'')');
     [~, peak, ~, rc] = computeTWWaveform(TW);
     if rc ~= 0
         error('effusive:echoDelay:waveform', ...

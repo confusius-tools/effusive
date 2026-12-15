@@ -346,19 +346,20 @@ def handle_pulse_length(widget: "EffusiveWidget", value: int) -> None:
     Returns
     -------
     None
-        This helper updates the pulse length spin box and writes a shared-memory command.
+        This helper updates the pulse length spin box and the configuration. The
+        pulse length only applies when the sequence is built at startup, so no
+        command is sent to MATLAB.
     """
     widget._sequence_panel._pulse_spinbox.blockSignals(True)
     widget._sequence_panel._pulse_spinbox.setValue(value)
     widget._sequence_panel._pulse_spinbox.blockSignals(False)
     widget._config.sequence.transmit_pulse_length = value
     if widget._shared_memory_segments:
-        widget.write_shared_memory_command(
-            pulse_length_update_flag=1, pulse_length=value
-        )
         ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-        widget._log_queue.put(f"[{ts}] [viewer] Pulse length → {value} ½ cycles.\n")
-        widget.schedule_flag_reset("pulse_length_update_flag", 0)
+        widget._log_queue.put(
+            f"[{ts}] [viewer] Pulse length → {value} ½ cycles "
+            "(applies on next start).\n"
+        )
 
 
 def handle_n_transmissions(widget: "EffusiveWidget", value: int) -> None:
