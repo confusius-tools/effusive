@@ -27,6 +27,19 @@ classdef EchoDelayTest < matlab.unittest.TestCase
             testCase.verifyEqual(ReceiveSpec.nSamples, 256);
         end
 
+        function givenSamplesSetTheDepth(testCase)
+            % Replay records the samples of its RF, whatever the depth asked.
+            ReceiveSpec = effusive.sequences.configureReceiveSpec( ...
+                128, 128, 15.625, 0, 1510, 'BS100BW', 100, 0, 12, 3, 100, 84, 1, ...
+                nan(1, 8), 2, 384);
+            testCase.verifyEqual(ReceiveSpec.nSamples, 384);
+            testCase.verifyEqual(ReceiveSpec.actualEndDepthMm, ...
+                384 / (15.625e6 / 1510 * 2) * 1e3 / 2, 'AbsTol', 1e-12);
+            testCase.verifyError(@() effusive.sequences.configureReceiveSpec( ...
+                128, 128, 15.625, 0, 1510, 'BS100BW', 100, 0, 12, 3, 100, 84, 1, ...
+                nan(1, 8), 2, 200), 'effusive:receiveSpec:nSamples');
+        end
+
         function echoDelayIsTheLensPlusHalfThePulsePeak(testCase)
             testCase.assumeEqual(exist('computeTWWaveform', 'file'), 2, ...
                 'Vantage is not on the path.');
