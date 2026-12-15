@@ -29,7 +29,7 @@ Uses [uv](https://docs.astral.sh/uv/) and [just](https://github.com/casey/just).
 ```bash
 uv sync                              # install dependencies
 uv run effusive                     # launch; set paths in the System panel
-just test                            # run tests with pytest --mpl
+just test                            # run tests with pytest
 just test-verbose                    # run tests verbosely
 just pre-commit                      # ruff, ty, codespell, docstring checks
 just docs                            # build docs (Zensical)

@@ -25,11 +25,11 @@ clean-docs:
 
 # Run all tests.
 test:
-    uv run pytest tests/ --mpl
+    uv run pytest tests/
 
 # Run tests with verbose output.
 test-verbose:
-    uv run pytest tests/ -v --mpl
+    uv run pytest tests/ -v
 
 # Run all pre-commit hooks.
 pre-commit:

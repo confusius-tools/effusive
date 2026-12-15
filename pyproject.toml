@@ -40,6 +40,7 @@ dev = [
     "prek>=0.3.6",
     "ty>=0.0.61",
     "zensical>=0.0.66",
+    "pytest>=9.2.0",
 ]
 # Only the Docs workflow deploys with mike. Its Git source cannot be cloned while
 # MATLAB's libraries are on the library path, as in the Lint workflow.
