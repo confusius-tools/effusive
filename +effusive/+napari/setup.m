@@ -188,6 +188,17 @@ function setup()
     %% Configure probe sequence.
     effusive.util.logMessage('Configuring probe: %s', probeName);
     samplingMode = cfDefaultSamplingMode(probeName);
+    playbackSize = [];
+    playbackSamples = NaN;
+    if simulateMode == 2
+        % Replay records as many samples per event as the RF it replays.
+        playbackSize = cfLoadRcvData(rcvDataMatFile);
+        playbackSamples = cfPlaybackSamples(playbackSize, nTransmissions * nRepeats);
+    end
+    % Only real hardware tags its RF. Simulation and RcvData playback carry
+    % none, and checking them would report corruption that is not there.
+    % TODO: skip the check when hardware accumulation is on, once it is
+    % supported, until the effect of accumulation on the tags is known.
     sequence = effusive.sequences.configurePowerDopplerSequence( ...
         probeName, ...
         txrxPeriodUs=txrxPeriodUs, ...
@@ -203,7 +214,9 @@ function setup()
         samplingMode=samplingMode, ...
         tgcGain=tgcGain, ...
         tgcControlPoints=tgcControlPoints, ...
-        initialTransmitVoltage=voltage);
+        initialTransmitVoltage=voltage, ...
+        nSamples=playbackSamples, ...
+        hasTimeTags=(simulateMode == 0));
 
     % Verasonics sequence structs.
     Trans = sequence.Trans;
@@ -233,18 +246,13 @@ function setup()
     TransmitSpec = sequence.TransmitSpec;
     ReceiveSpec = sequence.ReceiveSpec;
     ReconSpec = sequence.ReconSpec;
+    PDISpec = sequence.PDISpec;
 
     if Resource.Parameters.simulateMode == 2
-        [Resource, ReceiveSpec, Receive] = cfConfigureRcvDataPlayback( ...
-            Resource, Trans, ReceiveSpec, Receive, rcvDataMatFile ...
+        [Resource, Receive] = cfConfigureRcvDataPlayback( ...
+            Resource, ReceiveSpec, Receive, playbackSize ...
         );
     end
-
-    % Only real hardware tags its RF. Simulation and RcvData playback carry
-    % none, and checking them would report corruption that is not there.
-    % TODO: skip the check when hardware accumulation is on, once it is
-    % supported, until the effect of accumulation on the tags is known.
-    ReceiveSpec.hasTimeTags = (simulateMode == 0);
 
     triggerOutEventIndex = sequence.triggerOutEventIndex;
 
@@ -259,53 +267,6 @@ function setup()
     updateCropping = 0;
     freeze               = 0; % freeze flag for VSX acquisition control
     freezeResumedByNapari = 0; % resume ack flag emitted on first frame after unfreeze
-
-    %% Translate Verasonics structs to EchoFrame structs.
-    [ProbeSpec, TransmitSpec, ReceiveSpec] = effusive.echoframe.translateVsxToEchoFrameStructs( ...
-        Resource, Trans, TX, Receive, ProbeSpec, TransmitSpec, ReceiveSpec ...
-    );
-
-    %% Cropping parameters.
-    ReconSpec.cropBF         = logical(false);
-    ReconSpec.croppingROI    = [0; 128; 0; 128];
-
-    %% Initialize EchoFrame image reconstruction.
-    effusive.util.logMessage('Initializing image reconstruction...');
-    ReconSpec.method = 'Fourier';
-    % The BF stream is the beamformed IQ output of EchoFrame: complex single
-    % (8 bytes per element), unlike the int16 RF input.
-    ReconSpec.bfDataType          = 'complex single';
-    ReconSpec.filterFrequencies   = logical(false);
-    ReconSpec.nDims               = 2;
-    ReconSpec.getBF               = logical(true);
-    ReconSpec.getPDI              = logical(true);
-    ReconSpec.nBuffers            = ReceiveSpec.nBuffers;
-    [ProbeSpec, ReceiveSpec, ReconSpec] = effusive.echoframe.initializeImageReconstruction( ...
-        ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec ...
-    );
-
-    %% PDI parameters.
-    PDISpec.ensembleSize = ReceiveSpec.nRepeats;
-    PDISpec.threshold    = single(0.4);
-    PDISpec.lowerThreshold = single(0);
-    PDISpec.shiftSize    = ReceiveSpec.nRepeats;
-    PDISpec.cropPDI      = logical(false);
-    PDISpec.svdMethod    = 'Covariance';
-
-    %% Validate EchoFrame inputs.
-    [ ...
-        ProbeSpec, ...
-        TransmitSpec, ...
-        ReceiveSpec, ...
-        ReconSpec, ...
-        PDISpec ...
-    ] = effusive.echoframe.validateEchoFrameStructs( ...
-        ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec, PDISpec ...
-    );
-
-    % One speed of sound sets the receive window, the transmit delays and the
-    % reconstruction. Fail here rather than compound the angles inconsistently.
-    effusive.echoframe.assertSoundSpeedConsistent(Resource, TransmitSpec, ReconSpec);
 
     rfSamplesPerFrame = double(ReceiveSpec.nSamples) ...
         * double(ReceiveSpec.nTransmissions) ...
@@ -461,9 +422,19 @@ function setup()
 end
 
 
-function [Resource, ReceiveSpec, Receive] = cfConfigureRcvDataPlayback(Resource, Trans, ReceiveSpec, Receive, rcvDataMatFile)
-% Configure simulation mode 2 playback from `RcvData`.
-
+function playbackSize = cfLoadRcvData(rcvDataMatFile)
+% Load the `RcvData` to replay (`simulateMode = 2`) into the base workspace.
+%
+% Parameters
+% ----------
+% rcvDataMatFile : char
+%     MAT file holding `RcvData`. Empty to use `RcvData` already in the base
+%     workspace.
+%
+% Returns
+% -------
+% playbackSize : double (1, 3)
+%     Rows, channels and frames of `RcvData{1}`.
     % Base workspace variables.
     hasRcvDataInBase = evalin('base', 'exist(''RcvData'', ''var'') == 1');
 
@@ -510,6 +481,61 @@ function [Resource, ReceiveSpec, Receive] = cfConfigureRcvDataPlayback(Resource,
     nChannels = double(size(playbackData, 2));
     nFrames = double(size(playbackData, 3));
 
+    playbackSize = [nRows, nChannels, nFrames];
+end
+
+
+function nSamples = cfPlaybackSamples(playbackSize, eventsPerFrame)
+% Return the samples per event of the RF to replay.
+%
+% Parameters
+% ----------
+% playbackSize : double (1, 3)
+%     Rows, channels and frames of `RcvData{1}`.
+% eventsPerFrame : double
+%     TX/RX events per frame, `nTransmissions * nRepeats`.
+%
+% Returns
+% -------
+% nSamples : double
+%     Samples per event.
+    nRows = playbackSize(1);
+    if mod(nRows, eventsPerFrame) ~= 0
+        error(['RcvData rowsPerFrame (%d) is not divisible by nTransmissions*nRepeats ' ...
+               '(%d). Check playback settings.'], ...
+            int32(nRows), int32(eventsPerFrame));
+    end
+    nSamples = nRows / eventsPerFrame;
+end
+
+
+function [Resource, Receive] = cfConfigureRcvDataPlayback(Resource, ReceiveSpec, Receive, playbackSize)
+% Point the receive buffer and `Receive` at the `RcvData` to replay.
+%
+% The sequence is built with the samples per event of the RF, so only the
+% channels and frames are checked here.
+%
+% Parameters
+% ----------
+% Resource : struct
+%     Verasonics resource structure.
+% ReceiveSpec : struct
+%     EchoFrame receive specification.
+% Receive : struct
+%     Verasonics receive structures.
+% playbackSize : double (1, 3)
+%     Rows, channels and frames of `RcvData{1}`.
+%
+% Returns
+% -------
+% Resource : struct
+%     Resource with the receive buffer sized to `RcvData`.
+% Receive : struct
+%     Receive structures that read `RcvData` instead of simulating.
+    nRows = playbackSize(1);
+    nChannels = playbackSize(2);
+    nFrames = playbackSize(3);
+
     expectedChannels = double(Resource.Parameters.numRcvChannels);
     if nChannels ~= expectedChannels
         error('RcvData channel count (%d) does not match numRcvChannels (%d).', ...
@@ -522,33 +548,12 @@ function [Resource, ReceiveSpec, Receive] = cfConfigureRcvDataPlayback(Resource,
             int32(nFrames), int32(ReceiveSpec.nBuffers));
     end
 
-    transmissionsPerFrame = double(ReceiveSpec.nTransmissions) ...
-        * double(ReceiveSpec.nRepeats);
-    if mod(nRows, transmissionsPerFrame) ~= 0
-        error(['RcvData rowsPerFrame (%d) is not divisible by nTransmissions*nRepeats ' ...
-               '(%d). Check playback settings.'], ...
-            int32(nRows), int32(transmissionsPerFrame));
-    end
-
-    ReceiveSpec.nSamples = nRows / transmissionsPerFrame;
-    ReceiveSpec.nSamplesIQ = ReceiveSpec.nSamples / 2;
-
-    wvc0 = (Trans.frequency * 1e6 / Resource.Parameters.speedOfSound) ...
-        * ReceiveSpec.samples_per_wavelength;
-    ReceiveSpec.actualEndDepthMm = (ReceiveSpec.nSamples / wvc0 * 1e3) / 2 ...
-        + ReceiveSpec.startDepthMm;
-    ReceiveSpec.endDepthWavelengths = ReceiveSpec.actualEndDepthMm * 1e-3 ...
-        * Trans.frequency * 1e6 / Resource.Parameters.speedOfSound;
-
     Resource.RcvBuffer(1).datatype = 'int16';
     Resource.RcvBuffer(1).rowsPerFrame = nRows;
     Resource.RcvBuffer(1).colsPerFrame = nChannels;
     Resource.RcvBuffer(1).numFrames = nFrames;
-
-    endDepth = ReceiveSpec.echoDelayWavelengths + ReceiveSpec.endDepthWavelengths;
     for iReceive = 1:numel(Receive)
         Receive(iReceive).callMediaFunc = 0;
-        Receive(iReceive).endDepth = endDepth;
     end
 
     effusive.util.logMessage( ...

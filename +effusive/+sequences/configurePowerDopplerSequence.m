@@ -3,7 +3,8 @@ function sequence = configurePowerDopplerSequence(probeName, options)
 %
 % This function configures all Verasonics and EchoFrame structures needed
 % for Power Doppler imaging. It automatically sets up the transducer based
-% on the probe name using VSX's computeTrans function.
+% on the probe name using VSX's computeTrans function. The EchoFrame specs are
+% complete and validated, ready for `echoframe_mex('init', ...)`.
 %
 % Parameters
 % ----------
@@ -98,6 +99,12 @@ function sequence = configurePowerDopplerSequence(probeName, options)
 %     written, so a deeper ring lets the disk fall behind for longer without
 %     stalling the hardware. Host memory use is `nBuffers` times the RF ensemble
 %     size. Must be at least 2.
+% nSamples : int, default: NaN
+%     Samples per event to record in place of the ones `desiredEndDepthMm` gives, as
+%     when replaying recorded RF (`simulateMode = 2`). NaN derives them from the depth.
+% hasTimeTags : logical, default: true
+%     Whether the RF carries hardware time tags for EchoFrame to check. Only real
+%     hardware tags its RF.
 %
 % Returns
 % -------
@@ -119,6 +126,7 @@ function sequence = configurePowerDopplerSequence(probeName, options)
 %     - TransmitSpec : EchoFrame transmit specifications
 %     - ReceiveSpec : EchoFrame receive specifications
 %     - ReconSpec : EchoFrame reconstruction specifications
+%     - PDISpec : EchoFrame power Doppler specifications
 arguments
     probeName (1, :) char {mustBeMember(probeName, {'L22-14v', 'L35-16vX', 'MiniProbe'})}
     options.txrxPeriodUs (1, 1) double {mustBeInteger, mustBeInRange(options.txrxPeriodUs, 10, 4190000)} = 67
@@ -143,6 +151,8 @@ arguments
     options.initialTransmitVoltage (1, 1) double = 1.6
     options.zerosEndWavelengths (1, 1) double = 3
     options.nBuffers (1, 1) double {mustBeInteger, mustBeGreaterThanOrEqual(options.nBuffers, 2)} = 4
+    options.nSamples (1, 1) double = NaN
+    options.hasTimeTags (1, 1) logical = true
 end
 
     % Transducer setup.
@@ -210,7 +220,8 @@ end
         options.txrxPeriodUs, ...
         options.tgcGain, ...
         options.tgcControlPoints, ...
-        options.nBuffers ...
+        options.nBuffers, ...
+        options.nSamples ...
     );
 
     % System resource configuration (requires ReceiveSpec for buffer sizing).
@@ -285,6 +296,40 @@ end
     % Transmit power control.
     TPC = effusive.sequences.configureTPC(options.initialTransmitVoltage);
 
+    % EchoFrame specs: completed from the VSX structs, then validated and cast.
+    ReceiveSpec.hasTimeTags = options.hasTimeTags;
+    [ProbeSpec, TransmitSpec, ReceiveSpec] = effusive.echoframe.translateVsxToEchoFrameStructs( ...
+        Resource, Trans, TX, Receive, ProbeSpec, TransmitSpec, ReceiveSpec ...
+    );
+    ReconSpec.cropBF = logical(false);
+    ReconSpec.croppingROI = [0; 128; 0; 128];
+    ReconSpec.method = 'Fourier';
+    % The BF stream is the beamformed IQ output of EchoFrame: complex single
+    % (8 bytes per element), unlike the int16 RF input.
+    ReconSpec.bfDataType = 'complex single';
+    ReconSpec.filterFrequencies = logical(false);
+    ReconSpec.getBF = logical(true);
+    ReconSpec.getPDI = logical(true);
+    ReconSpec.nBuffers = ReceiveSpec.nBuffers;
+    [ProbeSpec, ReceiveSpec, ReconSpec] = effusive.echoframe.initializeImageReconstruction( ...
+        ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec ...
+    );
+    PDISpec = struct( ...
+        ensembleSize=ReceiveSpec.nRepeats, ...
+        threshold=single(0.4), ...
+        lowerThreshold=single(0), ...
+        shiftSize=ReceiveSpec.nRepeats, ...
+        cropPDI=logical(false), ...
+        svdMethod='Covariance' ...
+    );
+    [ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec, PDISpec] = ...
+        effusive.echoframe.validateEchoFrameStructs( ...
+            ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec, PDISpec ...
+        );
+    % One speed of sound sets the receive window, the transmit delays and the
+    % reconstruction. Fail here rather than compound the angles inconsistently.
+    effusive.echoframe.assertSoundSpeedConsistent(Resource, TransmitSpec, ReconSpec);
+
     sequence = struct( ...
         Trans=Trans, ...
         Resource=Resource, ...
@@ -301,7 +346,8 @@ end
         ProbeSpec=ProbeSpec, ...
         TransmitSpec=TransmitSpec, ...
         ReceiveSpec=ReceiveSpec, ...
-        ReconSpec=ReconSpec ...
+        ReconSpec=ReconSpec, ...
+        PDISpec=PDISpec ...
     );
 end
 

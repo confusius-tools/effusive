@@ -42,8 +42,8 @@ function result = measureEndurance(cfg)
 %
 % Notes
 % -----
-% The setup mirrors `effusive.napari.setup`. Keep the two in step when the EchoFrame
-% initialization changes.
+% The EchoFrame specs come from `configurePowerDopplerSequence`, as in acquisition.
+% The storage specifications mirror `effusive.napari.setup`: keep the two in step.
 
     arguments
         cfg (1, 1) struct
@@ -69,41 +69,11 @@ function result = measureEndurance(cfg)
         tgcGain=cfg.tgcGain, ...
         tgcControlPoints=cfg.tgcControlPoints, ...
         initialTransmitVoltage=cfg.voltage);
-    Resource = sequence.Resource;
-    Trans = sequence.Trans;
-    TX = sequence.TX;
-    Receive = sequence.Receive;
     ProbeSpec = sequence.ProbeSpec;
     TransmitSpec = sequence.TransmitSpec;
     ReceiveSpec = sequence.ReceiveSpec;
     ReconSpec = sequence.ReconSpec;
-    ReceiveSpec.hasTimeTags = true;
-
-    [ProbeSpec, TransmitSpec, ReceiveSpec] = effusive.echoframe.translateVsxToEchoFrameStructs( ...
-        Resource, Trans, TX, Receive, ProbeSpec, TransmitSpec, ReceiveSpec);
-
-    ReconSpec.cropBF = logical(false);
-    ReconSpec.croppingROI = [0; 128; 0; 128];
-    ReconSpec.method = 'Fourier';
-    ReconSpec.bfDataType = 'complex single';
-    ReconSpec.filterFrequencies = logical(false);
-    ReconSpec.nDims = 2;
-    ReconSpec.getBF = logical(true);
-    ReconSpec.getPDI = logical(true);
-    ReconSpec.nBuffers = ReceiveSpec.nBuffers;
-    [ProbeSpec, ReceiveSpec, ReconSpec] = effusive.echoframe.initializeImageReconstruction( ...
-        ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec);
-
-    PDISpec.ensembleSize = ReceiveSpec.nRepeats;
-    PDISpec.threshold = single(0.4);
-    PDISpec.lowerThreshold = single(0);
-    PDISpec.shiftSize = ReceiveSpec.nRepeats;
-    PDISpec.cropPDI = logical(false);
-    PDISpec.svdMethod = 'Covariance';
-
-    [ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec, PDISpec] = ...
-        effusive.echoframe.validateEchoFrameStructs( ...
-            ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec, PDISpec);
+    PDISpec = sequence.PDISpec;
 
     %% What one ensemble is.
     nEvents = double(ReceiveSpec.nTransmissions) * double(ReceiveSpec.nRepeats);

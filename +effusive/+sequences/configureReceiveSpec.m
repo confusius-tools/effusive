@@ -1,7 +1,8 @@
 function ReceiveSpec = configureReceiveSpec( ...
     numElements, numRcvChannels, transFrequencyMHz, echoDelayWavelengths, c0, ...
     samplingMode, aperturePercentage, startDepthMm, desiredEndDepthMm, ...
-    nTransmissions, nRepeats, txrxPeriodUs, tgcGain, tgcControlPoints, nBuffers ...
+    nTransmissions, nRepeats, txrxPeriodUs, tgcGain, tgcControlPoints, nBuffers, ...
+    nSamples ...
 )
 % Configure the EchoFrame receive specification struct.
 %
@@ -41,6 +42,10 @@ function ReceiveSpec = configureReceiveSpec( ...
 %     TGC control points. Set to nan(1, 8) to use uniform tgcGain.
 % nBuffers : int
 %     Number of receive ping-pong buffers.
+% nSamples : int, optional
+%     Samples per event to record, in place of the ones the desired end depth gives,
+%     as when replaying recorded RF. A positive multiple of 128. The end depth then
+%     follows from it.
 %
 % Returns
 % -------
@@ -63,6 +68,7 @@ arguments
     tgcGain (1,1) double
     tgcControlPoints (1,8) double
     nBuffers (1,1) double
+    nSamples (1,1) double = NaN
 end
     ReceiveSpec = struct();
 
@@ -106,7 +112,14 @@ end
     % VSX only allows nSamples in multiples of 128, so actual end depth differs.
     % The tolerance keeps a depth that is already a whole number of blocks, as the
     % depth control gives, from rounding up to the next one.
-    ReceiveSpec.nSamples = ceil(maxAcqLngth / 64 - 1e-9) * 64 * 2;
+    if isnan(nSamples)
+        ReceiveSpec.nSamples = ceil(maxAcqLngth / 64 - 1e-9) * 64 * 2;
+    elseif nSamples > 0 && mod(nSamples, 128) == 0
+        ReceiveSpec.nSamples = nSamples;
+    else
+        error('effusive:receiveSpec:nSamples', ...
+            'nSamples must be a positive multiple of 128, got %g.', nSamples);
+    end
     ReceiveSpec.nSamplesIQ = ReceiveSpec.nSamples / 2;
     ReceiveSpec.startDepthMm = startDepthMm;
     ReceiveSpec.desiredEndDepthMm = desiredEndDepthMm;
