@@ -430,6 +430,24 @@ Simulation uses the same EchoFrame reconstruction path.
 - Hardware check: start at 12 kHz and confirm that VSX takes 84 µs and the
   stored time tags step by 84 µs (about 3.4 ticks).
 
+### Open: record past the image depth
+
+The receive window ends at the image depth, so echoes from deep pixels to far elements
+arrive after it closes: the bottom of the image is formed with a narrower aperture. At
+12.37 mm with the full 12.7 mm L22-14v aperture and a flat transmit, a pixel at depth
+`z` hears an element at lateral distance `D` only if `z + √(z² + D²) ≤ 2 × 12.37 mm`, so
+the full aperture holds down to about 9.1 mm at the image edges and 11.6 mm at the
+centre. Steered transmits make it worse; receive apodization makes it milder.
+
+The fix records to the depth where the farthest element still hears the deepest
+corner (about 16 mm for 12.37 mm; for a steered transmit add `W |sin θ|`), and crops
+the image back to the requested depth right after beamforming. Fourier beamforming
+reconstructs the whole recording, so the crop has to happen in EchoFrame
+([EchoFrame#34](https://github.com/BrainEchoLab/EchoFrame/issues/34)) before effusive
+can use it. The depth control keeps meaning the image depth; the longer window then
+counts against the TX/RX period cap. EchoFrame's demos do the same, so there is no
+reference implementation to follow.
+
 ## 5. Storage backend
 
 ### Linux versus Windows

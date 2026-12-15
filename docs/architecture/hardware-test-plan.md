@@ -2,15 +2,18 @@
 
 There is no automated hardware test suite, so every change that touches acquisition,
 storage or the time tags is checked by hand on a real system. This is the plan for the
-changes made since the receive ring was deepened. Run the steps in order: each one
+changes made since the receive ring was deepened, including the receive window that
+now starts at the echo delay (lens and pulse peak) and the depth control in 128-sample
+blocks. Run the steps in order: each one
 assumes the earlier ones passed. For each step, **Send** lists what to bring back so
 the result can be judged without being there.
 
 ## Before you start
 
-- **EchoFrame:** on the machine with the Verasonics system, check out the branch of
-  [pull request 18](https://github.com/BrainEchoLab/EchoFrame/pull/18)
-  (`feat/time-tag-check`) and rebuild the MEX (`just build`; on Windows follow the
+- **EchoFrame:** on the machine with the Verasonics system, check out the `effusive`
+  branch of `sdiebolt/EchoFrame` once
+  [pull request 18](https://github.com/BrainEchoLab/EchoFrame/pull/18) is merged into it,
+  or `feat/time-tag-check` until then, and rebuild the MEX (`just build`; on Windows follow the
   EchoFrame README). Without it effusive still runs, but logs
   `RF time-tag report unavailable` once and shows nothing about time tags.
 - **Effusive:** `git pull` the `main` branch and `uv sync`.
@@ -37,13 +40,18 @@ the result can be judged without being there.
 3. Raise the ensemble size until the readout turns red, confirm **Run is disabled**, and
    put it back.
 4. Press Run with a configuration that passes.
-5. In simulation, start a run and note its MATLAB PID in `nvidia-smi`. Press **Stop**
+5. With the run going, check the transmit voltage control cannot go above the probe's
+   limit (25 V for the L22-14v, 40 V for the L35-16vX, 15 V for the MiniProbe), and
+   move the pulse length slider: the log should say `(applies on next start)`.
+6. In simulation, start a run and note its MATLAB PID in `nvidia-smi`. Press **Stop**
    and verify that the PID disappears before **Run** becomes available again. Repeat
    by closing the viewer during a run, and again by clicking **Stop** and immediately
    closing the viewer. Check the session log for `Sending vsExit` and any timeout.
 
 **Pass:** the readout and the viewer label agree, Run is disabled exactly when the
-readout is red, and the worker starts with no `time-tag report unavailable` line.
+readout is red, and the worker starts with no `time-tag report unavailable` line. The voltage stops at the
+probe's limit, MATLAB prints no `computeTWWaveform` current warning, and moving the
+pulse length raises no error.
 No MATLAB process from any stopped simulation remains in `nvidia-smi`.
 
 **Send:** a screenshot of the Sequence panel with the readout (green or amber), one with
@@ -76,10 +84,17 @@ check could pass and the start still run out of memory.
 
 ## 4. Depth against frame rate
 
-1. At 15 kHz, drag the depth to its **maximum** and start. Note the maximum.
-2. Raise the frame rate by a few steps in the box with the arrow keys: the depth
+The receive window now starts later (by the echo delay) and the depth snaps to whole
+128-sample blocks, so the window VSX acquires changed and the cap must be checked again.
+
+1. Drag the depth slider: it moves in blocks (3.09 mm for the L22-14v at 15.625 MHz,
+   BS100BW and 1510 m/s). Type `10` in the box: it shows `12.37`. The tooltip gives the
+   step and the maximum.
+2. At 15 kHz (67 µs), drag the depth to its **maximum** (46.39 mm for the setting
+   above) and start. Note the maximum.
+3. Raise the frame rate by a few steps in the box with the arrow keys: the depth
    should fall by itself, and the log should say `Imaging depth reduced to ...`.
-3. At the maximum depth for the rate you use, run for a few minutes.
+4. At the maximum depth for the rate you use, run for a few minutes.
 
 **Pass:** no `timeToNextAcq` warning in the log, no `⚠ timeToNextAcq` in the viewer
 and no `missedTimeToNextAcq` on the hardware, at the maximum depth. This is the real test
@@ -88,6 +103,25 @@ overhead time, so the cap is only a lower bound. If the warning appears at the m
 the cap needs a margin.
 
 **Send:** the maximum depth at two rates, and whether the warning appeared.
+
+## 4b. Depth scale
+
+Only simulated so far: before the echo delay fix, a point at 5.80 mm was shown at
+6.11 mm. Verasonics' own reconstruction accounts for the lens and the pulse peak, so it
+is the reference.
+
+1. Clamp the L22-14v over a phantom with a thin reflector (a wire, or a coverslip in
+   water) 5 to 10 mm deep.
+2. Run Verasonics' `SetUpL22_14vFlash.m` (`Example_Scripts/Biomedical/Vantage 128 and
+   256/UTA-260-S and 260-D/L22-14v`) and read the reflector's depth in the VSX display (axes in mm).
+3. Without moving the probe, run effusive with the speed of sound at 1540 m/s (the
+   script's default) and hover over the reflector in the B-mode layer: the status bar
+   gives its depth in mm.
+
+**Pass:** the two depths agree within 0.1 mm. About 0.3 mm deeper in effusive means the
+old window offset is back.
+
+**Send:** both depths and a screenshot of each.
 
 ## 5. Ring, queue and a long recording
 
