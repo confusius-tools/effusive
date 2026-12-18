@@ -15,7 +15,8 @@ function publishProcessedFrame()
 %   of processRFEnsembleBlock (i.e. time spent in hardware acquisition).
 %   Set by processRFEnsembleBlock into FrameRuntimeState.t_vsx_wait_s.
 % - Callback:     toc(FrameRuntimeState.t_frame_start_tic) measured here at
-%   end of publish -- covers RF proc + control + publish.
+%   end of publish -- covers RF proc + control + publish. The EchoFrame part
+%   (`process` and the time-tag report) is printed on its own line beneath it.
 % - Total period: VSX + callback; reciprocal gives FPS.
 %
 % Base workspace variables (read):
@@ -36,7 +37,7 @@ function publishProcessedFrame()
     persistent sharedMemoryBmode sharedMemoryPdi sharedMemoryMeta sharedMemoryRf
     persistent bmodeBuffer pdiBuffer nz_img nx_img
     persistent rf_counter_persist
-    persistent timing_frame_count timing_total timing_vsx_wait
+    persistent timing_frame_count timing_total timing_vsx_wait timing_echoframe
     TIMING_PRINT_INTERVAL = 200;
 
     if isempty(rf_counter_persist)
@@ -47,6 +48,7 @@ function publishProcessedFrame()
         timing_frame_count = uint64(0);
         timing_total       = 0;
         timing_vsx_wait    = 0;
+        timing_echoframe   = 0;
     end
 
     FrameRuntimeState = evalin('base', 'FrameRuntimeState');
@@ -159,6 +161,7 @@ function publishProcessedFrame()
     % Accumulate timing and print summary periodically.
     timing_total      = timing_total      + toc(FrameRuntimeState.t_frame_start_tic);
     timing_vsx_wait   = timing_vsx_wait   + FrameRuntimeState.t_vsx_wait_s;
+    timing_echoframe  = timing_echoframe  + FrameRuntimeState.t_echoframe_s;
     timing_frame_count = timing_frame_count + uint64(1);
     if timing_frame_count >= uint64(TIMING_PRINT_INTERVAL)
         N = double(timing_frame_count);
@@ -166,11 +169,14 @@ function publishProcessedFrame()
         effusive.util.logMessage('Timing over %d frames (mean per frame):', N);
         effusive.util.logMessage('  VSX acq loop: %6.1f ms', timing_vsx_wait / N * 1e3);
         effusive.util.logMessage('  callback:     %6.1f ms', timing_total     / N * 1e3);
+        effusive.util.logMessage('    EchoFrame:  %6.1f ms  (process and time-tag report)', ...
+            timing_echoframe / N * 1e3);
         effusive.util.logMessage('  total period: %6.1f ms  (~%.2f fps)', ...
             timing_period / N * 1e3, N / timing_period);
         timing_frame_count = uint64(0);
         timing_total       = 0;
         timing_vsx_wait    = 0;
+        timing_echoframe   = 0;
     end
 
     FrameRuntimeState.t_last_publish_end_tic = tic;

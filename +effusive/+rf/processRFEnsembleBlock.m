@@ -62,6 +62,7 @@ function processRFEnsembleBlock(RF)
     svdLowerThreshold    = single(evalin('base', 'svdLowerThreshold'));
     updateCropping       = evalin('base', 'updateCropping');
 
+    tEchoFrame = tic;
     if svdUpdateFlag || svdNoiseUpdateFlag
         ensembleSize = double(evalin('base', 'PDISpec.ensembleSize'));
     end
@@ -127,6 +128,7 @@ function processRFEnsembleBlock(RF)
     % Count the verdict of the ensemble just processed. It runs here, not in
     % publishProcessedFrame, which skips ensembles without a frame to show.
     effusive.rf.updateTimeTagIntegrity();
+    FrameRuntimeState.t_echoframe_s = toc(tEchoFrame);
 
     assignin('base', 'FrameRuntimeState', FrameRuntimeState);
 end
