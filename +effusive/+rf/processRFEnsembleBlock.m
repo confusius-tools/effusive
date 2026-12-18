@@ -127,8 +127,11 @@ function processRFEnsembleBlock(RF)
 
     % Count the verdict of the ensemble just processed. It runs here, not in
     % publishProcessedFrame, which skips ensembles without a frame to show.
-    effusive.rf.updateTimeTagIntegrity(RF);
     FrameRuntimeState.t_echoframe_s = toc(tEchoFrame);
+    tTimeTag = tic;
+    effusive.rf.updateTimeTagIntegrity(RF);
+    FrameRuntimeState.t_time_tag_s = toc(tTimeTag);
+    FrameRuntimeState.t_process_s = toc(FrameRuntimeState.t_frame_start_tic);
 
     assignin('base', 'FrameRuntimeState', FrameRuntimeState);
 end

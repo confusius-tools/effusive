@@ -9,6 +9,8 @@ System panel (see `EffusiveWidget.open_debug_panel`).
 
 from __future__ import annotations
 
+from collections import deque
+from statistics import fmean
 from typing import TYPE_CHECKING
 
 from qtpy.QtCore import QTimer, Qt
@@ -43,6 +45,59 @@ _STACK_STATUS_NAMES = {
     shared_memory.STACK_STATUS_ABORTING: "ABORTING",
     shared_memory.STACK_STATUS_ERROR: "ERROR",
 }
+
+_TIMING_WINDOW = 50
+"""Ensembles averaged in the timing group."""
+
+_TIMING_ROWS = (
+    "waiting for the ensemble",
+    "processing",
+    "  EchoFrame",
+    "  time-tag report",
+    "  other",
+    "runtime control",
+    "publish",
+    "VSX between calls",
+    "total period",
+)
+
+
+def timing_rows(steps: dict[str, float]) -> dict[str, float]:
+    """Break one ensemble's step times down into the rows of the timing group.
+
+    Parameters
+    ----------
+    steps : dict[str, float]
+        Step times from `shared_memory.unpack_timing` [ms].
+
+    Returns
+    -------
+    dict[str, float]
+        `_TIMING_ROWS` to their times [ms]; "other" and "VSX between calls" are what
+        the measured parts leave of their whole.
+    """
+    process = steps["process_ms"]
+    return dict(
+        zip(
+            _TIMING_ROWS,
+            (
+                steps["wait_ms"],
+                process,
+                steps["echoframe_ms"],
+                steps["time_tag_ms"],
+                process - steps["echoframe_ms"] - steps["time_tag_ms"],
+                steps["control_ms"],
+                steps["publish_ms"],
+                steps["callback_ms"]
+                - process
+                - steps["control_ms"]
+                - steps["publish_ms"],
+                steps["wait_ms"] + steps["callback_ms"],
+            ),
+            strict=True,
+        )
+    )
+
 
 _ACK_SUFFIX = "_ack_id"
 _REQ_SUFFIX = "_req_id"
@@ -123,6 +178,14 @@ class SharedMemoryDebugPanel(QWidget):
                 "ensemble_time_s",
             ],
         )
+
+        self._timing_values = self._add_group(
+            content_layout,
+            f"Ensemble timing, ms (last / mean of {_TIMING_WINDOW})",
+            list(_TIMING_ROWS),
+        )
+        self._timing_history: deque[dict[str, float]] = deque(maxlen=_TIMING_WINDOW)
+        self._timing_frame = -1
 
         self._cmd_values = self._add_group(
             content_layout, "Command (cf_cmd)", list(shared_memory.CMD_FIELDS)
@@ -243,6 +306,25 @@ class SharedMemoryDebugPanel(QWidget):
         self._timer.stop()
         super().hideEvent(a0)
 
+    def _show_timing(self, reader: shared_memory.ShmReader, frame: int) -> None:
+        """Add the step times of a new ensemble and show the last and the mean.
+
+        Parameters
+        ----------
+        reader : shared_memory.ShmReader
+            Reader of the open segments.
+        frame : int
+            Frame counter, so that an ensemble polled twice is counted once.
+        """
+        if frame <= 0 or frame == self._timing_frame:
+            return
+        self._timing_frame = frame
+        self._timing_history.append(timing_rows(reader.read_timing()))
+        last = self._timing_history[-1]
+        for row, label in self._timing_values.items():
+            mean = fmean(sample[row] for sample in self._timing_history)
+            label.setText(f"{last[row]:7.1f} / {mean:7.1f}")
+
     def _refresh(self) -> None:
         """Poll the widget's shared-memory reader and update every value label."""
         reader = self._widget._shared_memory_reader
@@ -285,6 +367,7 @@ class SharedMemoryDebugPanel(QWidget):
             str(bool(runtime_flags & shared_memory.META_FLAG_FREEZE_ACTIVE))
         )
         self._meta_values["ensemble_time_s"].setText(f"{ensemble_time_s:.6f}")
+        self._show_timing(reader, int(frame_counter))
 
         try:
             cmd_values = reader.read_cmd()

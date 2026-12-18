@@ -53,6 +53,7 @@ function processRuntimeControl()
     persistent lastTgcReqId lastCropReqId lastStackReqId
     persistent lastSaveRejectMessage
 
+    tControl = tic;
     if isempty(lastShowRfFlag)
         lastShowRfFlag = logical(false);
     end
@@ -180,6 +181,7 @@ function processRuntimeControl()
         end
         effusive.util.logMessage('vsExit received; stopping VSX.');
         assignin('base', 'vsExit', 1);
+        FrameRuntimeState.t_control_s = toc(tControl);
         assignin('base', 'FrameRuntimeState', FrameRuntimeState);
         return;
     end
@@ -506,6 +508,7 @@ function processRuntimeControl()
         end
     end
 
+    FrameRuntimeState.t_control_s = toc(tControl);
     assignin('base', 'FrameRuntimeState', FrameRuntimeState);
 end
 

@@ -18,7 +18,7 @@ HEALTHY = TimeTagIntegrity(0, 0, 0.0, 0)
 
 def test_the_counts_follow_the_first_44_bytes_of_cf_meta() -> None:
     assert shared_memory.META_INTEGRITY_OFFSET == 44
-    assert shared_memory.META_SIZE == 60
+    assert shared_memory.META_TIMING_OFFSET == 60
     assert struct.calcsize(shared_memory.META_FORMAT) == 44
 
 
