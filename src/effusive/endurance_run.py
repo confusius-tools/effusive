@@ -7,9 +7,11 @@ starts it, and turns the JSON into the inputs of `effusive.endurance.judge`.
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -20,6 +22,9 @@ from effusive.worker_process import start_worker
 DEFAULT_ENDURANCE_GIB = 100
 """Volume the benchmark writes. It has to outlast the cache of the drive, which is
 tens of GiB on a consumer SSD."""
+
+BENCHMARK_FOLDER = "effusive_benchmark"
+"""Folder under the storage folder that `measureEndurance.m` writes into."""
 
 
 def times_from_result(
@@ -103,19 +108,49 @@ def run_worker(
             json.dumps(full),
         ]
         tail: list[str] = []
-        with start_worker(command) as process:
-            if on_start is not None:
-                on_start(process)
-            assert process.stdout is not None  # noqa: S101 (PIPE was requested above)
-            for line in process.stdout:
-                text = line.rstrip("\n")
-                tail = [*tail, text][-8:]
-                if on_line is not None:
-                    on_line(text)
-            code = process.wait()
+        try:
+            with start_worker(command) as process:
+                if on_start is not None:
+                    on_start(process)
+                assert process.stdout is not None  # noqa: S101 (PIPE was requested above)
+                for line in process.stdout:
+                    text = line.rstrip("\n")
+                    tail = [*tail, text][-8:]
+                    if on_line is not None:
+                        on_line(text)
+                code = process.wait()
+        finally:
+            if config.get("storagePath"):
+                remove_benchmark_folder(Path(config["storagePath"]), on_line)
         if code != 0 or not result_file.is_file():
             detail = "\n".join(tail)
             raise RuntimeError(
                 f"The benchmark did not finish (exit code {code}).\n{detail}"
             )
         return json.loads(result_file.read_text())
+
+
+def remove_benchmark_folder(
+    storage_path: Path, on_line: Callable[[str], None] | None = None
+) -> None:
+    """Delete what the benchmark wrote, however its worker ended.
+
+    MATLAB removes the folder when the run ends normally, but not when the worker is
+    cancelled (killed) or crashes, and the folder holds up to 100 GiB.
+
+    Parameters
+    ----------
+    storage_path : pathlib.Path
+        Storage folder the benchmark ran in.
+    on_line : callable, optional
+        Called with a message when the folder cannot be removed.
+    """
+    folder = storage_path / BENCHMARK_FOLDER
+    for _ in range(20):
+        if not folder.exists():
+            return
+        shutil.rmtree(folder, ignore_errors=True)
+        # A killed MATLAB can hold its files open a moment longer.
+        time.sleep(0.5)
+    if on_line is not None:
+        on_line(f"Could not remove {folder}; delete it by hand.")

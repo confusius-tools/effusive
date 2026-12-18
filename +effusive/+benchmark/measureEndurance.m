@@ -97,7 +97,9 @@ function result = measureEndurance(cfg)
     if ~isfolder(runDir)
         mkdir(runDir);
     end
-    cleanupDir = onCleanup(@() removeFolder(runDir));
+    % One cleanup that closes the storage files before removing the folder: the
+    % folder was left behind when the two were separate cleanups.
+    cleanup = onCleanup(@() releaseAndRemove(runDir));
     freeBytes = double(java.io.File(runDir).getUsableSpace());
     nEnsembles = min(floor(min(cfg.enduranceGiB * G, freeBytes / 2) / bytesPerEnsemble), cfg.maxEnsembles);
     if nEnsembles < 4
@@ -132,7 +134,6 @@ function result = measureEndurance(cfg)
         effusive.echoframe.configureEchoFrameStorageSpecs( ...
             'init', StorageSpec, ReceiveSpec, ReconSpec, PDISpec, ExperimentSpec, ...
             TransmitSpec, ProbeSpec);
-    releaseMex = onCleanup(@() releaseEchoFrame());
     echoframe_mex('init', ReceiveSpec, ReconSpec, PDISpec, ...
         BFStorageSpec, PDIStorageSpec, RFTimeTagStorageSpec, RFStorageSpec);
 
@@ -274,6 +275,13 @@ function releaseEchoFrame()
     catch
     end
     clear mex
+end
+
+
+function releaseAndRemove(folder)
+% Close EchoFrame's storage files, then remove the benchmark folder.
+    releaseEchoFrame();
+    removeFolder(folder);
 end
 
 

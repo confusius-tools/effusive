@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -188,3 +189,18 @@ class TestRun:
     def test_a_bandwidth_of_zero_is_an_error(self) -> None:
         with pytest.raises(ValueError, match="bandwidth"):
             endurance_run.times_from_result(self.RESULT, 0)
+
+    def test_the_benchmark_folder_is_removed_when_the_worker_dies(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        folder = tmp_path / endurance_run.BENCHMARK_FOLDER
+        folder.mkdir()
+        (folder / "endurance_iq.dat").write_bytes(b"0" * 1024)
+        process = MagicMock(stdout=iter(["crashed\n"]))
+        process.__enter__.return_value = process
+        process.wait.return_value = 1
+        monkeypatch.setattr(endurance_run, "start_worker", lambda command: process)
+        with pytest.raises(RuntimeError, match="exit code 1"):
+            endurance_run.run_worker({"storagePath": str(tmp_path)})
+        assert not folder.exists()
+        assert tmp_path.exists()
