@@ -11,7 +11,7 @@ function [Event, SeqControl, triggerOutEventIndex] = configurePowerDopplerEvents
 %     Number of plane wave angles for compounding.
 % SeqControl : struct
 %     Pre-existing sequence control structure to extend with additional
-%     `transferToHost`, `waitForTransferComplete`, and
+%     `sync`, `transferToHost`, `waitForTransferComplete`, and
 %     `markTransferProcessed` commands.
 %
 % Returns
@@ -54,12 +54,18 @@ end
 
     eventIndex = 1;
 
+    % Time tagging is off when a script starts and can only be enabled while VSX
+    % runs. The hardware sequencer does not wait for processing, so without the sync
+    % the first ensemble's early events are acquired untagged. The jump at the end
+    % returns past this event, so the sync happens once.
     Event(eventIndex).info = 'Enable RF time tagging';
     Event(eventIndex).tx = 0;
     Event(eventIndex).rcv = 0;
     Event(eventIndex).recon = 0;
     Event(eventIndex).process = 1;
-    Event(eventIndex).seqControl = 0;
+    Event(eventIndex).seqControl = seqControlIndex;
+    SeqControl(seqControlIndex).command = 'sync';
+    seqControlIndex = seqControlIndex + 1;
     eventIndex = eventIndex + 1;
     postTimeTagEventIndex = eventIndex;
 

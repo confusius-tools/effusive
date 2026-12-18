@@ -406,11 +406,7 @@ function setup()
     assignin('base', 'BidsRuntimeState',         BidsRuntimeState);
     % RF time-tag integrity counts, shown in the viewer. Checked on hardware only.
     assignin('base', 'timeTagCheckActive',       logical(ReceiveSpec.hasTimeTags));
-    % The hardware runs ahead of the software sequencer, so the first ensemble's
-    % early events are acquired before enableRFTimeTagging runs and carry RF, not tags.
-    TimeTagIntegrity = effusive.rf.newTimeTagIntegrity();
-    TimeTagIntegrity.skipNext = true;
-    assignin('base', 'TimeTagIntegrity',         TimeTagIntegrity);
+    assignin('base', 'TimeTagIntegrity',         effusive.rf.newTimeTagIntegrity());
 
     %% Save base workspace MAT file required by VSX startup
     % setup is a function, so plain save() would only capture local

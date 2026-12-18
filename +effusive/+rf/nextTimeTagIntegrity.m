@@ -24,9 +24,6 @@ function [state, logLine] = nextTimeTagIntegrity(state, report)
 % ensemble is always counted. A stall inside the ensemble that follows a pause is
 % lost along with the gap, which is rare enough not to matter.
 %
-% When `state.skipNext` is set, the next checked ensemble is neither judged nor
-% counted, and the flag is cleared.
-%
 % Events are logged in full for the first 20 of each kind and then every 100th, so
 % that a persistent fault does not flood the log. They are all counted.
 
@@ -39,10 +36,6 @@ function [state, logLine] = nextTimeTagIntegrity(state, report)
     LOG_EVERY = 100;
     logLine = '';
     if ~report.checked
-        return
-    end
-    if state.skipNext
-        state.skipNext = false;
         return
     end
 
