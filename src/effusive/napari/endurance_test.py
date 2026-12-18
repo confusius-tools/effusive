@@ -52,8 +52,10 @@ def describe(verdict: endurance.EnduranceVerdict) -> str:
     need = budget.format_bytes(verdict.need_bytes_s)
     detail = (
         f"settled at {rate}/s for {need}/s needed ({verdict.margin:.2f}×), "
-        f"receive ring {verdict.replay.required_buffers} deep"
+        f"{verdict.replay.required_buffers} receive buffers in use at once"
     )
+    if verdict.verdict == "marginal" and verdict.margin >= endurance.MARGIN_SUSTAINABLE:
+        detail += ", none spare: a slow ensemble delays the next one"
     if verdict.turned_at is not None:
         detail += f", fell behind after {verdict.turned_at} ensembles"
     if verdict.replay.overruns:

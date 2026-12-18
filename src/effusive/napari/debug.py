@@ -55,9 +55,10 @@ _TIMING_ROWS = (
     "  EchoFrame",
     "  time-tag report",
     "  other",
+    "VSX after processing",
     "runtime control",
+    "VSX after control",
     "publish",
-    "VSX between calls",
     "total period",
 )
 
@@ -73,8 +74,9 @@ def timing_rows(steps: dict[str, float]) -> dict[str, float]:
     Returns
     -------
     dict[str, float]
-        `_TIMING_ROWS` to their times [ms]; "other" and "VSX between calls" are what
-        the measured parts leave of their whole.
+        `_TIMING_ROWS` to their times [ms]. "other" is what EchoFrame and the
+        time-tag report leave of processing; the VSX rows are the gaps before runtime
+        control and before publish.
     """
     process = steps["process_ms"]
     return dict(
@@ -86,12 +88,12 @@ def timing_rows(steps: dict[str, float]) -> dict[str, float]:
                 steps["echoframe_ms"],
                 steps["time_tag_ms"],
                 process - steps["echoframe_ms"] - steps["time_tag_ms"],
+                steps["control_start_ms"] - process,
                 steps["control_ms"],
+                steps["publish_start_ms"]
+                - steps["control_start_ms"]
+                - steps["control_ms"],
                 steps["publish_ms"],
-                steps["callback_ms"]
-                - process
-                - steps["control_ms"]
-                - steps["publish_ms"],
                 steps["wait_ms"] + steps["callback_ms"],
             ),
             strict=True,
