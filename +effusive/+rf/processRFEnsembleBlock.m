@@ -147,10 +147,16 @@ function FrameRuntimeState = cfPopulateFrame(FrameRuntimeState, RF, PDI, Bmode, 
 
     FrameRuntimeState.PDI      = single(PDI);
     FrameRuntimeState.Bmode    = single(Bmode);
-    % Keep a reference to the raw ensemble; publishProcessedFrame slices it
-    % into an RF snapshot only when the viewer requests one (rare, user-
-    % triggered), instead of on every frame.
-    FrameRuntimeState.RF = RF;
+    % Keep the raw ensemble only for a requested snapshot, which
+    % publishProcessedFrame slices. Holding VSX's RF past this call makes MATLAB
+    % copy the whole ensemble when it returns: about 300 ms for 1.2 GB.
+    FrameRuntimeState.publishRfSnapshot = FrameRuntimeState.rfSnapshotRequested;
+    FrameRuntimeState.rfSnapshotRequested = false;
+    if FrameRuntimeState.publishRfSnapshot
+        FrameRuntimeState.RF = RF;
+    else
+        FrameRuntimeState.RF = int16([]);
+    end
 
     if isVDAS
         W1 = double(RF(1, 1));

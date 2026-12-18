@@ -35,7 +35,7 @@ Message verbs are intentionally consistent:
 | SVD noise threshold | `svd_lower_threshold`, `svd_lower_req_id` | Sets `svdLowerThreshold` and arms `svdNoiseUpdateFlag`; Process 2 applies it next frame, after the tissue threshold if both changed |
 | Crop | `roi_top/bottom/left/right`, `crop_update_flag`, `crop_req_id` | Updates `ReconSpec.croppingROI`, arms `updateCropping`; Process 2 re-inits EchoFrame next frame |
 | Crop reset | `crop_reset_flag`, `crop_req_id` | Resets ROI to full FOV, arms `updateCropping` |
-| RF snapshot | `show_rf` | Rising edge sets `FrameRuntimeState.publishRfSnapshot`; Process 4 writes `cf_rf` that frame |
+| RF snapshot | `show_rf` | Rising edge sets `FrameRuntimeState.rfSnapshotRequested`; Process 2 keeps the next ensemble and Process 4 writes `cf_rf` from it |
 | Save config | `save_to_disk`, `save_rf/bf/pdi/rf_time_tag`, `save_req_id` | Reconfigures EchoFrame storage; see Save State below |
 | Z-stack start | `stack_start_flag`, `stack_*`, `stack_req_id` | Starts the z-stack state machine |
 | Z-stack abort | `stack_abort_flag`, `stack_req_id` | Aborts the active z-stack |

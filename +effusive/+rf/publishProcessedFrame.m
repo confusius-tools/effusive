@@ -33,7 +33,8 @@ function publishProcessedFrame()
 %
 % Base workspace variables (written):
 %
-% - `FrameRuntimeState`: publishRfSnapshot reset to false after RF write;
+% - `FrameRuntimeState`: publishRfSnapshot reset to false and RF released after
+%   RF write;
 %   t_last_publish_end_tic updated at end of each call.
 
     persistent sharedMemoryBmode sharedMemoryPdi sharedMemoryMeta sharedMemoryRf
@@ -129,6 +130,7 @@ function publishProcessedFrame()
         buf_rf = py.None; %#ok<NASGU>
         src_rf = py.None; %#ok<NASGU>
         FrameRuntimeState.publishRfSnapshot = false;
+        FrameRuntimeState.RF = int16([]);
     end
 
     % Update cf_meta: frame counter (bytes 1:8), runtime flags (33:36),

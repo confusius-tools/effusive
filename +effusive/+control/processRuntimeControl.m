@@ -16,7 +16,7 @@ function processRuntimeControl()
 %
 % - `storeEchoFrameOutput` (logical): current save-to-disk flag used by MEX.
 % - `FrameRuntimeState` (struct): inter-callback bus; PDI used for z-stack,
-%   publishRfSnapshot set here on the first frame with data after show_rf is raised.
+%   rfSnapshotRequested set here on the first frame with data after show_rf is raised.
 % - `ExperimentSpec` (struct): needed by effusive.echoframe.configureEchoFrameStorageSpecs on storage re-init.
 % - `storageConfigApplied` (struct): last applied storage configuration.
 % - `StorageSpec` (struct): EchoFrame storage specification.
@@ -31,7 +31,7 @@ function processRuntimeControl()
 % Base workspace variables (written):
 %
 % - `storeEchoFrameOutput`: updated to effective value at end of callback.
-% - `FrameRuntimeState`: publishRfSnapshot may be set; written back.
+% - `FrameRuntimeState`: rfSnapshotRequested may be set; written back.
 % - `storageConfigApplied`: updated when storage configuration changes.
 % - `StorageSpec`: updated on save-flag or crop-induced storage re-init.
 % - `vsExit` (double): set to 1 on vsExit command.
@@ -286,7 +286,7 @@ function processRuntimeControl()
         show_rf_cmd, lastShowRfFlag, FrameRuntimeState.frameReady ...
     );
     if publishRfNow
-        FrameRuntimeState.publishRfSnapshot = true;
+        FrameRuntimeState.rfSnapshotRequested = true;
     end
 
     % --- Crop: apply new ROI ---
