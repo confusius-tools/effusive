@@ -11,7 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from qtpy.QtWidgets import QApplication, QComboBox, QWidget
+from qtpy.QtWidgets import QApplication, QComboBox, QPlainTextEdit, QWidget
 
 from effusive import budget, endurance, endurance_run
 from effusive.endurance import EnduranceTimes
@@ -65,6 +65,7 @@ class EnduranceTestPanelTests(unittest.TestCase):
         self.widget = SimpleNamespace(
             _run_button_state="ready",
             _log_queue=queue.Queue(),
+            _log_text=QPlainTextEdit(),
             _config=SimpleNamespace(
                 system=SimpleNamespace(
                     echoframe_mex_root="/ef",
@@ -127,11 +128,25 @@ class EnduranceTestPanelTests(unittest.TestCase):
         self.assertEqual(self.test.blocked_reason(), "Choose a storage folder first.")
 
     def test_it_needs_the_echoframe_and_vantage_folders(self) -> None:
-        self.widget._config.system.echoframe_mex_root = " "
-        self.assertIn("EchoFrame", self.test.blocked_reason() or "")
-        self.widget._config.system.echoframe_mex_root = "/ef"
+        unset = {"VERASONICS_VPF_ROOT": "", "ECHOFRAME_MEX_ROOT": ""}
+        with patch.dict("os.environ", unset):
+            self.widget._config.system.echoframe_mex_root = " "
+            self.assertIn("EchoFrame", self.test.blocked_reason() or "")
+            self.widget._config.system.echoframe_mex_root = "/ef"
+            self.widget._config.system.vantage_root = ""
+            self.assertIn("Vantage", self.test.blocked_reason() or "")
+
+    def test_a_folder_set_in_the_environment_is_enough(self) -> None:
         self.widget._config.system.vantage_root = ""
-        self.assertIn("Vantage", self.test.blocked_reason() or "")
+        self.widget._config.system.echoframe_mex_root = ""
+        environment = {"VERASONICS_VPF_ROOT": "/vantage", "ECHOFRAME_MEX_ROOT": "/ef"}
+        with patch.dict("os.environ", environment):
+            self.assertIsNone(self.test.blocked_reason())
+
+    def test_its_lines_reach_the_log_pane_without_an_acquisition(self) -> None:
+        self.test._log("measuring.")
+        self.app.processEvents()
+        self.assertIn("System test: measuring.", self.widget._log_text.toPlainText())
 
     def test_a_blocked_start_shows_why(self) -> None:
         self.widget._run_button_state = "running"
