@@ -201,6 +201,9 @@ def startup_block_reason(widget: "EffusiveWidget", fresh: bool = False) -> str |
     panel = getattr(widget, "_sequence_panel", None)
     if panel is None:
         return None
+    # The test holds the GPU, the storage drive and a MATLAB of its own.
+    if panel.endurance.running:
+        return "The system test is running. Wait for it, or cancel it."
     if fresh:
         panel.refresh_budget(fresh_resources=True)
     if panel.budget is None or not panel.budget.errors:

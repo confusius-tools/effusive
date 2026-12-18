@@ -183,6 +183,7 @@ class EffusiveWidget(QWidget):
         self.viewer.canvas.overlays["cf_status"] = self._viewer_status_overlay
         self.viewer.canvas.overlays["cf_info"] = self._viewer_info_overlay
         self._sequence_panel.budget_changed.connect(self._refresh_idle_status)
+        self._sequence_panel.endurance.changed.connect(self._refresh_idle_status)
         self._refresh_idle_status()
         self.viewer.events.theme.connect(self._on_theme_changed)
         self.viewer.layers.events.removed.connect(self._on_layer_removed)
@@ -375,7 +376,9 @@ class EffusiveWidget(QWidget):
         }
         self._viewer_status_key = status
         display_text, color = style_map.get(status, ("Status", "#a8a8b5"))
-        if status == "cf_status_ready" and self._sequence_panel.budget is not None:
+        if status == "cf_status_ready" and self._sequence_panel.endurance.running:
+            display_text, color = "System test", "#6fb7ff"
+        elif status == "cf_status_ready" and self._sequence_panel.budget is not None:
             severity = self._sequence_panel.budget.status
             display_text = preflight.IDLE_LABELS[severity]
             color = preflight.STATUS_COLORS[severity]
