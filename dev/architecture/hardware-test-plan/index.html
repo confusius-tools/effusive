@@ -2382,10 +2382,13 @@ both changed in one move, the second applies one ensemble later.</p>
 <ol>
 <li>Aim at a strong reflector, raise the gain until the RF clips, and take an RF
    snapshot.</li>
-<li>Read the plateau: in MATLAB, <code>max(abs(evalin('base','FrameRuntimeState.RF')),[],'all')</code>.</li>
+<li>Read the plateau from the snapshot line: <code>peak P% of A/D full scale</code> means a plateau
+   of P/100 × the clipping level. Check in the snapshot that it is flat, not a spike.</li>
 </ol>
-<p><strong>Pass:</strong> the plateau is the A/D full scale. About 16384 means 14 bits; much more
-means the converter is wider and the <strong>clipping level</strong> field should be set to it.</p>
+<p><strong>Pass:</strong> the snapshot marks the clipped region in red. The <strong>clipping level</strong> is the
+documented full scale: 16384 on a Vantage (14 bit), 32768 on a Vantage NXT (16 bit). On a
+Vantage the filters can push a clipped signal past 16384, up to 200%: that is clipping,
+not a wider converter.</p>
 <p><strong>Send:</strong> the plateau, and the clipping line from the notification or log.</p>
 <h2 id="9-time-tags-under-hardware-accumulation">9. Time tags under hardware accumulation<a class="headerlink" href="#9-time-tags-under-hardware-accumulation" title="Permanent link">&para;</a></h2>
 <p>This is a Verasonics question, outside effusive: effusive does not support
