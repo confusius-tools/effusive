@@ -13,6 +13,16 @@ classdef TimeTagIntegrityTest < matlab.unittest.TestCase
             testCase.verifyEmpty(line);
         end
 
+        function channelsOffTheTagAreNamed(testCase)
+            % Two events of 4 samples on 6 channels; channels 3 and 4 lose the tag.
+            RF = zeros(8, 6, 'int16');
+            RF(5, :) = int16(7);
+            RF(6, :) = int16(2);
+            RF(5, 3:4) = int16(-300);
+            testCase.verifyEqual(effusive.rf.channelsOffTag(RF, 4, 1), [3, 4]);
+            testCase.verifyEmpty(effusive.rf.channelsOffTag(RF, 4, 0));
+        end
+
         function healthyEnsemblesAreCountedAndNotLogged(testCase)
             state = effusive.rf.newTimeTagIntegrity();
             for k = 1:3
