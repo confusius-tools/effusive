@@ -159,7 +159,7 @@ def handle_save_options(widget: "EffusiveWidget") -> None:
 def handle_svd_range(
     widget: EffusiveWidget, previous: tuple[int, int], cutoffs: tuple[int, int]
 ) -> None:
-    """Save the cutoffs and send changed thresholds in one command.
+    """Send changed thresholds in one command.
 
     Parameters
     ----------
@@ -169,8 +169,6 @@ def handle_svd_range(
         Old and new counts of strongest and weakest components to drop.
     """
     tissue, noise = cutoffs
-    widget._config.acquisition.svd_tissue_components = tissue
-    widget._config.acquisition.svd_noise_components = noise
     fields = {}
     if tissue != previous[0]:
         fields.update(
