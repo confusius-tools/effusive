@@ -91,6 +91,9 @@ function processRuntimeControl()
     storeEchoFrameOutput = evalin('base', 'storeEchoFrameOutput');
 
     FrameRuntimeState = evalin('base', 'FrameRuntimeState');
+    % When this call started, counted from the start of processing.
+    FrameRuntimeState.t_control_start_s = ...
+        toc(FrameRuntimeState.t_frame_start_tic) - toc(tControl);
     ExperimentSpec    = evalin('base', 'ExperimentSpec');
     freezeResumedByNapari = evalin('base', 'freezeResumedByNapari');
     svdUpdateFlag     = evalin('base', 'svdUpdateFlag');

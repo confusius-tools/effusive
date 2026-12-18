@@ -18,7 +18,7 @@ previous run.
 
 | Logical name | Runtime example | Size | Written by | Read by | Purpose |
 |------|------|------|-----------|---------|---------|
-| `cf_meta` | `cf_meta_20260519_153012_123456` | 88 bytes | MATLAB (setup + publish) | Python | Frame counter, image dimensions, depth axes, runtime flags, hardware timestamp, RF time-tag integrity counts, step times |
+| `cf_meta` | `cf_meta_20260519_153012_123456` | 96 bytes | MATLAB (setup + publish) | Python | Frame counter, image dimensions, depth axes, runtime flags, hardware timestamp, RF time-tag integrity counts, step times |
 | `cf_bmode` | `cf_bmode_...` | 1 MB | MATLAB (publish) | Python | Raw B-mode image (float32, un-normalized) |
 | `cf_pdi` | `cf_pdi_...` | 1 MB | MATLAB (publish) | Python | Raw PDI image (float32, un-normalized) |
 | `cf_cmd` | `cf_cmd_...` | 124 bytes | Python | MATLAB | Operator commands and request IDs |
@@ -30,7 +30,7 @@ Image segments (`cf_bmode`, `cf_pdi`) are allocated for the maximum supported im
 
 ## Segment Layouts
 
-### `cf_meta` / `cf_meta_*` (88 bytes)
+### `cf_meta` / `cf_meta_*` (96 bytes)
 
 Written by `effusive.napari.setup` (dimensions and axes) and by `publishProcessedFrame` (counter, flags, timestamp, integrity counts, step times) each frame.
 
@@ -55,6 +55,8 @@ Written by `effusive.napari.setup` (dimensions and axes) and by `publishProcesse
 [76:80]  float32  control_ms          processRuntimeControl
 [80:84]  float32  publish_ms          publishProcessedFrame, up to this write
 [84:88]  float32  callback_ms         start of processing to this write
+[88:92]  float32  control_start_ms    when processRuntimeControl started, from processing
+[92:96]  float32  publish_start_ms    when publishProcessedFrame started, from processing
 ```
 
 The step times are those of the last published ensemble. The debug panel shows them with

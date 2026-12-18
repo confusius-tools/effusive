@@ -8,7 +8,7 @@ function publishProcessedFrame()
 % skipped silently when FrameRuntimeState.frameReady is false (e.g. the
 % svdUpdateFlag branch ran in processRFEnsembleBlock).
 %
-% The time of every step of an ensemble goes to cf_meta (bytes 60:88, see
+% The time of every step of an ensemble goes to cf_meta (bytes 60:96, see
 % `META_TIMING_FIELDS` in `effusive.shared_memory`) for the debug panel, and their
 % means over TIMING_PRINT_INTERVAL frames go to the log:
 %
@@ -17,8 +17,8 @@ function publishProcessedFrame()
 % - processing: processRFEnsembleBlock, of which EchoFrame and the time-tag report.
 % - runtime control: processRuntimeControl.
 % - publish: this function, up to the cf_meta write.
-% - VSX between calls: the callback (start of processing to the end of publish)
-%   less the three functions.
+% - VSX after processing, VSX after control: the gaps before runtime control and
+%   before publish, from when each call started.
 % - Total period: VSX + callback; reciprocal gives FPS.
 %
 % Base workspace variables (read):
@@ -48,7 +48,7 @@ function publishProcessedFrame()
 
     if isempty(timing_frame_count)
         timing_frame_count = uint64(0);
-        timingSums = zeros(1, 7);
+        timingSums = zeros(1, 9);
     end
 
     FrameRuntimeState = evalin('base', 'FrameRuntimeState');
@@ -57,6 +57,7 @@ function publishProcessedFrame()
         return;
     end
     tPublish = tic;
+    publishStartS = toc(FrameRuntimeState.t_frame_start_tic);
 
     % Open shared memory handles lazily on first displayable frame.
     if isempty(sharedMemoryBmode)
@@ -156,10 +157,11 @@ function publishProcessedFrame()
         FrameRuntimeState.t_vsx_wait_s, FrameRuntimeState.t_process_s, ...
         FrameRuntimeState.t_echoframe_s, FrameRuntimeState.t_time_tag_s, ...
         FrameRuntimeState.t_control_s, toc(tPublish), ...
-        toc(FrameRuntimeState.t_frame_start_tic)];
-    new_meta(61:88) = typecast(single(stepMs), 'uint8');
+        toc(FrameRuntimeState.t_frame_start_tic), ...
+        FrameRuntimeState.t_control_start_s, publishStartS];
+    new_meta(61:96) = typecast(single(stepMs), 'uint8');
     src_meta  = py.numpy.frombuffer(py.bytes(new_meta), py.numpy.uint8);
-    % On Windows, shared memory is page-aligned (4096 bytes) but we only need 88.
+    % On Windows, shared memory is page-aligned (4096 bytes) but we only need 96.
     meta_buf  = py.numpy.ndarray( ...
         py.tuple({int32(numel(new_meta))}), ...
         dtype=py.numpy.uint8, buffer=sharedMemoryMeta.buf ...
@@ -171,20 +173,21 @@ function publishProcessedFrame()
     timing_frame_count = timing_frame_count + uint64(1);
     if timing_frame_count >= uint64(TIMING_PRINT_INTERVAL)
         m = timingSums / double(timing_frame_count);
-        % m: wait, process, EchoFrame, time tags, control, publish, callback.
-        between = m(7) - m(2) - m(5) - m(6);
+        % m: wait, process, EchoFrame, time tags, control, publish, callback, and the
+        % starts of control and publish.
         effusive.util.logMessage('Timing over %d frames (mean per frame, ms):', ...
             double(timing_frame_count));
         effusive.util.logMessage('  waiting for the ensemble: %6.1f', m(1));
         effusive.util.logMessage('  processing:               %6.1f  (EchoFrame %.1f, time tags %.1f, other %.1f)', ...
             m(2), m(3), m(4), m(2) - m(3) - m(4));
+        effusive.util.logMessage('  VSX after processing:     %6.1f', m(8) - m(2));
         effusive.util.logMessage('  runtime control:          %6.1f', m(5));
+        effusive.util.logMessage('  VSX after control:        %6.1f', m(9) - m(8) - m(5));
         effusive.util.logMessage('  publish:                  %6.1f', m(6));
-        effusive.util.logMessage('  VSX between calls:        %6.1f', between);
         effusive.util.logMessage('  total period:             %6.1f  (~%.2f fps)', ...
             m(1) + m(7), 1e3 / (m(1) + m(7)));
         timing_frame_count = uint64(0);
-        timingSums = zeros(1, 7);
+        timingSums = zeros(1, 9);
     end
 
     FrameRuntimeState.t_last_publish_end_tic = tic;

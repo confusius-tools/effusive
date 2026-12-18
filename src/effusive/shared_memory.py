@@ -69,6 +69,8 @@ META_TIMING_FIELDS = (
     "control_ms",
     "publish_ms",
     "callback_ms",
+    "control_start_ms",
+    "publish_start_ms",
 )
 # Step times of the last published ensemble, float32 ms each, written by
 # `publishProcessedFrame`:
@@ -79,8 +81,10 @@ META_TIMING_FIELDS = (
 #   [76:80]  control_ms    processRuntimeControl
 #   [80:84]  publish_ms    publishProcessedFrame, up to the cf_meta write
 #   [84:88]  callback_ms   start of processing to that write
-META_TIMING_FORMAT = "<7f"
-META_SIZE = META_TIMING_OFFSET + struct.calcsize(META_TIMING_FORMAT)  # 88 bytes
+#   [88:92]  control_start_ms  when processRuntimeControl started, from processing
+#   [92:96]  publish_start_ms  when publishProcessedFrame started, from processing
+META_TIMING_FORMAT = "<9f"
+META_SIZE = META_TIMING_OFFSET + struct.calcsize(META_TIMING_FORMAT)  # 96 bytes
 
 META_FLAG_SAVE_ACTIVE = 1 << 0
 """Runtime flag bit indicating that EchoFrame is actively saving to disk."""
