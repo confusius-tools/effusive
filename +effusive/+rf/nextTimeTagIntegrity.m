@@ -24,6 +24,9 @@ function [state, logLine] = nextTimeTagIntegrity(state, report)
 % ensemble is always counted. A stall inside the ensemble that follows a pause is
 % lost along with the gap, which is rare enough not to matter.
 %
+% A delay within the drift between the Vantage's clocks is not counted (see
+% `withinClockDrift`).
+%
 % Events are logged in full for the first 20 of each kind and then every 100th, so
 % that a persistent fault does not flood the log. They are all counted.
 
@@ -48,7 +51,7 @@ function [state, logLine] = nextTimeTagIntegrity(state, report)
         state.lastCorrupted = state.nChecked;
         logLine = corruptedLine(state.nChecked, report);
         count = state.nCorrupted;
-    elseif report.delayed && ~ignoreDelay
+    elseif report.delayed && ~ignoreDelay && ~withinClockDrift(report)
         beforeS = 0;
         if report.hasPreviousEnsemble
             beforeS = max(report.gapErrorSeconds, 0);
@@ -99,4 +102,20 @@ function line = corruptedLine(ensemble, report)
             ensemble, -1e3 * report.spanErrorSeconds ...
         );
     end
+end
+
+
+function tf = withinClockDrift(report)
+% True when the delay is no more than the drift between the Vantage's clocks.
+%
+% The sequencer and the tag counter run on different clocks. On one Vantage the span
+% of a 603 ms ensemble came out 0.09 ms long, about 150 ppm, which crossed EchoFrame's
+% 3-tick tolerance every few ensembles. 500 ppm of the span covers that with room.
+    DRIFT = 5e-4;
+    allowance = DRIFT * max(report.spanSeconds, 0);
+    beforeS = 0;
+    if report.hasPreviousEnsemble
+        beforeS = max(report.gapErrorSeconds, 0);
+    end
+    tf = beforeS <= allowance && max(report.spanErrorSeconds, 0) <= allowance;
 end
