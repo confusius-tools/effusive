@@ -27,6 +27,24 @@ STOP_TIMEOUT_S = 30
 FORCE_STOP_TIMEOUT_S = 5
 
 
+def system_root(value: str, env_key: str) -> str:
+    """Return a system folder from the configuration, or its environment fallback.
+
+    Parameters
+    ----------
+    value : str
+        Folder saved in the configuration; empty when unset.
+    env_key : str
+        Environment variable used when `value` is empty.
+
+    Returns
+    -------
+    str
+        The folder, or an empty string when neither is set.
+    """
+    return value.strip() or os.environ.get(env_key, "").strip()
+
+
 def build_worker_config(widget: "EffusiveWidget") -> dict:
     """Build the effective MATLAB worker configuration from widget state.
 
@@ -66,15 +84,14 @@ def build_worker_config(widget: "EffusiveWidget") -> dict:
     config["bidsAcq"] = mp._acq_edit.text().strip()
     config["bidsProc"] = mp._proc_edit.text().strip()
     config["bidsRun"] = int(mp._run_spinbox.value())
-    vantage_root = widget._config.system.vantage_root.strip() or os.environ.get(
-        "VERASONICS_VPF_ROOT", ""
+    vantage_root = system_root(
+        widget._config.system.vantage_root, "VERASONICS_VPF_ROOT"
     )
     if vantage_root:
         config["vantageRoot"] = vantage_root
 
-    echoframe_mex_root = (
-        widget._config.system.echoframe_mex_root.strip()
-        or os.environ.get("ECHOFRAME_MEX_ROOT", "")
+    echoframe_mex_root = system_root(
+        widget._config.system.echoframe_mex_root, "ECHOFRAME_MEX_ROOT"
     )
     if echoframe_mex_root:
         config["echoFrameMexRoot"] = echoframe_mex_root

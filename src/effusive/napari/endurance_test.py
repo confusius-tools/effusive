@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 from qtpy.QtCore import QObject, Signal
 
 from effusive import budget, endurance, endurance_run, worker_process
+from effusive.napari import runtime as runtime_polling
 from effusive.napari import worker as worker_helpers
 
 if TYPE_CHECKING:
@@ -77,6 +78,7 @@ class EnduranceTest(QObject):
     """
 
     changed = Signal()
+    _logged = Signal()
     _worker_status = Signal(str)
     _finished = Signal(object, object)
 
@@ -94,11 +96,22 @@ class EnduranceTest(QObject):
         self.running = False
         self._worker_status.connect(self._update_progress)
         self._finished.connect(self._on_finished)
+        self._logged.connect(self._show_log)
 
     def _log(self, message: str) -> None:
         """Write a line to the viewer log."""
         stamp = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
         self._widget._log_queue.put(f"[{stamp}] [viewer] System test: {message}\n")
+        self._logged.emit()
+
+    def _show_log(self) -> None:
+        """Show the queued lines on the Qt thread.
+
+        Only the acquisition timer drains the log otherwise, and the test runs while
+        no acquisition does: without this its lines, crash output included, never
+        reach the log pane.
+        """
+        runtime_polling.drain_log(self._widget)
 
     def _sequence_and_folder(self) -> tuple[dict[str, Any], Path] | None:
         """Describe what is tested, or None when the storage folder is not set."""
@@ -139,10 +152,14 @@ class EnduranceTest(QObject):
             return "Stop the acquisition first."
         if self._sequence_and_folder() is None:
             return "Choose a storage folder first."
+        # Same fallback to the environment as the System panel and the worker, so a
+        # folder the panel shows as set is not refused here.
         system = widget._config.system
-        if not system.echoframe_mex_root.strip():
+        if not worker_helpers.system_root(
+            system.echoframe_mex_root, "ECHOFRAME_MEX_ROOT"
+        ):
             return "Set the EchoFrame MEX folder in System."
-        if not system.vantage_root.strip():
+        if not worker_helpers.system_root(system.vantage_root, "VERASONICS_VPF_ROOT"):
             return "Set the Vantage folder in System."
         return None
 
