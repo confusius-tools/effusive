@@ -89,7 +89,7 @@ The save-enable flag (`storeEchoFrameOutput`) is updated at the **end** of Proce
 `publishProcessedFrame` runs last in the buffer cycle. It skips silently if `FrameRuntimeState.frameReady` is false (which happens when the SVD-update branch ran in Process 2 and produced no display output). Otherwise it:
 
 1. Writes the raw B-mode and PDI float32 arrays into `cf_bmode` and `cf_pdi` (napari log-compresses each to dB relative to its own per-frame peak on its decoupled polling tick).
-2. If `publishRfSnapshot` was set by Process 3, writes a 32-byte header plus the raw RF slice into `cf_rf`.
+2. If `publishRfSnapshot` was set by Process 2 (on the frame after Process 3 requested a snapshot), writes a 32-byte header plus the raw RF slice into `cf_rf`.
 3. Updates `cf_meta`: increments the frame counter, writes runtime flags (save active, freeze state, time tags checked), the hardware ensemble timestamp, and the RF time-tag integrity counts.
 4. Accumulates per-frame timing and prints a summary every 200 frames.
 
@@ -99,16 +99,17 @@ The final event in each buffer cycle carries `seqControl=[markTransferProcessed,
 
 ## FrameRuntimeState Inter-Callback Bus
 
-Process 2, 3, and 4 communicate through a single base-workspace struct `FrameRuntimeState`. Process 2 populates it each frame; Process 3 may set `publishRfSnapshot` on it; Process 4 reads it for publication and resets fields it consumes.
+Process 2, 3, and 4 communicate through a single base-workspace struct `FrameRuntimeState`. Process 2 populates it each frame; Process 3 may set `rfSnapshotRequested` on it, which Process 2 turns into `publishRfSnapshot` on the next frame; Process 4 reads it for publication and resets fields it consumes.
 
 | Field | Type | Written by | Read by |
 |-------|------|-----------|---------|
 | `frameReady` | logical | P2 | P4 |
 | `PDI` | single \[nz, nx\] | P2 | P3 (z-stack), P4 (raw, log-compressed to dB by napari) |
 | `Bmode` | single \[nz, nx\] | P2 | P3 (z-stack), P4 (raw, log-compressed to dB by napari) |
-| `RF` | int16 \[raw ensemble\] | P2 | P4 (sliced into an RF snapshot only when `publishRfSnapshot` is true) |
+| `RF` | int16 \[raw ensemble\], empty unless `publishRfSnapshot` | P2 | P4 (sliced into an RF snapshot). Kept only then: holding VSX's RF past Process 2 makes MATLAB copy the whole ensemble |
 | `ensemble_time_s` | double | P2 | P4 |
-| `publishRfSnapshot` | logical | P3 | P4 |
+| `rfSnapshotRequested` | logical | P3 | P2 |
+| `publishRfSnapshot` | logical | P2 | P4 |
 | `t_frame_start_tic` | uint64 | P2 | P4 |
 | `t_vsx_wait_s` | double | P2 | P4 |
 | `t_last_publish_end_tic` | uint64 | P4 | P2 |
