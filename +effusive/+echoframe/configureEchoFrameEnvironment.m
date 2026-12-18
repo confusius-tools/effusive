@@ -15,7 +15,7 @@ function configureEchoFrameEnvironment()
 % - `EF_PIN_RF` is set to `1`. It page-locks each RF buffer on first use, which
 %   shortens the host-to-GPU transfer. That is only safe when the caller keeps
 %   its RF buffers for the whole session, and VSX does so with
-%   `Resource.RcvBuffer`.
+%   `Resource.RcvBuffer`. Launching effusive with `EF_PIN_RF=0` turns it off.
 %
 % See `core/storage/README.md` in EchoFrame for what each variable does.
 
@@ -25,5 +25,8 @@ function configureEchoFrameEnvironment()
     for iRing = 1:numel(slotRings)
         setenv(slotRings{iRing}, '1');
     end
-    setenv('EF_PIN_RF', '1');
+    % An EF_PIN_RF already set in the environment wins, to test without pinning.
+    if isempty(getenv('EF_PIN_RF'))
+        setenv('EF_PIN_RF', '1');
+    end
 end
