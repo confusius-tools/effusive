@@ -682,6 +682,16 @@ def compute_acquisition_budget(
     if check_startup:
         _check_super_frame(findings, rf_bytes)
         _check_queue(findings, inputs.rf_queue_depth, n_buffers)
+        if n_buffers < inputs.n_buffers:
+            findings.append(
+                Finding(
+                    "info",
+                    "ring",
+                    f"Receive ring: {n_buffers} ensembles, as {inputs.n_buffers} × "
+                    f"{format_bytes(rf_bytes)} would pass the 4 GiB the Vantage "
+                    "can fill.",
+                )
+            )
         _check_period(findings, inputs)
         _check_host_ram(findings, host_ring, resources)
         _check_gpu(findings, gpu_estimate, resources)

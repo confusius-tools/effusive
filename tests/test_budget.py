@@ -469,3 +469,11 @@ def test_the_ring_is_shortened_to_stay_within_four_gibibytes() -> None:
     assert budget.ring_depth(2**31) == 2
     result = budget.compute_acquisition_budget(DEFAULT, ROOMY)
     assert result.host_ring_bytes <= budget.RECEIVE_BUFFER_LIMIT_BYTES + 3 * 157_286_400
+
+
+def test_a_shortened_ring_is_said_in_the_readout() -> None:
+    shortened = budget.compute_acquisition_budget(DEFAULT, ROOMY)
+    assert "ring" in _keys(shortened, "info")
+    assert shortened.status == "ok"
+    full = budget.compute_acquisition_budget(replace(DEFAULT, n_repeats=200), ROOMY)
+    assert "ring" not in _keys(full, "info")

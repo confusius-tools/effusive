@@ -36,7 +36,8 @@ class ReadoutTextTests(unittest.TestCase):
         return budget.compute_acquisition_budget(replace(inputs, **overrides), ROOMY)
 
     def test_a_healthy_budget_is_green_and_ready(self) -> None:
-        text = preflight.format_readout(self._result())
+        # 200 repeats: the full ring fits, so no line says it was shortened.
+        text = preflight.format_readout(self._result(n_repeats=200))
         self.assertIn(preflight.STATUS_COLORS["ok"], text)
         self.assertIn("Pre-flight: ready", text)
         self.assertIn("✓", text)
