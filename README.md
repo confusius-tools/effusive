@@ -38,7 +38,8 @@ For post-acquisition exploration and analysis, see the companion project
 
 ## Run
 
-On Windows, start terminal as administrator.
+On Windows, start the terminal as administrator: storage needs it, and effusive
+refuses to start without it.
 
 ```bash
 uv run effusive
