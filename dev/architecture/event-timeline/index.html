@@ -2263,14 +2263,14 @@
 <p><code>publishProcessedFrame</code> runs last in the buffer cycle. It skips silently if <code>FrameRuntimeState.frameReady</code> is false (which happens when the <abbr title="Singular Value Decomposition">SVD</abbr>-update branch ran in Process 2 and produced no display output). Otherwise it:</p>
 <ol>
 <li>Writes the raw B-mode and PDI float32 arrays into <code>cf_bmode</code> and <code>cf_pdi</code> (napari log-compresses each to dB relative to its own per-frame peak on its decoupled polling tick).</li>
-<li>If <code>publishRfSnapshot</code> was set by Process 3, writes a 32-byte header plus the raw RF slice into <code>cf_rf</code>.</li>
+<li>If <code>publishRfSnapshot</code> was set by Process 2 (on the frame after Process 3 requested a snapshot), writes a 32-byte header plus the raw RF slice into <code>cf_rf</code>.</li>
 <li>Updates <code>cf_meta</code>: increments the frame counter, writes runtime flags (save active, freeze state, time tags checked), the hardware ensemble timestamp, and the RF time-tag integrity counts.</li>
 <li>Accumulates per-frame timing and prints a summary every 200 frames.</li>
 </ol>
 <h3 id="reset-and-jump">Reset and jump<a class="headerlink" href="#reset-and-jump" title="Permanent link">&para;</a></h3>
 <p>The final event in each buffer cycle carries <code>seqControl=[markTransferProcessed, returnToMatlab]</code>, which releases the receive buffer slot for reuse and yields control back to MATLAB. The last event of the outer loop is a jump back to the first event.</p>
 <h2 id="frameruntimestate-inter-callback-bus">FrameRuntimeState Inter-Callback Bus<a class="headerlink" href="#frameruntimestate-inter-callback-bus" title="Permanent link">&para;</a></h2>
-<p>Process 2, 3, and 4 communicate through a single base-workspace struct <code>FrameRuntimeState</code>. Process 2 populates it each frame; Process 3 may set <code>publishRfSnapshot</code> on it; Process 4 reads it for publication and resets fields it consumes.</p>
+<p>Process 2, 3, and 4 communicate through a single base-workspace struct <code>FrameRuntimeState</code>. Process 2 populates it each frame; Process 3 may set <code>rfSnapshotRequested</code> on it, which Process 2 turns into <code>publishRfSnapshot</code> on the next frame; Process 4 reads it for publication and resets fields it consumes.</p>
 <table>
 <thead>
 <tr>
@@ -2301,9 +2301,9 @@
 </tr>
 <tr>
 <td><code>RF</code></td>
-<td>int16 [raw ensemble]</td>
+<td>int16 [raw ensemble], empty unless <code>publishRfSnapshot</code></td>
 <td>P2</td>
-<td>P4 (sliced into an RF snapshot only when <code>publishRfSnapshot</code> is true)</td>
+<td>P4 (sliced into an RF snapshot). Kept only then: holding VSX's RF past Process 2 makes MATLAB copy the whole ensemble</td>
 </tr>
 <tr>
 <td><code>ensemble_time_s</code></td>
@@ -2312,9 +2312,15 @@
 <td>P4</td>
 </tr>
 <tr>
-<td><code>publishRfSnapshot</code></td>
+<td><code>rfSnapshotRequested</code></td>
 <td>logical</td>
 <td>P3</td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>publishRfSnapshot</code></td>
+<td>logical</td>
+<td>P2</td>
 <td>P4</td>
 </tr>
 <tr>

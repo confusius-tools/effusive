@@ -2656,6 +2656,8 @@ suppressed.</p>
 counted, and the flag is cleared whatever that ensemble looked like. A corrupted
 ensemble is always counted. A stall inside the ensemble that follows a pause is
 lost along with the gap, which is rare enough not to matter.</p>
+<p>A delay within the drift between the Vantage's clocks is not counted (see
+<code>withinClockDrift</code>).</p>
 <p>Events are logged in full for the first 20 of each kind and then every 100th, so
 that a persistent fault does not flood the log. They are all counted.</p>
 </details>
@@ -2753,7 +2755,7 @@ update, crop re-init, experiment re-init, and normal processing) and writes the 
 processRuntimeControl and before the returnToMatlab sync event.  It is
 skipped silently when FrameRuntimeState.frameReady is false (e.g. the
 svdUpdateFlag branch ran in processRFEnsembleBlock).</p>
-<p>The time of every step of an ensemble goes to cf_meta (bytes 60:88, see
+<p>The time of every step of an ensemble goes to cf_meta (bytes 60:96, see
 <code>META_TIMING_FIELDS</code> in <code>effusive.shared_memory</code>) for the debug panel, and their
 means over TIMING_PRINT_INTERVAL frames go to the log:</p>
 <ul>
@@ -2762,8 +2764,8 @@ means over TIMING_PRINT_INTERVAL frames go to the log:</p>
 <li>processing: processRFEnsembleBlock, of which EchoFrame and the time-tag report.</li>
 <li>runtime control: processRuntimeControl.</li>
 <li>publish: this function, up to the cf_meta write.</li>
-<li>VSX between calls: the callback (start of processing to the end of publish)
-  less the three functions.</li>
+<li>VSX after processing, VSX after control: the gaps before runtime control and
+  before publish, from when each call started.</li>
 <li>Total period: VSX + callback; reciprocal gives FPS.</li>
 </ul>
 <p>Base workspace variables (read):</p>
@@ -2778,7 +2780,8 @@ means over TIMING_PRINT_INTERVAL frames go to the log:</p>
 </ul>
 <p>Base workspace variables (written):</p>
 <ul>
-<li><code>FrameRuntimeState</code>: publishRfSnapshot reset to false after RF write;
+<li><code>FrameRuntimeState</code>: publishRfSnapshot reset to false and RF released after
+  RF write;
   t_last_publish_end_tic updated at end of each call.</li>
 </ul>
 </details>

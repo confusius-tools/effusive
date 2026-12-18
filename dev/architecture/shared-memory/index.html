@@ -1062,10 +1062,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#cf_meta-cf_meta_-88-bytes" class="md-nav__link">
+  <a href="#cf_meta-cf_meta_-96-bytes" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>cf_meta</code> / <code>cf_meta_*</code> (88 bytes)
+        <code>cf_meta</code> / <code>cf_meta_*</code> (96 bytes)
       </span>
     </span>
   </a>
@@ -1962,10 +1962,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#cf_meta-cf_meta_-88-bytes" class="md-nav__link">
+  <a href="#cf_meta-cf_meta_-96-bytes" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>cf_meta</code> / <code>cf_meta_*</code> (88 bytes)
+        <code>cf_meta</code> / <code>cf_meta_*</code> (96 bytes)
       </span>
     </span>
   </a>
@@ -2177,7 +2177,7 @@ previous run.</p>
 <tr>
 <td><code>cf_meta</code></td>
 <td><code>cf_meta_20260519_153012_123456</code></td>
-<td>88 bytes</td>
+<td>96 bytes</td>
 <td>MATLAB (setup + publish)</td>
 <td>Python</td>
 <td>Frame counter, image dimensions, depth axes, runtime flags, hardware timestamp, RF time-tag integrity counts, step times</td>
@@ -2234,7 +2234,7 @@ previous run.</p>
 </table>
 <p>Image segments (<code>cf_bmode</code>, <code>cf_pdi</code>) are allocated for the maximum supported image size of 512 × 512 pixels. Only the first <code>nz × nx</code> elements are valid; dimensions are read from <code>cf_meta</code>.</p>
 <h2 id="segment-layouts">Segment Layouts<a class="headerlink" href="#segment-layouts" title="Permanent link">&para;</a></h2>
-<h3 id="cf_meta-cf_meta_-88-bytes"><code>cf_meta</code> / <code>cf_meta_*</code> (88 bytes)<a class="headerlink" href="#cf_meta-cf_meta_-88-bytes" title="Permanent link">&para;</a></h3>
+<h3 id="cf_meta-cf_meta_-96-bytes"><code>cf_meta</code> / <code>cf_meta_*</code> (96 bytes)<a class="headerlink" href="#cf_meta-cf_meta_-96-bytes" title="Permanent link">&para;</a></h3>
 <p>Written by <code>effusive.napari.setup</code> (dimensions and axes) and by <code>publishProcessedFrame</code> (counter, flags, timestamp, integrity counts, step times) each frame.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>[0:8]    uint64   frame_counter       incremented every published frame
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>[8:12]   int32    nz                  image height in pixels (set at setup)
@@ -2256,6 +2256,8 @@ previous run.</p>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>[76:80]  float32  control_ms          processRuntimeControl
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>[80:84]  float32  publish_ms          publishProcessedFrame, up to this write
 </span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>[84:88]  float32  callback_ms         start of processing to this write
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>[88:92]  float32  control_start_ms    when processRuntimeControl started, from processing
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>[92:96]  float32  publish_start_ms    when publishProcessedFrame started, from processing
 </span></code></pre></div>
 <p>The step times are those of the last published ensemble. The debug panel shows them with
 their mean over the last 50 ensembles, and the log prints their means every 200 frames.</p>
