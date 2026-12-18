@@ -1375,6 +1375,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#effusive.rf.channelsOffTag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;channelsOffTag
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#effusive.rf.expectTimeTagPause" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1984,6 +1995,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#effusive.rf.channelsOffTag" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;channelsOffTag
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#effusive.rf.expectTimeTagPause" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2250,6 +2272,13 @@
 <p><span class="doc-section-title">Functions:</span></p>
     <ul>
           <li class="doc-section-item field-body">
+            <b><code><span title="+effusive.rf.channelsOffTag">channelsOffTag</span></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Return the channels whose time tag differs from most channels' at one event.</p>
+            </div>
+          </li>
+          <li class="doc-section-item field-body">
             <b><code><span title="+effusive.rf.expectTimeTagPause">expectTimeTagPause</span></code></b>
             –
             <div class="doc-md-description">
@@ -2348,6 +2377,73 @@
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="effusive.rf.channelsOffTag" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">channelsOffTag</span>
+
+
+<a href="#effusive.rf.channelsOffTag" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-matlab doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;RF&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.rf.channelsOffTag(RF)&lt;/code&gt;)" href="./#effusive.rf.channelsOffTag(RF)">RF</a></span><span class="p">,</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;nSamples&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.rf.channelsOffTag(nSamples)&lt;/code&gt;)" href="./#effusive.rf.channelsOffTag(nSamples)">nSamples</a></span><span class="p">:</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-external" href="https://www.mathworks.com/help/matlab/ref/double.html">double</a></span><span class="p">,</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;event&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.rf.channelsOffTag(event)&lt;/code&gt;)" href="./#effusive.rf.channelsOffTag(event)">event</a></span><span class="p">:</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-external" href="https://www.mathworks.com/help/matlab/ref/double.html">double</a></span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return the channels whose time tag differs from most channels' at one event.</p>
+
+<p><span class="doc-section-title">Input arguments:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.rf.channelsOffTag(RF)" class="doc doc-heading doc-heading-argument">              <b><code>RF</code></b>
+<a href="#effusive.rf.channelsOffTag(RF)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code>int16 matrix</code>)
+          –
+          <div class="doc-md-description">
+            <p>One ensemble, <code>[nSamples * nEvents, nChannels]</code>, as VSX hands it over.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.rf.channelsOffTag(nSamples)" class="doc doc-heading doc-heading-argument">              <b><code>nSamples</code></b>
+<a href="#effusive.rf.channelsOffTag(nSamples)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="">int</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>Rows per TX/RX event.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.rf.channelsOffTag(event)" class="doc doc-heading doc-heading-argument">              <b><code>event</code></b>
+<a href="#effusive.rf.channelsOffTag(event)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="">int</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>Event to read, counted from 0 as EchoFrame reports it.</p>
+          </div>
+        </li>
+    </ul>
+
+<p><span class="doc-section-title">Output arguments:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.rf.channelsOffTag(channels)" class="doc doc-heading doc-heading-argument">              <b><code>channels</code></b>
+<a href="#effusive.rf.channelsOffTag(channels)" class="headerlink" title="Permanent link">&para;</a></h4> (              <code>double row vector</code>
+)          –
+          <div class="doc-md-description">
+            <p>Columns (from 1) whose tag is not the most common one.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The hardware writes a 32-bit tag into the first two samples of every channel,
+low word first. Which channels lose it tells a fault of one acquisition board
+(a contiguous block) from one spread over the system.</p>
+</details>
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 
@@ -2657,14 +2753,17 @@ update, crop re-init, experiment re-init, and normal processing) and writes the 
 processRuntimeControl and before the returnToMatlab sync event.  It is
 skipped silently when FrameRuntimeState.frameReady is false (e.g. the
 svdUpdateFlag branch ran in processRFEnsembleBlock).</p>
-<p>Timing is measured across three quantities per frame (accumulated over
-TIMING_PRINT_INTERVAL frames):</p>
+<p>The time of every step of an ensemble goes to cf_meta (bytes 60:88, see
+<code>META_TIMING_FIELDS</code> in <code>effusive.shared_memory</code>) for the debug panel, and their
+means over TIMING_PRINT_INTERVAL frames go to the log:</p>
 <ul>
-<li>VSX acq loop: time from end of previous publishProcessedFrame to start
-  of processRFEnsembleBlock (i.e. time spent in hardware acquisition).
-  Set by processRFEnsembleBlock into FrameRuntimeState.t_vsx_wait_s.</li>
-<li>Callback:     toc(FrameRuntimeState.t_frame_start_tic) measured here at
-  end of publish -- covers RF proc + control + publish.</li>
+<li>waiting: from the end of the previous publish to the start of
+  processRFEnsembleBlock, i.e. waiting for the hardware.</li>
+<li>processing: processRFEnsembleBlock, of which EchoFrame and the time-tag report.</li>
+<li>runtime control: processRuntimeControl.</li>
+<li>publish: this function, up to the cf_meta write.</li>
+<li>VSX between calls: the callback (start of processing to the end of publish)
+  less the three functions.</li>
 <li>Total period: VSX + callback; reciprocal gives FPS.</li>
 </ul>
 <p>Base workspace variables (read):</p>
@@ -3101,12 +3200,24 @@ exact for a linear array. For a curved array it is the chord spacing.</p>
 
 
 <a href="#effusive.rf.updateTimeTagIntegrity" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-matlab doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">()</span>
+<div class="language-matlab doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;RF&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.rf.updateTimeTagIntegrity(RF)&lt;/code&gt;)" href="./#effusive.rf.updateTimeTagIntegrity(RF)">RF</a></span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
         <p>Count the time-tag verdict of the ensemble that was just processed.</p>
+
+<p><span class="doc-section-title">Input arguments:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.rf.updateTimeTagIntegrity(RF)" class="doc doc-heading doc-heading-argument">              <b><code>RF</code></b>
+<a href="#effusive.rf.updateTimeTagIntegrity(RF)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code>int16 matrix</code>)
+          –
+          <div class="doc-md-description">
+            <p>The ensemble, read only to name the channels when the channels disagree.</p>
+          </div>
+        </li>
+    </ul>
 
 
 <details class="note" open>
@@ -3114,7 +3225,8 @@ exact for a linear array. For a curved array it is the chord spacing.</p>
   <p>Does nothing unless <code>timeTagCheckActive</code> is true, which is the case on hardware
 only (see <code>effusive.napari.setup</code>). The verdict comes from EchoFrame, which
 checks the tag of every event on every channel on the GPU.</p>
-<p>Base workspace variables (read): <code>timeTagCheckActive</code>, <code>TimeTagIntegrity</code>.</p>
+<p>Base workspace variables (read): <code>timeTagCheckActive</code>, <code>TimeTagIntegrity</code>, and
+<code>ReceiveSpec</code> when channels disagree.</p>
 <p>Base workspace variables (written): <code>TimeTagIntegrity</code>.</p>
 </details>
 

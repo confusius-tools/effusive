@@ -2414,7 +2414,7 @@
             <b><code><span title="+effusive.sequences.assertReceiveBufferFits">assertReceiveBufferFits</span></code></b>
             –
             <div class="doc-md-description">
-              <p>Fail early if one ensemble of RF does not fit in a receive buffer frame.</p>
+              <p>Fail early if the receive buffer is larger than the Verasonics can fill.</p>
             </div>
           </li>
           <li class="doc-section-item field-body">
@@ -2604,7 +2604,7 @@ adding a new <code>update&amp;Run</code> command to the <code>Control</code> str
 
     <div class="doc doc-contents ">
 
-        <p>Fail early if one ensemble of RF does not fit in a receive buffer frame.</p>
+        <p>Fail early if the receive buffer is larger than the Verasonics can fill.</p>
 
 <p><span class="doc-section-title">Input arguments:</span></p>
     <ul>
@@ -2625,6 +2625,8 @@ adding a new <code>update&amp;Run</code> command to the <code>Control</code> str
 blocks starting in that case (<code>effusive.budget</code>), and this is the same limit
 asserted where the sequence is built, in case the sequence is configured another
 way.</p>
+<p>The 4 GiB limit on the whole buffer was found on hardware: the transfer into the
+frame that crossed it never completed, and the acquisition stalled there.</p>
 </details>
 
     </div>
@@ -2838,7 +2840,7 @@ scatterer gives this delay to within 0.05 wavelengths.</p>
           –
           <div class="doc-md-description">
             <p>Pre-existing sequence control structure to extend with additional
-<code>transferToHost</code>, <code>waitForTransferComplete</code>, and
+<code>sync</code>, <code>transferToHost</code>, <code>waitForTransferComplete</code>, and
 <code>markTransferProcessed</code> commands.</p>
           </div>
         </li>
@@ -3161,7 +3163,8 @@ memory). It also sets the RF write-queue depth in EchoFrame: an ensemble
 handed to the asynchronous writer stays in the ring until it has been
 written, so a deeper ring lets the disk fall behind for longer without
 stalling the hardware. Host memory use is <code>nBuffers</code> times the RF ensemble
-size. Must be at least 2.</p>
+size. Must be at least 2. Fewer are used when the ring would pass 4 GiB, and
+the depth is rounded down to an even number, as VSX requires.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">

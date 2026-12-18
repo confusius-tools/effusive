@@ -1785,6 +1785,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#effusive.shared_memory.unpack_timing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;unpack_timing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2203,6 +2214,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#effusive.shared_memory.unpack_timing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;unpack_timing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2406,6 +2428,13 @@ and writer utilities used by the napari process.</p>
             –
             <div class="doc-md-description">
               <p>Decode the RF segment header.</p>
+            </div>
+          </li>
+          <li class="doc-section-item field-body">
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;unpack_timing&lt;/span&gt; (&lt;code&gt;effusive.shared_memory.unpack_timing&lt;/code&gt;)" href="./#effusive.shared_memory.unpack_timing">unpack_timing</a></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Unpack the step times of a <code>cf_meta</code> buffer.</p>
             </div>
           </li>
     </ul>
@@ -2952,6 +2981,13 @@ counts mean something. It is set on hardware only.</p>
               <p>Read z-stack status from shared memory.</p>
             </div>
           </li>
+          <li class="doc-section-item field-body">
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;read_timing&lt;/span&gt; (&lt;code&gt;effusive.shared_memory.ShmReader.read_timing&lt;/code&gt;)" href="./#effusive.shared_memory.ShmReader.read_timing">read_timing</a></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Read the step times of the last published ensemble.</p>
+            </div>
+          </li>
     </ul>
 
 
@@ -3356,6 +3392,38 @@ current_slice, total_slices, target_position_um).</p>
 
 </div>
 
+<div class="doc doc-object doc-function">
+
+
+<h4 id="effusive.shared_memory.ShmReader.read_timing" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">read_timing</span>
+
+
+<a href="#effusive.shared_memory.ShmReader.read_timing" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">read_timing</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Read the step times of the last published ensemble.</p>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a>[<a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a>, <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a>]</code>
+          –
+          <div class="doc-md-description">
+            <p><code>META_TIMING_FIELDS</code> to their times [ms], all zero before the first frame.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div>
+
 
 
   </div>
@@ -3676,6 +3744,51 @@ counts, or 0.</p>
           –
           <div class="doc-md-description">
             <p>The decoded header.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="effusive.shared_memory.unpack_timing" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">unpack_timing</span>
+
+
+<a href="#effusive.shared_memory.unpack_timing" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">unpack_timing</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;buffer&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.shared_memory.unpack_timing(buffer)&lt;/code&gt;)" href="./#effusive.shared_memory.unpack_timing(buffer)">buffer</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes">bytes</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#bytearray">bytearray</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#memoryview">memoryview</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Unpack the step times of a <code>cf_meta</code> buffer.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.shared_memory.unpack_timing(buffer)" class="doc doc-heading doc-heading-parameter">              <b><code>buffer</code></b>
+<a href="#effusive.shared_memory.unpack_timing(buffer)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes">bytes</a> or <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#bytearray">bytearray</a> or <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#memoryview">memoryview</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>The <code>cf_meta</code> segment, or any buffer that holds it from byte 0.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a>[<a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a>, <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a>]</code>
+          –
+          <div class="doc-md-description">
+            <p><code>META_TIMING_FIELDS</code> to their times [ms].</p>
           </div>
         </li>
     </ul>
