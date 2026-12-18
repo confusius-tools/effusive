@@ -177,8 +177,10 @@ both changed in one move, the second applies one ensemble later.
 2. Read the plateau from the snapshot line: `peak P% of A/D full scale` means a plateau
    of P/100 × the clipping level. Check in the snapshot that it is flat, not a spike.
 
-**Pass:** the plateau is the A/D full scale. About 16384 means 14 bits; much more
-means the converter is wider and the **clipping level** field should be set to it.
+**Pass:** the snapshot marks the clipped region in red. The **clipping level** is the
+documented full scale: 16384 on a Vantage (14 bit), 32768 on a Vantage NXT (16 bit). On a
+Vantage the filters can push a clipped signal past 16384, up to 200%: that is clipping,
+not a wider converter.
 
 **Send:** the plateau, and the clipping line from the notification or log.
 

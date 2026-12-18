@@ -806,12 +806,13 @@ registration or display is a decision for the users of the images.
 
 ## Open questions
 
-- A/D resolution of the NXT. The installed Product Specification (D00044 Rev. C, 2025)
-  says 14 bit for the Vantage product line and does not single out the NXT, so the
-  16384 full-scale figure above is unconfirmed for it. Measure it: with a strong
-  reflector and rising gain, the plateau of `max|RF|` at `Receive.Apod = 1` gives the
-  full-scale count (about 16384 for 14 bit). Enter it as the clipping level in the
-  Acquisition panel (workstream 9).
+- A/D full scale of the Vantage NXT. The NXT has a 16-bit converter, and at
+  `Receive.Apod = 1` its full scale fills the int16 sample (NXT Sequence Programming
+  Manual, `Receive.Apod`), so its clipping level should be 32768. The Vantage running
+  Vantage 5.x software stores its 14-bit full scale at 16384, the default. Filtering
+  a clipped signal can still reach 32767 there: on 2026-12-18 transmit feedthrough in
+  air peaked at 200% of 16384, so a peak above 100% means the converter clipped, not
+  that the level is wrong.
 
 - Is the glibc-AIO queue-depth-1 behaviour real on this kernel? (Workstream 7 answers.)
 - VSX limit on the number of events and on `Receive` structs.
