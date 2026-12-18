@@ -35,6 +35,14 @@ classdef PreflightTest < matlab.unittest.TestCase
                 testCase.resource(512 * 30 * 600)), 'effusive:receiveBufferTooLarge');
         end
 
+        function aRingOverFourGibibytesIsRejected(testCase)
+            % Four default ensembles stalled the Vantage; three fit.
+            testCase.verifyWarningFree(@() effusive.sequences.assertReceiveBufferFits( ...
+                testCase.resource(512 * 30 * 300, 3)));
+            testCase.verifyError(@() effusive.sequences.assertReceiveBufferFits( ...
+                testCase.resource(512 * 30 * 300, 4)), 'effusive:receiveBufferTooLarge');
+        end
+
         function theLimitItselfPasses(testCase)
             rows = 2^31 / (128 * 2);
             testCase.verifyWarningFree(@() effusive.sequences.assertReceiveBufferFits( ...
@@ -43,8 +51,14 @@ classdef PreflightTest < matlab.unittest.TestCase
     end
 
     methods (Access = private)
-        function Resource = resource(~, rowsPerFrame)
-            Resource = struct('RcvBuffer', struct('rowsPerFrame', rowsPerFrame, 'colsPerFrame', 128));
+        function Resource = resource(~, rowsPerFrame, numFrames)
+            arguments
+                ~
+                rowsPerFrame
+                numFrames = 2
+            end
+            Resource = struct('RcvBuffer', struct( ...
+                'rowsPerFrame', rowsPerFrame, 'colsPerFrame', 128, 'numFrames', numFrames));
         end
     end
 end
