@@ -8,15 +8,17 @@ function publishProcessedFrame()
 % skipped silently when FrameRuntimeState.frameReady is false (e.g. the
 % svdUpdateFlag branch ran in processRFEnsembleBlock).
 %
-% Timing is measured across three quantities per frame (accumulated over
-% TIMING_PRINT_INTERVAL frames):
+% The time of every step of an ensemble goes to cf_meta (bytes 60:88, see
+% `META_TIMING_FIELDS` in `effusive.shared_memory`) for the debug panel, and their
+% means over TIMING_PRINT_INTERVAL frames go to the log:
 %
-% - VSX acq loop: time from end of previous publishProcessedFrame to start
-%   of processRFEnsembleBlock (i.e. time spent in hardware acquisition).
-%   Set by processRFEnsembleBlock into FrameRuntimeState.t_vsx_wait_s.
-% - Callback:     toc(FrameRuntimeState.t_frame_start_tic) measured here at
-%   end of publish -- covers RF proc + control + publish. The EchoFrame part
-%   (`process` and the time-tag report) is printed on its own line beneath it.
+% - waiting: from the end of the previous publish to the start of
+%   processRFEnsembleBlock, i.e. waiting for the hardware.
+% - processing: processRFEnsembleBlock, of which EchoFrame and the time-tag report.
+% - runtime control: processRuntimeControl.
+% - publish: this function, up to the cf_meta write.
+% - VSX between calls: the callback (start of processing to the end of publish)
+%   less the three functions.
 % - Total period: VSX + callback; reciprocal gives FPS.
 %
 % Base workspace variables (read):
@@ -37,7 +39,7 @@ function publishProcessedFrame()
     persistent sharedMemoryBmode sharedMemoryPdi sharedMemoryMeta sharedMemoryRf
     persistent bmodeBuffer pdiBuffer nz_img nx_img
     persistent rf_counter_persist
-    persistent timing_frame_count timing_total timing_vsx_wait timing_echoframe
+    persistent timing_frame_count timingSums
     TIMING_PRINT_INTERVAL = 200;
 
     if isempty(rf_counter_persist)
@@ -46,9 +48,7 @@ function publishProcessedFrame()
 
     if isempty(timing_frame_count)
         timing_frame_count = uint64(0);
-        timing_total       = 0;
-        timing_vsx_wait    = 0;
-        timing_echoframe   = 0;
+        timingSums = zeros(1, 7);
     end
 
     FrameRuntimeState = evalin('base', 'FrameRuntimeState');
@@ -56,6 +56,7 @@ function publishProcessedFrame()
     if ~FrameRuntimeState.frameReady
         return;
     end
+    tPublish = tic;
 
     % Open shared memory handles lazily on first displayable frame.
     if isempty(sharedMemoryBmode)
@@ -150,33 +151,40 @@ function publishProcessedFrame()
     );
     new_meta(37:44) = typecast(double(FrameRuntimeState.ensemble_time_s), 'uint8');
     new_meta(45:60) = effusive.napari.metaIntegrityBytes(evalin('base', 'TimeTagIntegrity'));
+    % Step times of this ensemble [ms]; publish and callback stop short of this write.
+    stepMs = 1e3 * [ ...
+        FrameRuntimeState.t_vsx_wait_s, FrameRuntimeState.t_process_s, ...
+        FrameRuntimeState.t_echoframe_s, FrameRuntimeState.t_time_tag_s, ...
+        FrameRuntimeState.t_control_s, toc(tPublish), ...
+        toc(FrameRuntimeState.t_frame_start_tic)];
+    new_meta(61:88) = typecast(single(stepMs), 'uint8');
     src_meta  = py.numpy.frombuffer(py.bytes(new_meta), py.numpy.uint8);
-    % On Windows, shared memory is page-aligned (4096 bytes) but we only need 60.
+    % On Windows, shared memory is page-aligned (4096 bytes) but we only need 88.
     meta_buf  = py.numpy.ndarray( ...
         py.tuple({int32(numel(new_meta))}), ...
         dtype=py.numpy.uint8, buffer=sharedMemoryMeta.buf ...
     );
     py.numpy.copyto(meta_buf, src_meta);
 
-    % Accumulate timing and print summary periodically.
-    timing_total      = timing_total      + toc(FrameRuntimeState.t_frame_start_tic);
-    timing_vsx_wait   = timing_vsx_wait   + FrameRuntimeState.t_vsx_wait_s;
-    timing_echoframe  = timing_echoframe  + FrameRuntimeState.t_echoframe_s;
+    % Accumulate the step times and print their means periodically.
+    timingSums = timingSums + stepMs;
     timing_frame_count = timing_frame_count + uint64(1);
     if timing_frame_count >= uint64(TIMING_PRINT_INTERVAL)
-        N = double(timing_frame_count);
-        timing_period = timing_vsx_wait + timing_total;
-        effusive.util.logMessage('Timing over %d frames (mean per frame):', N);
-        effusive.util.logMessage('  VSX acq loop: %6.1f ms', timing_vsx_wait / N * 1e3);
-        effusive.util.logMessage('  callback:     %6.1f ms', timing_total     / N * 1e3);
-        effusive.util.logMessage('    EchoFrame:  %6.1f ms  (process and time-tag report)', ...
-            timing_echoframe / N * 1e3);
-        effusive.util.logMessage('  total period: %6.1f ms  (~%.2f fps)', ...
-            timing_period / N * 1e3, N / timing_period);
+        m = timingSums / double(timing_frame_count);
+        % m: wait, process, EchoFrame, time tags, control, publish, callback.
+        between = m(7) - m(2) - m(5) - m(6);
+        effusive.util.logMessage('Timing over %d frames (mean per frame, ms):', ...
+            double(timing_frame_count));
+        effusive.util.logMessage('  waiting for the ensemble: %6.1f', m(1));
+        effusive.util.logMessage('  processing:               %6.1f  (EchoFrame %.1f, time tags %.1f, other %.1f)', ...
+            m(2), m(3), m(4), m(2) - m(3) - m(4));
+        effusive.util.logMessage('  runtime control:          %6.1f', m(5));
+        effusive.util.logMessage('  publish:                  %6.1f', m(6));
+        effusive.util.logMessage('  VSX between calls:        %6.1f', between);
+        effusive.util.logMessage('  total period:             %6.1f  (~%.2f fps)', ...
+            m(1) + m(7), 1e3 / (m(1) + m(7)));
         timing_frame_count = uint64(0);
-        timing_total       = 0;
-        timing_vsx_wait    = 0;
-        timing_echoframe   = 0;
+        timingSums = zeros(1, 7);
     end
 
     FrameRuntimeState.t_last_publish_end_tic = tic;

@@ -58,7 +58,29 @@ META_INTEGRITY_FORMAT = "<IIfI"
 #   [52:56]  float32 lost_time_s       total time lost to the late ensembles (s)
 #   [56:60]  uint32  last_corrupted    number of the last corrupted ensemble, or 0
 META_INTEGRITY_OFFSET = struct.calcsize(META_FORMAT)  # 44 bytes
-META_SIZE = META_INTEGRITY_OFFSET + struct.calcsize(META_INTEGRITY_FORMAT)  # 60 bytes
+META_TIMING_OFFSET = META_INTEGRITY_OFFSET + struct.calcsize(
+    META_INTEGRITY_FORMAT
+)  # 60 bytes
+META_TIMING_FIELDS = (
+    "wait_ms",
+    "process_ms",
+    "echoframe_ms",
+    "time_tag_ms",
+    "control_ms",
+    "publish_ms",
+    "callback_ms",
+)
+# Step times of the last published ensemble, float32 ms each, written by
+# `publishProcessedFrame`:
+#   [60:64]  wait_ms       waiting for the hardware before processing
+#   [64:68]  process_ms    processRFEnsembleBlock
+#   [68:72]  echoframe_ms  of which EchoFrame `process`
+#   [72:76]  time_tag_ms   of which the time-tag report
+#   [76:80]  control_ms    processRuntimeControl
+#   [80:84]  publish_ms    publishProcessedFrame, up to the cf_meta write
+#   [84:88]  callback_ms   start of processing to that write
+META_TIMING_FORMAT = "<7f"
+META_SIZE = META_TIMING_OFFSET + struct.calcsize(META_TIMING_FORMAT)  # 88 bytes
 
 META_FLAG_SAVE_ACTIVE = 1 << 0
 """Runtime flag bit indicating that EchoFrame is actively saving to disk."""
@@ -308,6 +330,23 @@ def unpack_integrity(buffer: bytes | bytearray | memoryview) -> TimeTagIntegrity
     )
 
 
+def unpack_timing(buffer: bytes | bytearray | memoryview) -> dict[str, float]:
+    """Unpack the step times of a `cf_meta` buffer.
+
+    Parameters
+    ----------
+    buffer : bytes or bytearray or memoryview
+        The `cf_meta` segment, or any buffer that holds it from byte 0.
+
+    Returns
+    -------
+    dict[str, float]
+        `META_TIMING_FIELDS` to their times [ms].
+    """
+    values = struct.unpack_from(META_TIMING_FORMAT, buffer, META_TIMING_OFFSET)
+    return dict(zip(META_TIMING_FIELDS, values, strict=True))
+
+
 def unpack_rf_header(buffer: bytes | bytearray | memoryview) -> RfHeader:
     """Decode the RF segment header.
 
@@ -550,6 +589,18 @@ class ShmReader:
         buf = self._meta.buf
         assert buf is not None
         return unpack_integrity(buf)
+
+    def read_timing(self) -> dict[str, float]:
+        """Read the step times of the last published ensemble.
+
+        Returns
+        -------
+        dict[str, float]
+            `META_TIMING_FIELDS` to their times [ms], all zero before the first frame.
+        """
+        buf = self._meta.buf
+        assert buf is not None
+        return unpack_timing(buf)
 
     # -- Image data ---------------------------------------------------------
 

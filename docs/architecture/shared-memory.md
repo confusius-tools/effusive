@@ -18,7 +18,7 @@ previous run.
 
 | Logical name | Runtime example | Size | Written by | Read by | Purpose |
 |------|------|------|-----------|---------|---------|
-| `cf_meta` | `cf_meta_20260519_153012_123456` | 60 bytes | MATLAB (setup + publish) | Python | Frame counter, image dimensions, depth axes, runtime flags, hardware timestamp, RF time-tag integrity counts |
+| `cf_meta` | `cf_meta_20260519_153012_123456` | 88 bytes | MATLAB (setup + publish) | Python | Frame counter, image dimensions, depth axes, runtime flags, hardware timestamp, RF time-tag integrity counts, step times |
 | `cf_bmode` | `cf_bmode_...` | 1 MB | MATLAB (publish) | Python | Raw B-mode image (float32, un-normalized) |
 | `cf_pdi` | `cf_pdi_...` | 1 MB | MATLAB (publish) | Python | Raw PDI image (float32, un-normalized) |
 | `cf_cmd` | `cf_cmd_...` | 124 bytes | Python | MATLAB | Operator commands and request IDs |
@@ -30,9 +30,9 @@ Image segments (`cf_bmode`, `cf_pdi`) are allocated for the maximum supported im
 
 ## Segment Layouts
 
-### `cf_meta` / `cf_meta_*` (60 bytes)
+### `cf_meta` / `cf_meta_*` (88 bytes)
 
-Written by `effusive.napari.setup` (dimensions and axes) and by `publishProcessedFrame` (counter, flags, timestamp, integrity counts) each frame.
+Written by `effusive.napari.setup` (dimensions and axes) and by `publishProcessedFrame` (counter, flags, timestamp, integrity counts, step times) each frame.
 
 ```
 [0:8]    uint64   frame_counter       incremented every published frame
@@ -48,7 +48,17 @@ Written by `effusive.napari.setup` (dimensions and axes) and by `publishProcesse
 [48:52]  uint32   n_delayed           late ensembles, not counting the one after a pause
 [52:56]  float32  lost_time_s         total time lost to the late ensembles (s)
 [56:60]  uint32   last_corrupted      number of the last corrupted ensemble, or 0
+[60:64]  float32  wait_ms             waiting for the hardware before processing
+[64:68]  float32  process_ms          processRFEnsembleBlock
+[68:72]  float32  echoframe_ms        of which EchoFrame `process`
+[72:76]  float32  time_tag_ms         of which the time-tag report
+[76:80]  float32  control_ms          processRuntimeControl
+[80:84]  float32  publish_ms          publishProcessedFrame, up to this write
+[84:88]  float32  callback_ms         start of processing to this write
 ```
+
+The step times are those of the last published ensemble. The debug panel shows them with
+their mean over the last 50 ensembles, and the log prints their means every 200 frames.
 
 The integrity counts (`TimeTagIntegrity` in `shared_memory.py`) restart when a recording starts
 and ends. They mean something only when `META_FLAG_TIME_TAGS_CHECKED` is set, which is the case on
