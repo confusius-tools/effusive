@@ -13,6 +13,19 @@ classdef TimeTagIntegrityTest < matlab.unittest.TestCase
             testCase.verifyEmpty(line);
         end
 
+        function skippedEnsembleIsNeitherJudgedNorCounted(testCase)
+            state = effusive.rf.newTimeTagIntegrity();
+            state.skipNext = true;
+            corrupted = testCase.report(struct('corrupted', true, 'nChannelDisagreements', 284));
+            [state, line] = effusive.rf.nextTimeTagIntegrity(state, corrupted);
+            testCase.verifyEmpty(line);
+            testCase.verifyEqual(state.nChecked, 0);
+            testCase.verifyFalse(state.skipNext);
+            [state, line] = effusive.rf.nextTimeTagIntegrity(state, corrupted);
+            testCase.verifyEqual(state.nCorrupted, 1);
+            testCase.verifySubstring(line, 'Ensemble #1');
+        end
+
         function healthyEnsemblesAreCountedAndNotLogged(testCase)
             state = effusive.rf.newTimeTagIntegrity();
             for k = 1:3
