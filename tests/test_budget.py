@@ -132,7 +132,12 @@ def test_an_ensemble_close_to_the_limit_is_a_warning() -> None:
 def test_a_write_queue_deeper_than_the_ring_is_an_error() -> None:
     deeper = replace(DEFAULT, rf_queue_depth=8)
     assert "queue" in _keys(budget.compute_acquisition_budget(deeper, ROOMY), "error")
-    equal = replace(DEFAULT, rf_queue_depth=4)
+    # The default ensemble gets a ring of 3, so a queue of 4 is already too deep.
+    assert "queue" in _keys(
+        budget.compute_acquisition_budget(replace(DEFAULT, rf_queue_depth=4), ROOMY),
+        "error",
+    )
+    equal = replace(DEFAULT, rf_queue_depth=3)
     assert "queue" not in _keys(budget.compute_acquisition_budget(equal, ROOMY), "error")
 
 
@@ -142,9 +147,9 @@ def test_a_period_shorter_than_the_round_trip_is_an_error() -> None:
 
 
 def test_host_memory_warns_above_half_and_fails_above_four_fifths() -> None:
-    # The ring and the BF slots pin 5.35 GB.
+    # The ring and the BF slots pin 4.01 GB.
     ring = budget.compute_acquisition_budget(DEFAULT, ROOMY).host_ring_bytes
-    assert ring == 4 * 1_179_648_000 + 4 * 157_286_400
+    assert ring == 3 * 1_179_648_000 + 3 * 157_286_400
 
     def status(host_gb: float) -> tuple[set[str], set[str]]:
         resources = replace(ROOMY, host_ram_bytes=int(host_gb * 1e9))
@@ -152,14 +157,15 @@ def test_host_memory_warns_above_half_and_fails_above_four_fifths() -> None:
         return _keys(result, "warning"), _keys(result, "error")
 
     assert status(64) == (set(), set())
-    assert status(9)[0] == {"host_ram"}  # 59%.
-    assert status(6)[1] == {"host_ram"}  # 89%.
+    assert status(7)[0] == {"host_ram"}  # 57%.
+    assert status(4.5)[1] == {"host_ram"}  # 89%.
 
 
 def test_the_bf_slots_are_pinned_only_when_beamformed_data_is_saved() -> None:
     saved = budget.compute_acquisition_budget(DEFAULT, ROOMY)
     skipped = budget.compute_acquisition_budget(replace(DEFAULT, save_bf=False), ROOMY)
-    assert saved.host_ring_bytes - skipped.host_ring_bytes == 4 * 157_286_400
+    # Three buffers: four would pass the 4 GiB receive buffer limit.
+    assert saved.host_ring_bytes - skipped.host_ring_bytes == 3 * 157_286_400
 
 
 def test_gpu_memory_fails_when_the_estimate_does_not_fit() -> None:
@@ -454,3 +460,12 @@ def test_the_machine_can_be_asked() -> None:
     resources = budget.query_system_resources()
     assert resources.host_ram_bytes is None or resources.host_ram_bytes > 10**8
     assert (resources.gpu_free_bytes is None) == (resources.gpu_total_bytes is None)
+
+
+def test_the_ring_is_shortened_to_stay_within_four_gibibytes() -> None:
+    # The default ensemble is 1.18 GB: four stalled the Vantage, three fit.
+    assert budget.ring_depth(1_179_648_000) == 3
+    assert budget.ring_depth(786_432_000) == 4
+    assert budget.ring_depth(2**31) == 2
+    result = budget.compute_acquisition_budget(DEFAULT, ROOMY)
+    assert result.host_ring_bytes <= budget.RECEIVE_BUFFER_LIMIT_BYTES + 3 * 157_286_400

@@ -1,5 +1,5 @@
 function assertReceiveBufferFits(Resource)
-% Fail early if one ensemble of RF does not fit in a receive buffer frame.
+% Fail early if the receive buffer is larger than the Verasonics can fill.
 %
 % Parameters
 % ----------
@@ -9,7 +9,8 @@ function assertReceiveBufferFits(Resource)
 % Raises
 % ------
 % effusive:receiveBufferTooLarge
-%     If one frame, an RF super-frame, is larger than 2 GiB.
+%     If one frame, an RF super-frame, is larger than 2 GiB, or all frames together
+%     are larger than 4 GiB.
 %
 % Notes
 % -----
@@ -17,6 +18,9 @@ function assertReceiveBufferFits(Resource)
 % blocks starting in that case (`effusive.budget`), and this is the same limit
 % asserted where the sequence is built, in case the sequence is configured another
 % way.
+%
+% The 4 GiB limit on the whole buffer was found on hardware: the transfer into the
+% frame that crossed it never completed, and the acquisition stalled there.
 
     arguments
         Resource (1, 1) struct
@@ -30,5 +34,11 @@ function assertReceiveBufferFits(Resource)
             ['One ensemble of RF is %.2f GiB, above the 2 GiB receive buffer limit. ' ...
              'Reduce the ensemble size, the number of angles or the imaging depth.'], ...
             frameBytes / 2^30);
+    end
+    totalBytes = frameBytes * double(Resource.RcvBuffer(1).numFrames);
+    if totalBytes > 2 * limitBytes
+        error('effusive:receiveBufferTooLarge', ...
+            ['The receive buffer is %.2f GiB, above the 4 GiB the Vantage can fill. ' ...
+             'Use fewer frames.'], totalBytes / 2^30);
     end
 end

@@ -98,7 +98,7 @@ function sequence = configurePowerDopplerSequence(probeName, options)
 %     handed to the asynchronous writer stays in the ring until it has been
 %     written, so a deeper ring lets the disk fall behind for longer without
 %     stalling the hardware. Host memory use is `nBuffers` times the RF ensemble
-%     size. Must be at least 2.
+%     size. Must be at least 2. Fewer are used when the ring would pass 4 GiB.
 % nSamples : int, default: NaN
 %     Samples per event to record in place of the ones `desiredEndDepthMm` gives, as
 %     when replaying recorded RF (`simulateMode = 2`). NaN derives them from the depth.
@@ -223,6 +223,12 @@ end
         options.nBuffers, ...
         options.nSamples ...
     );
+
+    % The Vantage never completes a transfer into the receive buffer past 4 GiB: the
+    % acquisition stalls on the frame that crosses it. Keep the whole ring below.
+    rfBytes = ReceiveSpec.nSamples * ReceiveSpec.nTransmissions * ReceiveSpec.nRepeats ...
+        * numRcvChannels * 2;  % int16.
+    ReceiveSpec.nBuffers = max(2, min(options.nBuffers, floor(2^32 / rfBytes)));
 
     % System resource configuration (requires ReceiveSpec for buffer sizing).
     Resource = effusive.sequences.configureResource(ReceiveSpec, options.c0);
