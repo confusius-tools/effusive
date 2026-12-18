@@ -174,7 +174,8 @@ both changed in one move, the second applies one ensemble later.
 
 1. Aim at a strong reflector, raise the gain until the RF clips, and take an RF
    snapshot.
-2. Read the plateau: in MATLAB, `max(abs(evalin('base','FrameRuntimeState.RF')),[],'all')`.
+2. Read the plateau from the snapshot line: `peak P% of A/D full scale` means a plateau
+   of P/100 × the clipping level. Check in the snapshot that it is flat, not a spike.
 
 **Pass:** the plateau is the A/D full scale. About 16384 means 14 bits; much more
 means the converter is wider and the **clipping level** field should be set to it.
