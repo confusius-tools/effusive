@@ -466,6 +466,8 @@ class AcquisitionBudget:
         What the recorded streams write [bytes/s].
     host_ring_bytes : int
         Pinned host memory of the receive ring and the BF slots.
+    n_buffers : int
+        Depth of the receive ring, see `ring_depth`.
     gpu_estimate_bytes : float
         Estimated peak GPU use: the buffers, the CUDA context and an allowance for
         transient workspace.
@@ -490,6 +492,7 @@ class AcquisitionBudget:
     rf_rate_bytes_s: float
     saved_rate_bytes_s: float
     host_ring_bytes: int
+    n_buffers: int
     gpu_estimate_bytes: float
     findings: tuple[Finding, ...]
     dma_utilization: float | None = None
@@ -682,16 +685,6 @@ def compute_acquisition_budget(
     if check_startup:
         _check_super_frame(findings, rf_bytes)
         _check_queue(findings, inputs.rf_queue_depth, n_buffers)
-        if n_buffers < inputs.n_buffers:
-            findings.append(
-                Finding(
-                    "info",
-                    "ring",
-                    f"Receive ring: {n_buffers} ensembles, as {inputs.n_buffers} × "
-                    f"{format_bytes(rf_bytes)} would pass the 4 GiB the Vantage "
-                    "can fill.",
-                )
-            )
         _check_period(findings, inputs)
         _check_host_ram(findings, host_ring, resources)
         _check_gpu(findings, gpu_estimate, resources)
@@ -710,6 +703,7 @@ def compute_acquisition_budget(
         rf_rate_bytes_s=rf_bytes / period_s,
         saved_rate_bytes_s=saved_bytes / period_s,
         host_ring_bytes=host_ring,
+        n_buffers=n_buffers,
         gpu_estimate_bytes=gpu_estimate,
         findings=tuple(findings),
         dma_utilization=(
@@ -754,9 +748,11 @@ def ring_depth(rf_bytes: int, requested: int = DEFAULT_N_BUFFERS) -> int:
     -------
     int
         The requested depth, reduced to keep the ring within
-        `RECEIVE_BUFFER_LIMIT_BYTES`, and never below 2.
+        `RECEIVE_BUFFER_LIMIT_BYTES`, rounded down to an even number as VSX requires,
+        and never below 2.
     """
-    return max(2, min(requested, RECEIVE_BUFFER_LIMIT_BYTES // max(rf_bytes, 1)))
+    fit = min(requested, RECEIVE_BUFFER_LIMIT_BYTES // max(rf_bytes, 1))
+    return max(2, fit - fit % 2)
 
 
 def _check_queue(
