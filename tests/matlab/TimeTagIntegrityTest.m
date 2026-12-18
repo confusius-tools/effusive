@@ -23,6 +23,18 @@ classdef TimeTagIntegrityTest < matlab.unittest.TestCase
             testCase.verifyEmpty(effusive.rf.channelsOffTag(RF, 4, 0));
         end
 
+        function clockDriftIsNotADelay(testCase)
+            % 0.09 ms over a 603 ms ensemble, as on the Vantage: about 150 ppm.
+            state = effusive.rf.newTimeTagIntegrity();
+            [state, line] = effusive.rf.nextTimeTagIntegrity(state, testCase.report(struct( ...
+                'delayed', true, 'spanSeconds', 0.603, 'spanErrorSeconds', 9e-5)));
+            testCase.verifyEqual(state.nDelayed, 0);
+            testCase.verifyEmpty(line);
+            [state, ~] = effusive.rf.nextTimeTagIntegrity(state, testCase.report(struct( ...
+                'delayed', true, 'spanSeconds', 0.603, 'spanErrorSeconds', 0.014)));
+            testCase.verifyEqual(state.nDelayed, 1);
+        end
+
         function healthyEnsemblesAreCountedAndNotLogged(testCase)
             state = effusive.rf.newTimeTagIntegrity();
             for k = 1:3
