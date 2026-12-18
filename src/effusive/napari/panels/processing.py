@@ -158,56 +158,54 @@ class ProcessingPanel(QWidget):
         svd_row = QHBoxLayout()
         self._svd_range = QRangeSlider(Qt.Orientation.Horizontal)
         self._svd_range.setBarMovesAllHandles(False)
-        self._svd_range.setAccessibleName("Retained SVD components")
+        self._svd_range.setAccessibleName("Retained SVD components [%]")
         self._svd_range.setToolTip(
-            "Keep the highlighted range. The left handle excludes strong tissue "
-            "components; the right handle excludes weak noise components."
+            "Keep the highlighted share of the ensemble. The left handle excludes "
+            "strong tissue components; the right handle excludes weak noise "
+            "components."
         )
-        self._svd_first = QSpinBox()
-        self._svd_last = QSpinBox()
+        # Tenths of a percent, so that one component stays reachable up to 1000.
+        self._svd_range.setRange(0, 1000)
+        self._svd_first = QDoubleSpinBox()
+        self._svd_last = QDoubleSpinBox()
         for spin, name in (
-            (self._svd_first, "First retained SVD component"),
-            (self._svd_last, "Last retained SVD component"),
+            (self._svd_first, "Start of the retained SVD components"),
+            (self._svd_last, "End of the retained SVD components"),
         ):
             spin.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
             spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
             spin.setFixedWidth(56)
-            spin.setAccessibleName(name)
-            spin.setToolTip(f"{name}, ranked from strongest (1) to weakest.")
+            spin.setDecimals(1)
+            spin.setRange(0.0, 100.0)
+            spin.setAccessibleName(f"{name} [%]")
+            spin.setToolTip(
+                f"{name}, in % of the ensemble ranked from strongest (0) to "
+                "weakest (100)."
+            )
         svd_row.addWidget(self._svd_first)
         svd_row.addWidget(self._svd_range, stretch=1)
         svd_row.addWidget(self._svd_last)
-        add_labeled_form_row(form, self._record_locked_labels, "SVD filter:", svd_row)
+        add_labeled_form_row(
+            form, self._record_locked_labels, "SVD filter (%):", svd_row
+        )
 
+        self.svd_percents = (0.0, 0.0)
         self.svd_cutoffs = (0, 0)
-        self._set_svd_cutoffs(
-            int(
-                widget._worker_cfg.get(
-                    "svdTissueComponents", proc_cfg.svd_tissue_components
-                )
-            ),
-            int(
-                widget._worker_cfg.get(
-                    "svdNoiseComponents", proc_cfg.svd_noise_components
-                )
-            ),
-            announce=False,
+        self._set_svd_percents(
+            proc_cfg.svd_tissue_percent, proc_cfg.svd_noise_percent, announce=False
         )
         self._svd_range.valueChanged.connect(
-            lambda bounds: self._set_svd_cutoffs(
-                bounds[0], ensemble.value() - bounds[1]
-            )
+            lambda bounds: self._set_svd_percents(bounds[0] / 10, 100 - bounds[1] / 10)
         )
         self._svd_first.valueChanged.connect(
-            lambda first: self._set_svd_cutoffs(first - 1, self.svd_cutoffs[1])
+            lambda first: self._set_svd_percents(first, self.svd_percents[1])
         )
         self._svd_last.valueChanged.connect(
-            lambda last: self._set_svd_cutoffs(
-                self.svd_cutoffs[0], ensemble.value() - last
-            )
+            lambda last: self._set_svd_percents(self.svd_percents[0], 100 - last)
         )
+        # The sequence cannot change during a run, and Run sends the counts.
         ensemble.valueChanged.connect(
-            lambda _: self._set_svd_cutoffs(*self.svd_cutoffs)
+            lambda _: self._set_svd_percents(*self.svd_percents, announce=False)
         )
 
         layout.addLayout(form)
@@ -462,27 +460,40 @@ class ProcessingPanel(QWidget):
     # Reset
     # ------------------------------------------------------------------
 
-    def _set_svd_cutoffs(
-        self, tissue: int, noise: int, *, announce: bool = True
+    def _set_svd_percents(
+        self, tissue: float, noise: float, *, announce: bool = True
     ) -> None:
-        """Synchronize the range, rank fields, and live cutoffs."""
+        """Synchronize the range, the percent fields, the config and the counts.
+
+        Parameters
+        ----------
+        tissue, noise : float
+            Shares of the strongest and weakest components to drop [%].
+        announce : bool, default: True
+            Send the counts to MATLAB when they change.
+        """
         size = self._widget._sequence_panel._ensemble_slider.value()
-        tissue = min(max(0, tissue), size - 1)
-        noise = min(max(0, noise), size - 1 - tissue)
+        # One component is always kept, so the shares stop one component short.
+        keep = 100 / size
+        tissue = round(min(max(0.0, tissue), 100 - keep), 1)
+        noise = round(max(0.0, min(noise, 100 - keep - tissue)), 1)
+        self.svd_percents = tissue, noise
+        self._widget._config.acquisition.svd_tissue_percent = tissue
+        self._widget._config.acquisition.svd_noise_percent = noise
         previous = self.svd_cutoffs
-        self.svd_cutoffs = tissue, noise
-        first, last = tissue + 1, size - noise
-        # Place handles at the boundaries so a one-component window still has width.
+        tissue_count = min(round(tissue * size / 100), size - 1)
+        noise_count = min(round(noise * size / 100), size - 1 - tissue_count)
+        self.svd_cutoffs = tissue_count, noise_count
+        first, last = tissue, 100 - noise
         with (
             QSignalBlocker(self._svd_range),
             QSignalBlocker(self._svd_first),
             QSignalBlocker(self._svd_last),
         ):
-            self._svd_range.setRange(0, size)
-            self._svd_range.setValue((first - 1, last))
-            self._svd_first.setRange(1, last)
+            self._svd_range.setValue((round(first * 10), round(last * 10)))
+            self._svd_first.setRange(0.0, last)
             self._svd_first.setValue(first)
-            self._svd_last.setRange(first, size)
+            self._svd_last.setRange(first, 100.0)
             self._svd_last.setValue(last)
         if announce and previous != self.svd_cutoffs:
             commands.handle_svd_range(self._widget, previous, self.svd_cutoffs)
@@ -495,10 +506,8 @@ class ProcessingPanel(QWidget):
         self._voltage_slider.setValue(round(defaults.voltage_v * 10))
         self._tx_aperture_slider.setValue(defaults.tx_aperture_percent)
         self._rx_aperture_slider.setValue(defaults.rx_aperture_percent)
-        self._set_svd_cutoffs(
-            defaults.svd_tissue_components, defaults.svd_noise_components
-        )
-        defaults.svd_tissue_components, defaults.svd_noise_components = self.svd_cutoffs
+        self._set_svd_percents(defaults.svd_tissue_percent, defaults.svd_noise_percent)
+        defaults.svd_tissue_percent, defaults.svd_noise_percent = self.svd_percents
 
         self._updating_tgc_controls = True
         for slider, spin, value in zip(

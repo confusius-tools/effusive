@@ -164,7 +164,8 @@ log lines for step 3, and whether anything red appeared at any point.
    the two fields.
 
 **Pass:** the image changes, the log says `SVD tissue: drop first N components` and
-`SVD noise: drop last N components` with the numbers you set, and nothing errors. With
+`SVD noise: drop last N components`, with N the percentages you set times the ensemble
+size, and nothing errors. Changing the ensemble size keeps the percentages. With
 both changed in one move, the second applies one ensemble later.
 
 **Send:** the log lines and a screenshot of the panel.

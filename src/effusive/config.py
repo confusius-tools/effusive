@@ -146,10 +146,10 @@ class AcquisitionConfig:
         Default TX aperture as a percentage of the full array.
     rx_aperture_percent : int
         Default RX aperture as a percentage of the full array.
-    svd_tissue_components : int
-        Number of strongest SVD components rejected as tissue clutter.
-    svd_noise_components : int
-        Number of weakest SVD components rejected as noise. Zero rejects none.
+    svd_tissue_percent : float
+        Share of the strongest SVD components rejected as tissue clutter [%].
+    svd_noise_percent : float
+        Share of the weakest SVD components rejected as noise [%]. Zero rejects none.
     tgc_control_points : list of int
         Eight TGC control-point values in the range 0–1023.
     """
@@ -157,8 +157,8 @@ class AcquisitionConfig:
     voltage_v: float
     tx_aperture_percent: int
     rx_aperture_percent: int
-    svd_tissue_components: int
-    svd_noise_components: int = 0
+    svd_tissue_percent: float
+    svd_noise_percent: float = 0.0
     tgc_control_points: list[int] = field(default_factory=lambda: [900] * 8)
     tgc_all_gain: float = 0.0
 
@@ -318,8 +318,14 @@ def _config_from_dict(data: dict, *, saved: bool = False) -> EffusiveConfig:
 
     acquisition_data = dict(default_data["acquisition"])
     acquisition_data.update(data["acquisition"])
-    acquisition_data.pop("svd_threshold_percent", None)
-    acquisition_data.pop("svd_lower_threshold_percent", None)
+    # Earlier names of the SVD cutoffs: counts, and percentages before them.
+    for old_key in (
+        "svd_tissue_components",
+        "svd_noise_components",
+        "svd_threshold_percent",
+        "svd_lower_threshold_percent",
+    ):
+        acquisition_data.pop(old_key, None)
 
     if saved:
         _check_saved_config_keys(
@@ -386,8 +392,8 @@ def _config_to_dict(config: EffusiveConfig) -> dict:
             "voltage_v": config.acquisition.voltage_v,
             "tx_aperture_percent": config.acquisition.tx_aperture_percent,
             "rx_aperture_percent": config.acquisition.rx_aperture_percent,
-            "svd_tissue_components": config.acquisition.svd_tissue_components,
-            "svd_noise_components": config.acquisition.svd_noise_components,
+            "svd_tissue_percent": config.acquisition.svd_tissue_percent,
+            "svd_noise_percent": config.acquisition.svd_noise_percent,
             "tgc_control_points": config.acquisition.tgc_control_points,
             "tgc_all_gain": config.acquisition.tgc_all_gain,
         },
@@ -595,8 +601,8 @@ def update_config_from_widget(widget: "EffusiveWidget") -> None:
         cfg.acquisition.voltage_v = pp._voltage_slider.value() / 10.0
         cfg.acquisition.tx_aperture_percent = pp._tx_aperture_slider.value()
         cfg.acquisition.rx_aperture_percent = pp._rx_aperture_slider.value()
-        cfg.acquisition.svd_tissue_components, cfg.acquisition.svd_noise_components = (
-            pp.svd_cutoffs
+        cfg.acquisition.svd_tissue_percent, cfg.acquisition.svd_noise_percent = (
+            pp.svd_percents
         )
         if len(pp._tgc_sliders) == 8:
             cfg.acquisition.tgc_control_points = [s.value() for s in pp._tgc_sliders]
