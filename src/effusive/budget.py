@@ -46,6 +46,10 @@ BYTES_PER_TIME_TAG = 8
 DEFAULT_N_BUFFERS = 4
 """Depth of the receive ring, the default of `configurePowerDopplerSequence`."""
 
+RECEIVE_BUFFER_LIMIT_BYTES = 2**32
+"""Largest receive buffer, all frames together, the Vantage can fill: 4 GiB. Found on
+hardware: the transfer into the frame that crossed it never completed."""
+
 DEFAULT_EXTRA_VOXELS_X = 128
 """Lateral padding of the reconstruction grid, the default of
 `configurePowerDopplerSequence`."""
@@ -653,9 +657,10 @@ def compute_acquisition_budget(
 
     # The receive ring is pinned host memory, and so are the BF slots that keep a
     # write in flight from being overwritten (see `configureEchoFrameEnvironment`).
-    host_ring = inputs.n_buffers * rf_bytes
+    n_buffers = ring_depth(rf_bytes, inputs.n_buffers)
+    host_ring = n_buffers * rf_bytes
     if inputs.save_bf:
-        host_ring += inputs.n_buffers * bf_bytes
+        host_ring += n_buffers * bf_bytes
 
     gpu = gpu_breakdown(
         n_samples_iq,
@@ -676,7 +681,7 @@ def compute_acquisition_budget(
     findings: list[Finding] = []
     if check_startup:
         _check_super_frame(findings, rf_bytes)
-        _check_queue(findings, inputs)
+        _check_queue(findings, inputs.rf_queue_depth, n_buffers)
         _check_period(findings, inputs)
         _check_host_ram(findings, host_ring, resources)
         _check_gpu(findings, gpu_estimate, resources)
@@ -725,15 +730,36 @@ def _check_super_frame(findings: list[Finding], rf_bytes: int) -> None:
         )
 
 
-def _check_queue(findings: list[Finding], inputs: AcquisitionInputs) -> None:
+def ring_depth(rf_bytes: int, requested: int = DEFAULT_N_BUFFERS) -> int:
+    """Return the depth of the receive ring that `configurePowerDopplerSequence` uses.
+
+    Parameters
+    ----------
+    rf_bytes : int
+        RF of one ensemble [bytes].
+    requested : int, default: DEFAULT_N_BUFFERS
+        Depth asked for.
+
+    Returns
+    -------
+    int
+        The requested depth, reduced to keep the ring within
+        `RECEIVE_BUFFER_LIMIT_BYTES`, and never below 2.
+    """
+    return max(2, min(requested, RECEIVE_BUFFER_LIMIT_BYTES // max(rf_bytes, 1)))
+
+
+def _check_queue(
+    findings: list[Finding], rf_queue_depth: int | None, n_buffers: int
+) -> None:
     """Check that the RF write queue is no deeper than the receive ring."""
-    if inputs.rf_queue_depth is not None and inputs.rf_queue_depth > inputs.n_buffers:
+    if rf_queue_depth is not None and rf_queue_depth > n_buffers:
         findings.append(
             Finding(
                 "error",
                 "queue",
-                f"RF queue ({inputs.rf_queue_depth}) exceeds receive ring "
-                f"({inputs.n_buffers}); frames may be overwritten. "
+                f"RF queue ({rf_queue_depth}) exceeds receive ring "
+                f"({n_buffers}); frames may be overwritten. "
                 "Unset EF_RF_STORAGE_BUFFERS.",
             )
         )
