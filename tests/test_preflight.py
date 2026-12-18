@@ -64,7 +64,7 @@ class ReadoutTextTests(unittest.TestCase):
             _run_button=MagicMock(),
             _viewer_status_key="cf_status_ready",
             _viewer_status_overlay=SimpleNamespace(),
-            _sequence_panel=SimpleNamespace(),
+            _sequence_panel=SimpleNamespace(endurance=SimpleNamespace(running=False)),
         )
         widget._set_viewer_status_overlay = lambda status: (
             EffusiveWidget._set_viewer_status_overlay(widget, status)
@@ -85,6 +85,15 @@ class ReadoutTextTests(unittest.TestCase):
             self.assertEqual(
                 widget._viewer_status_overlay.color, preflight.STATUS_COLORS[severity]
             )
+        widget._sequence_panel.endurance.running = True
+        with (
+            patch.object(controls, "bids_startup_ready", return_value=(True, "Run")),
+            patch.object(controls, "refresh_control_locks"),
+        ):
+            EffusiveWidget._refresh_idle_status(widget)
+            self.assertFalse(controls.startup_ready(widget)[0])
+        self.assertEqual(widget._viewer_status_overlay.text, "System test")
+        widget._sequence_panel.endurance.running = False
         widget._run_button_state = "running"
         widget._set_viewer_status_overlay("cf_status_running")
         EffusiveWidget._refresh_idle_status(widget)
@@ -304,6 +313,7 @@ class GateTests(unittest.TestCase):
     def _widget(self, errors: tuple[budget.Finding, ...]) -> SimpleNamespace:
         panel = MagicMock()
         panel.budget = SimpleNamespace(errors=errors)
+        panel.endurance.running = False
         return SimpleNamespace(_sequence_panel=panel)
 
     def test_no_error_does_not_block(self) -> None:
@@ -316,6 +326,12 @@ class GateTests(unittest.TestCase):
         )
         reason = preflight.startup_block_reason(self._widget(errors))
         self.assertEqual(reason, "Pre-flight check failed: Not enough GPU memory.")
+
+    def test_a_running_system_test_blocks(self) -> None:
+        widget = self._widget(())
+        widget._sequence_panel.endurance.running = True
+        reason = preflight.startup_block_reason(widget) or ""
+        self.assertIn("system test is running", reason)
 
     def test_pressing_run_reads_the_machine_again(self) -> None:
         widget = self._widget(())
