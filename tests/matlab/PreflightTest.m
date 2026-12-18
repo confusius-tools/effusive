@@ -36,11 +36,17 @@ classdef PreflightTest < matlab.unittest.TestCase
         end
 
         function aRingOverFourGibibytesIsRejected(testCase)
-            % Four default ensembles stalled the Vantage; three fit.
+            % Four default ensembles stalled the Vantage; two fit.
             testCase.verifyWarningFree(@() effusive.sequences.assertReceiveBufferFits( ...
-                testCase.resource(512 * 30 * 300, 3)));
+                testCase.resource(512 * 30 * 300, 2)));
             testCase.verifyError(@() effusive.sequences.assertReceiveBufferFits( ...
                 testCase.resource(512 * 30 * 300, 4)), 'effusive:receiveBufferTooLarge');
+        end
+
+        function anOddFrameCountIsRejected(testCase)
+            % VSX accepts 1 or an even number of frames.
+            testCase.verifyError(@() effusive.sequences.assertReceiveBufferFits( ...
+                testCase.resource(512 * 30 * 100, 3)), 'effusive:receiveBufferTooLarge');
         end
 
         function theLimitItselfPasses(testCase)

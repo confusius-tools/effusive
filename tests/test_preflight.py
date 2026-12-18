@@ -36,8 +36,7 @@ class ReadoutTextTests(unittest.TestCase):
         return budget.compute_acquisition_budget(replace(inputs, **overrides), ROOMY)
 
     def test_a_healthy_budget_is_green_and_ready(self) -> None:
-        # 200 repeats: the full ring fits, so no line says it was shortened.
-        text = preflight.format_readout(self._result(n_repeats=200))
+        text = preflight.format_readout(self._result())
         self.assertIn(preflight.STATUS_COLORS["ok"], text)
         self.assertIn("Pre-flight: ready", text)
         self.assertIn("✓", text)
@@ -218,7 +217,7 @@ class PanelBudgetTests(unittest.TestCase):
             layout.indexOf(self.panel._sequence_reset_button),
             layout.indexOf(self.group),
         )
-        self.assertEqual(self.group._ensemble.text(), "RF ensemble: 0.603 s · 1.10 GiB · 1.82 GiB/s")
+        self.assertEqual(self.group._ensemble.text(), "RF ensemble: 0.603 s · 1.10 GiB × 2 · 1.82 GiB/s")
         self.assertEqual(
             self.group._output_rate.text(), "B-mode / Power Doppler: 1.66 Hz nominal"
         )

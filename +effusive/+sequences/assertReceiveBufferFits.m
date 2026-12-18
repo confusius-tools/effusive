@@ -9,8 +9,8 @@ function assertReceiveBufferFits(Resource)
 % Raises
 % ------
 % effusive:receiveBufferTooLarge
-%     If one frame, an RF super-frame, is larger than 2 GiB, or all frames together
-%     are larger than 4 GiB.
+%     If one frame, an RF super-frame, is larger than 2 GiB, all frames together
+%     are larger than 4 GiB, or the number of frames is odd and not 1.
 %
 % Notes
 % -----
@@ -35,7 +35,12 @@ function assertReceiveBufferFits(Resource)
              'Reduce the ensemble size, the number of angles or the imaging depth.'], ...
             frameBytes / 2^30);
     end
-    totalBytes = frameBytes * double(Resource.RcvBuffer(1).numFrames);
+    numFrames = double(Resource.RcvBuffer(1).numFrames);
+    if numFrames ~= 1 && mod(numFrames, 2)
+        error('effusive:receiveBufferTooLarge', ...
+            'VSX needs 1 or an even number of receive frames, not %d.', numFrames);
+    end
+    totalBytes = frameBytes * numFrames;
     if totalBytes > 2 * limitBytes
         error('effusive:receiveBufferTooLarge', ...
             ['The receive buffer is %.2f GiB, above the 4 GiB the Vantage can fill. ' ...

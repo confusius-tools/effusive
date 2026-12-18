@@ -51,6 +51,11 @@ class PreflightGroup(QGroupBox):
         self._checks.setToolTip("Errors block startup; warnings do not.")
         self._ensemble = QLabel()
         self._ensemble.setWordWrap(True)
+        self._ensemble.setToolTip(
+            "Ensemble period · RF of one ensemble × ensembles in the receive ring · "
+            "RF rate · share of the DMA link. The ring holds 4 ensembles, or fewer "
+            "when 4 would pass the 4 GiB the Vantage can fill."
+        )
         self._output_rate = QLabel()
         self._output_rate.setWordWrap(True)
         self._output_rate.setToolTip(
@@ -99,7 +104,7 @@ class PreflightGroup(QGroupBox):
         )
         self._ensemble.setText(
             f"RF ensemble: {result.ensemble_period_s:.3g} s · "
-            f"{budget.format_bytes(result.rf_ensemble_bytes)} · "
+            f"{budget.format_bytes(result.rf_ensemble_bytes)} × {result.n_buffers} · "
             f"{budget.format_bytes(result.rf_rate_bytes_s)}/s{dma}"
         )
         self._output_rate.setText(
