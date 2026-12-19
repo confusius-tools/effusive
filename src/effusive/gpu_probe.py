@@ -5,7 +5,12 @@ watches `nvidia-smi` while you start Effusive and reports what the MATLAB worker
 actually took, next to the estimate for the same settings, so the estimate can be
 checked on the machine that matters.
 
-Usage, with the GPU otherwise idle (close other programs that use it):
+The worker counts as the rise of the GPU's total use since the probe started: on
+Windows, a GPU that drives a display (WDDM mode) reports no memory by process. So
+open Effusive before starting the probe, and keep other GPU programs closed.
+
+Usage, with Effusive open and the GPU otherwise idle (close other programs that use
+it):
 
 ```bash
 uv run python -m effusive.gpu_probe
@@ -37,29 +42,6 @@ STEADY_S = 15.0
 MIB = 1024**2
 
 
-def parse_compute_apps(text: str) -> dict[int, int]:
-    """Parse `nvidia-smi --query-compute-apps=pid,used_memory` output.
-
-    Parameters
-    ----------
-    text : str
-        The CSV output, without header and without units.
-
-    Returns
-    -------
-    dict[int, int]
-        Memory in bytes by process id. Lines that cannot be read are skipped.
-    """
-    apps: dict[int, int] = {}
-    for line in text.splitlines():
-        try:
-            pid, mib = (int(value) for value in line.split(","))
-        except ValueError:
-            continue
-        apps[pid] = mib * MIB
-    return apps
-
-
 @dataclass
 class ProbeResult:
     """What the probe saw while the worker started.
@@ -71,9 +53,9 @@ class ProbeResult:
     peak_gpu_bytes : int
         The most memory in use on the whole GPU afterwards.
     worker_peak_bytes : int
-        The most the new processes took together.
+        The most the worker took: the peak rise over the baseline.
     worker_final_bytes : int
-        What the new processes took at the end.
+        What the worker took at the end.
     """
 
     baseline_gpu_bytes: int
@@ -82,51 +64,38 @@ class ProbeResult:
     worker_final_bytes: int
 
 
-def summarize(
-    baseline_pids: set[int],
-    baseline_gpu_bytes: int,
-    samples: list[tuple[int, dict[int, int]]],
-) -> ProbeResult:
+def summarize(baseline_gpu_bytes: int, samples: list[int]) -> ProbeResult:
     """Reduce the readings to the figures that matter.
-
-    Only processes that were not there at the start count as the worker, so other
-    programs on the GPU do not change the answer, though they do change how much room
-    there is.
 
     Parameters
     ----------
-    baseline_pids : set[int]
-        Processes using the GPU before the worker started.
     baseline_gpu_bytes : int
         Memory in use on the whole GPU before the worker started.
-    samples : list[tuple[int, dict[int, int]]]
-        One entry per reading: memory in use on the whole GPU, and the memory by
-        process.
+    samples : list[int]
+        Memory in use on the whole GPU at each reading.
 
     Returns
     -------
     ProbeResult
         The peaks and the final worker memory.
     """
-    worker_totals = [
-        sum(used for pid, used in apps.items() if pid not in baseline_pids)
-        for _, apps in samples
-    ]
+    peak = max(samples, default=baseline_gpu_bytes)
+    final = samples[-1] if samples else baseline_gpu_bytes
     return ProbeResult(
         baseline_gpu_bytes=baseline_gpu_bytes,
-        peak_gpu_bytes=max((gpu for gpu, _ in samples), default=baseline_gpu_bytes),
-        worker_peak_bytes=max(worker_totals, default=0),
-        worker_final_bytes=worker_totals[-1] if worker_totals else 0,
+        peak_gpu_bytes=peak,
+        worker_peak_bytes=max(0, peak - baseline_gpu_bytes),
+        worker_final_bytes=max(0, final - baseline_gpu_bytes),
     )
 
 
-def read_gpu() -> tuple[int, dict[int, int]]:
-    """Read the memory in use on the GPU, in total and by process.
+def read_gpu() -> int:
+    """Read the memory in use on the whole first GPU.
 
     Returns
     -------
-    tuple[int, dict[int, int]]
-        Bytes in use on the first GPU, and bytes by process id.
+    int
+        Bytes in use.
 
     Raises
     ------
@@ -141,20 +110,9 @@ def read_gpu() -> tuple[int, dict[int, int]]:
             timeout=5,
             check=True,
         ).stdout
-        apps = subprocess.run(
-            [
-                "nvidia-smi",
-                "--query-compute-apps=pid,used_memory",
-                "--format=csv,noheader,nounits",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=True,
-        ).stdout
     except (OSError, subprocess.SubprocessError) as error:
         raise RuntimeError(f"Could not run nvidia-smi: {error}") from error
-    return int(float(total.splitlines()[0])) * MIB, parse_compute_apps(apps)
+    return int(float(total.splitlines()[0])) * MIB
 
 
 def estimate_for(inputs: budget.AcquisitionInputs) -> tuple[float, float]:
@@ -210,7 +168,7 @@ def format_report(
     if free_bytes is not None:
         lines.append(f"Free before the start: {budget.format_bytes(free_bytes)}.")
     if worker <= 0:
-        lines.append("No new GPU process was seen: was Run pressed?")
+        lines.append("The GPU use did not rise: was Run pressed?")
     elif worker > with_overhead:
         lines.append(
             "The estimate is TOO LOW: the worker took more than the buffers, the CUDA "
@@ -272,8 +230,7 @@ def main() -> None:
         f"{budget.format_bytes(with_overhead)} with the CUDA context and allowance."
     )
 
-    baseline_gpu, baseline_apps = read_gpu()
-    baseline_pids = set(baseline_apps)
+    baseline_gpu = read_gpu()
     free = budget.gpu_memory_bytes()
     print(
         f"GPU in use now: {budget.format_bytes(baseline_gpu)}"
@@ -281,14 +238,14 @@ def main() -> None:
         + ". Now press Run in Effusive; Ctrl+C to finish early."
     )
 
-    samples: list[tuple[int, dict[int, int]]] = []
+    samples: list[int] = []
     last_growth = time.monotonic()
     worker_max = 0
     try:
         while True:
-            gpu, apps = read_gpu()
-            samples.append((gpu, apps))
-            total = sum(u for pid, u in apps.items() if pid not in baseline_pids)
+            gpu = read_gpu()
+            samples.append(gpu)
+            total = gpu - baseline_gpu
             if total > worker_max:
                 worker_max, last_growth = total, time.monotonic()
             if worker_max > 0 and time.monotonic() - last_growth > STEADY_S:
@@ -297,7 +254,7 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
 
-    result = summarize(baseline_pids, baseline_gpu, samples)
+    result = summarize(baseline_gpu, samples)
     print()
     print(format_report(result, buffers, with_overhead, free[0] if free else None))
 
