@@ -4077,6 +4077,14 @@ registration or display is a decision for the users of the images.</p>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
+<p>Writes on a nearly full drive. Saving beamformed <abbr title="In-phase and Quadrature">IQ</abbr> to a nearly full drive delayed the
+  acquisition, maybe because the files fragment. effusive records with
+  <code>preallocateFullFile = false</code>, since a recording's length is not known in advance.
+  Benchmark the write latency on a nearly full drive against an empty one, with and
+  without preallocation (EchoFrame's <code>benchmark_storage</code> has a preallocation variant),
+  and if preallocation helps, preallocate in chunks or warn when free space is low.</p>
+</li>
+<li>
 <p>A/D full scale of the Vantage NXT. The NXT has a 16-bit converter, and at
   <code>Receive.Apod = 1</code> its full scale fills the int16 sample (NXT Sequence Programming
   Manual, <code>Receive.Apod</code>), so its clipping level should be 32768. The Vantage running
