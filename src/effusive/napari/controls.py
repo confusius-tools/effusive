@@ -326,7 +326,7 @@ def sync_save_controls(widget: "EffusiveWidget") -> None:
         and (manual_save_requested or record_ready)
     )
     if widget._run_button_state == "running" and not runtime_available:
-        widget._record_button.setToolTip("Wait for the first frame.")
+        widget._record_button.setToolTip("Unavailable while the acquisition starts.")
     elif not runtime_available:
         widget._record_button.setToolTip(
             "Start Effusive with the play button before recording to disk."
