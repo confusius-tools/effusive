@@ -96,7 +96,7 @@ class ProcessingPanel(QWidget):
         self._voltage_spinbox = mark_dangerous_input(QDoubleSpinBox())
         probe_combo = widget._sequence_panel._probe_combo
         self.set_voltage_limit(probe_combo.currentText())
-        probe_combo.currentTextChanged.connect(self.set_voltage_limit)
+        probe_combo.currentTextChanged.connect(self._on_probe_changed)
         self._voltage_slider.setValue(round(default_voltage * 10))
         self._voltage_spinbox.setDecimals(1)
         # Send a typed voltage only on Enter or focus loss, not at every keystroke:
@@ -493,6 +493,17 @@ class ProcessingPanel(QWidget):
                     self._voltage_spinbox.setValue(current_v)
                 return
         self._voltage_slider.setValue(round(value * 10))
+
+    def _on_probe_changed(self, probe_name: str) -> None:
+        """Start a newly selected probe at the lowest voltage, within its limit.
+
+        Parameters
+        ----------
+        probe_name : str
+            Name of the newly selected probe.
+        """
+        self.set_voltage_limit(probe_name)
+        self._voltage_slider.setValue(self._voltage_slider.minimum())
 
     def set_voltage_limit(self, probe_name: str) -> None:
         """Stop the voltage controls at the probe's limit.
