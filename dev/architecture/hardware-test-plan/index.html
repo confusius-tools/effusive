@@ -2290,9 +2290,12 @@ No MATLAB process from any stopped simulation remains in <code>nvidia-smi</code>
 it red, and the log of the start.</p>
 <h2 id="2-gpu-memory-against-the-estimate">2. GPU memory against the estimate<a class="headerlink" href="#2-gpu-memory-against-the-estimate" title="Permanent link">&para;</a></h2>
 <ol>
-<li>With the GPU idle, run <code>uv run python -m effusive.gpu_probe</code> (add <code>--angles</code>,
-   <code>--repeats</code> and the other options if you changed them in the controls, because the
-   config only saves on close).</li>
+<li>Open effusive, without running it, and close other programs that use the GPU. On
+   Windows the GPU reports no memory per process, so the probe counts everything that
+   starts after it.</li>
+<li>Run <code>uv run python -m effusive.gpu_probe</code> (add <code>--angles</code>, <code>--repeats</code> and the other
+   options if you changed them in the controls, because the config only saves on
+   close).</li>
 <li>Press Run in effusive.</li>
 </ol>
 <p><strong>Pass:</strong> the report says <code>The estimate is right</code>. If it says <code>TOO LOW</code>, the pre-flight
