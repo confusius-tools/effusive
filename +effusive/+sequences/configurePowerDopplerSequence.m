@@ -37,14 +37,6 @@ function sequence = configurePowerDopplerSequence(probeName, options)
 %         This parameter affects acoustic safety. Do not change without
 %         understanding the acoustic safety implications.
 %
-% maxHighVoltage : float, default: NaN
-%     Maximum high voltage [V]. Set to NaN to use probe-specific default
-%     from VSX (25 V for L22-14v/L35-16vX, 15 V for MiniProbe).
-%
-%     !!! danger
-%         This parameter affects acoustic safety. Do not change without
-%         understanding the acoustic safety implications.
-%
 % transmitAperturePercentage : float, default: 100
 %     Transmit aperture percentage (0-100).
 %
@@ -133,7 +125,6 @@ arguments
     options.txrxPeriodUs (1, 1) double {mustBeInteger, mustBeInRange(options.txrxPeriodUs, 10, 4190000)} = 67
     options.transmitPulseLength (1, 1) double = 3
     options.transmitFrequency (1, 1) double = NaN
-    options.maxHighVoltage (1, 1) double = NaN
     options.transmitAperturePercentage (1, 1) double = 100
     options.receiveAperturePercentage (1, 1) double = 100
     options.startDepthMm (1, 1) double = 0
@@ -178,10 +169,6 @@ end
         % throughout this codebase, while some scripts also populate `Frequency`.
         Trans.frequency = options.transmitFrequency;
         Trans.Frequency = options.transmitFrequency;
-    end
-
-    if ~isnan(options.maxHighVoltage)
-        Trans.maxHighVoltage = options.maxHighVoltage;
     end
 
     % The sequencer only takes whole microseconds, so the realized rate follows from

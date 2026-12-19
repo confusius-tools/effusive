@@ -105,10 +105,14 @@ L22-14v from the thickness and speed of its layers, and for the L35-16vX as 0.1 
 taken here at 1540 m/s."""
 
 MAX_HIGH_VOLTAGE_V = {"L22-14v": 25.0, "L35-16vX": 40.0, "MiniProbe": 15.0}
-"""Transmit voltage limit of each probe [V]: `Trans.maxHighVoltage` from `computeTrans`
-in Vantage, and from `configureMiniProbeTransducer` for the MiniProbe. VSX clamps to it
-silently (`setTpcProfileHighVoltage`), so the controls stop there to show what is sent.
-A probe missing here gets the lowest limit."""
+"""Transmit voltage limit of each probe [V], as VSX enforces it through
+`Trans.maxHighVoltage`. VSX clamps to it silently (`setTpcProfileHighVoltage`), so the
+controls stop there to show what is sent. A probe missing here gets the lowest limit.
+
+- L22-14v: the `computeTrans` default, below the 30 V of the Vantage probe table.
+- L35-16vX: `5 - Trans.elBias` in VSX, 40 V at the -35 V bias `computeTrans` sets.
+- MiniProbe: set by `configureMiniProbeTransducer`; VSX has no limit of its own for it.
+"""
 
 PULSE_PEAK_BOUND_US = 0.7
 """Upper bound on `TW.peak`, the delay from the start of the transmit waveform to the
