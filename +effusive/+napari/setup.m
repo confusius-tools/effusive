@@ -223,6 +223,9 @@ function setup()
     Resource = sequence.Resource;
     Resource.Parameters.simulateMode = double(simulateMode);
     Resource.Parameters.GUI = 'effusive.napari.stubGui';
+    if Resource.Parameters.simulateMode == 0
+        effusive.vantage.checkConnectedProbe(probeName, Trans, Resource);
+    end
     if Resource.Parameters.simulateMode == 1
         if ~isfield(Resource, 'System') || isempty(Resource.System)
             Resource.System = struct();
