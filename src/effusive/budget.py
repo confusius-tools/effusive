@@ -108,7 +108,7 @@ MAX_HIGH_VOLTAGE_V = {"L22-14v": 25.0, "L35-16vX": 40.0, "MiniProbe": 15.0}
 """Transmit voltage limit of each probe [V]: `Trans.maxHighVoltage` from `computeTrans`
 in Vantage, and from `configureMiniProbeTransducer` for the MiniProbe. VSX clamps to it
 silently (`setTpcProfileHighVoltage`), so the controls stop there to show what is sent.
-"""
+A probe missing here gets the lowest limit."""
 
 PULSE_PEAK_BOUND_US = 0.7
 """Upper bound on `TW.peak`, the delay from the start of the transmit waveform to the

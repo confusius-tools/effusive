@@ -302,7 +302,14 @@ end
         ReceiveSpec.nBuffers, ReceiveSpec.nRepeats, ReceiveSpec.nTransmissions, SeqControl ...
     );
 
-    % Transmit power control.
+    % Transmit power control. Refuse a start voltage above the probe's limit rather than
+    % trust VSX to clamp it.
+    if ~isfinite(options.initialTransmitVoltage) ...
+            || options.initialTransmitVoltage > Trans.maxHighVoltage
+        error('effusive:sequences:voltageAboveLimit', ...
+            'Transmit voltage %g V is above the %g V limit of the %s.', ...
+            options.initialTransmitVoltage, Trans.maxHighVoltage, probeName);
+    end
     TPC = effusive.sequences.configureTPC(options.initialTransmitVoltage);
 
     % EchoFrame specs: completed from the VSX structs, then validated and cast.

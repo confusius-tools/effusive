@@ -214,8 +214,15 @@ function processRuntimeControl()
     % --- voltage update ---
     voltageReqChanged = voltage_req_id_cmd ~= lastVoltageReqId;
     if voltageReqChanged
-        effusive.util.logMessage('Voltage -> %.2f V', voltage_v_cmd);
-        setTpcProfileHighVoltage(voltage_v_cmd, 1);
+        % VSX caps the voltage at the probe's limit with min(), which would turn a NaN
+        % into that limit, so a non-finite request is refused here.
+        if isfinite(voltage_v_cmd)
+            [~, hvSet] = setTpcProfileHighVoltage(voltage_v_cmd, 1);
+            effusive.util.logMessage('Voltage -> %.2f V (requested %.2f V)', ...
+                hvSet, voltage_v_cmd);
+        else
+            effusive.util.logMessage('Voltage request refused: %g V.', voltage_v_cmd);
+        end
         lastVoltageReqId = voltage_req_id_cmd;
         cfWriteAckId(sharedMemoryAck, 4, voltage_req_id_cmd);
     end
