@@ -41,6 +41,9 @@ STEADY_S = 15.0
 
 MIB = 1024**2
 
+WORKER_STARTED_BYTES = 256 * MIB
+"""A rise this large is the worker's CUDA context, not the screen or napari."""
+
 
 @dataclass
 class ProbeResult:
@@ -248,7 +251,10 @@ def main() -> None:
             total = gpu - baseline_gpu
             if total > worker_max:
                 worker_max, last_growth = total, time.monotonic()
-            if worker_max > 0 and time.monotonic() - last_growth > STEADY_S:
+            if (
+                worker_max > WORKER_STARTED_BYTES
+                and time.monotonic() - last_growth > STEADY_S
+            ):
                 break
             time.sleep(POLL_S)
     except KeyboardInterrupt:
