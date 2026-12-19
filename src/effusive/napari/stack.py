@@ -350,22 +350,20 @@ def refresh_stack_controls(widget: "EffusiveWidget") -> None:
         stack_reason = str(error)
 
     stack_available = (
-        widget._run_button_state == "running"
+        controls.acquisition_live(widget)
         and not record_locked
         and not sp._stack_active
         and motion_ready
         and stack_ready
     )
     jog_available = (
-        widget._run_button_state == "running"
+        controls.acquisition_live(widget)
         and not record_locked
         and not sp._stack_active
         and motion_ready
     )
     home_available = (
-        widget._run_button_state == "running"
-        and not record_locked
-        and not sp._stack_active
+        controls.acquisition_live(widget) and not record_locked and not sp._stack_active
     )
     shared_available = stack_available or jog_available
     for w in sp._stack_shared_widgets:
@@ -499,11 +497,7 @@ def apply_stack_status(
     ) = stack_status
     sp._stack_active = bool(stack_active)
     if stack_error and not sp._stack_error:
-        show_error(
-            f"Motor error: {widget._stack_failure}"
-            if widget._stack_failure
-            else "Motor error: see the log."
-        )
+        widget._error_reason = f"motor: {widget._stack_failure or 'see the log.'}"
     sp._stack_error = bool(stack_error)
     sp._stack_status_code = int(status_code)
     sp._stack_current_slice = int(current_slice)

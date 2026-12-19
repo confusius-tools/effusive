@@ -305,7 +305,7 @@ def sync_save_controls(widget: "EffusiveWidget") -> None:
     widget : EffusiveWidget
         Widget instance that owns the save controls.
     """
-    runtime_available = widget._run_button_state == "running"
+    runtime_available = acquisition_live(widget)
     stack_locked = widget._stack_panel._stack_active
     paused = widget._pause_button.isChecked()
     manual_save_requested = widget._record_button.isChecked()
@@ -325,7 +325,9 @@ def sync_save_controls(widget: "EffusiveWidget") -> None:
         and not (manual_save_requested and paused)
         and (manual_save_requested or record_ready)
     )
-    if not runtime_available:
+    if widget._run_button_state == "running" and not runtime_available:
+        widget._record_button.setToolTip("Wait for the first frame.")
+    elif not runtime_available:
         widget._record_button.setToolTip(
             "Start Effusive with the play button before recording to disk."
         )
@@ -395,6 +397,25 @@ def set_config_controls_locked(widget: "EffusiveWidget", locked: bool) -> None:
         widget._sequence_panel.lock_for_run(locked)
 
 
+def acquisition_live(widget: "EffusiveWidget") -> bool:
+    """Say whether the acquisition runs and has shown its first frame.
+
+    Recording, pausing and the motor wait for it: while VSX starts, MATLAB does not
+    yet read their commands.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget instance that owns the run state and the frame counter.
+
+    Returns
+    -------
+    bool
+        True once the running acquisition has shown a frame.
+    """
+    return widget._run_button_state == "running" and widget._last_frame >= 1
+
+
 def set_runtime_controls_enabled(widget: "EffusiveWidget", enabled: bool) -> None:
     """Enable or disable runtime-only controls (pause button and stack).
 
@@ -408,7 +429,7 @@ def set_runtime_controls_enabled(widget: "EffusiveWidget", enabled: bool) -> Non
     if not enabled:
         set_pause_button_state(widget, False)
     widget._pause_button.setVisible(enabled)
-    widget._pause_button.setEnabled(enabled)
+    widget._pause_button.setEnabled(enabled and acquisition_live(widget))
     set_pause_button_state(widget, widget._pause_button.isChecked())
     stack_helpers.refresh_stack_controls(widget)
 

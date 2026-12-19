@@ -12,7 +12,6 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from napari.utils.notifications import show_error
 
 from qtpy.QtCore import QTimer
 
@@ -204,7 +203,7 @@ def start_acquisition(
     except Exception as error:  # noqa: BLE001
         ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
         widget._log_queue.put(f"[{ts}] [viewer] UDP server start failed: {error}\n")
-        show_error(f"The UDP control server could not start: {error}")
+        widget._error_reason = f"the UDP control server could not start: {error}"
         if widget._shared_memory_reader is not None:
             widget._shared_memory_reader.close()
             widget._shared_memory_reader = None
@@ -427,6 +426,7 @@ def start_worker_process(
     """
     widget._worker_failure = None
     widget._stack_failure = None
+    widget._error_reason = None
     worker = worker_process.start_worker(
         [sys.executable, worker_script, json.dumps(config)]
     )

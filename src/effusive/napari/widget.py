@@ -6,6 +6,7 @@ import datetime
 import queue
 import struct
 import subprocess
+import textwrap
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, cast
@@ -162,6 +163,8 @@ class EffusiveWidget(QWidget):
         # Reason of the last worker failure, shown when the worker exits.
         self._worker_failure: str | None = None
         self._stack_failure: str | None = None
+        # Reason shown with the Error status; cleared at the next Run.
+        self._error_reason: str | None = None
         self._pending_save_target: bool | None = None
         self._pending_save_deadline_s: float = 0.0
         self._freeze_active = False
@@ -385,6 +388,9 @@ class EffusiveWidget(QWidget):
             severity = self._sequence_panel.budget.status
             display_text = preflight.IDLE_LABELS[severity]
             color = preflight.STATUS_COLORS[severity]
+        if status == "cf_status_error" and self._error_reason:
+            # The canvas text does not wrap by itself.
+            display_text = textwrap.fill(f"Error: {self._error_reason}", width=90)
         self._viewer_status_overlay.text = display_text
         self._viewer_status_overlay.color = color  # type: ignore
         self._viewer_status_overlay.visible = True

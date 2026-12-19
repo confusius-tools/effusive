@@ -261,14 +261,13 @@ def handle_worker_exit(widget: "EffusiveWidget") -> bool:
     widget._log_queue.put(f"[{timestamp}] [viewer] Worker exited (rc={return_code}).\n")
     worker_module.release_acquisition(widget, unlink=False)
     worker_module.finish_stop(widget)
+    if return_code != 0:
+        widget._error_reason = (
+            widget._worker_failure or "the acquisition stopped; see the log."
+        )
     widget._set_viewer_status_overlay(
         "cf_status_error" if return_code != 0 else "cf_status_ready",
     )
-    if return_code != 0:
-        show_error(
-            widget._worker_failure
-            or "The acquisition stopped with an error: see the log."
-        )
     return True
 
 
@@ -407,6 +406,9 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
     widget._last_frame = frame_counter
     if first_displayable_frame:
         controls.refresh_runtime_status(widget)
+        # Recording, pausing and the motor open with the first frame.
+        controls.set_runtime_controls_enabled(widget, True)
+        controls.refresh_control_locks(widget)
     sp = widget._stack_panel
     if sp._stack_active and sp._stack_total_slices > 0 and sp._stack_current_slice >= 0:
         frame_text = f"Slice {min(sp._stack_current_slice + 1, sp._stack_total_slices)}/{sp._stack_total_slices}"
