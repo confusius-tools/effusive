@@ -26,6 +26,8 @@ function Trans = configureMiniProbeTransducer()
     Trans.elevationApertureMm = 6.0;
     % Nominal elevation focus depth from lens on face of transducer.
     Trans.elevationFocusMm = 15;
+    % VSX does not know this probe, so its own limit would be the system's 96 V: this
+    % is the only cap on it.
     Trans.maxHighVoltage = 15;
 
     % Element positions.
