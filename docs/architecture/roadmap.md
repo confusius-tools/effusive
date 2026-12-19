@@ -806,6 +806,13 @@ registration or display is a decision for the users of the images.
 
 ## Open questions
 
+- Writes on a nearly full drive. Saving beamformed IQ to a nearly full drive delayed the
+  acquisition, maybe because the files fragment. effusive records with
+  `preallocateFullFile = false`, since a recording's length is not known in advance.
+  Benchmark the write latency on a nearly full drive against an empty one, with and
+  without preallocation (EchoFrame's `benchmark_storage` has a preallocation variant),
+  and if preallocation helps, preallocate in chunks or warn when free space is low.
+
 - A/D full scale of the Vantage NXT. The NXT has a 16-bit converter, and at
   `Receive.Apod = 1` its full scale fills the int16 sample (NXT Sequence Programming
   Manual, `Receive.Apod`), so its clipping level should be 32768. The Vantage running
