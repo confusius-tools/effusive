@@ -207,7 +207,7 @@ def set_pause_button_state(widget: "EffusiveWidget", paused: bool) -> None:
     disabled_fg = "#747486" if is_dark else "#8e8e9f"
     if not btn.isEnabled():
         btn.setObjectName("pause_btn_disabled")
-        btn.setToolTip("Pause becomes available once Effusive is running.")
+        btn.setToolTip("Unavailable while the acquisition starts or a z-stack runs.")
         btn.setIcon(make_lucide_icon("pause", disabled_fg, size=18))
     elif paused:
         btn.setObjectName("pause_btn_paused")
@@ -578,7 +578,9 @@ def refresh_control_locks(widget: "EffusiveWidget") -> None:
     pause_btn = widget._pause_button
     pause_running = widget._run_button_state == "running"
     pause_btn.setVisible(pause_running)
-    pause_btn.setEnabled(pause_running and not widget._stack_panel._stack_active)
+    pause_btn.setEnabled(
+        acquisition_live(widget) and not widget._stack_panel._stack_active
+    )
     set_pause_button_state(widget, pause_btn.isChecked())
 
     stack_helpers.refresh_stack_controls(widget)
