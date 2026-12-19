@@ -2268,9 +2268,9 @@ the result can be judged without being there.</p>
 <li>Raise the ensemble size until the readout turns red, confirm <strong>Run is disabled</strong>, and
    put it back.</li>
 <li>Press Run with a configuration that passes.</li>
-<li>With the run going, check the transmit voltage control cannot go above the probe's
-   limit (25 V for the L22-14v, 40 V for the L35-16vX, 15 V for the MiniProbe), and
-   move the pulse length slider: the log should say <code>(applies on next start)</code>.</li>
+<li>Check the transmit voltage control stops at the probe's limit (25 V for the
+   L22-14v, 40 V for the L35-16vX, 15 V for the MiniProbe), and follows a change of
+   probe. With the run going, check the Sequence panel is locked.</li>
 <li>In simulation, start a run and note its MATLAB PID in <code>nvidia-smi</code>. Press <strong>Stop</strong>
    and verify that the PID disappears before <strong>Run</strong> becomes available again. Repeat
    by closing the viewer during a run, and again by clicking <strong>Stop</strong> and immediately
@@ -2278,8 +2278,7 @@ the result can be judged without being there.</p>
 </ol>
 <p><strong>Pass:</strong> the readout and the viewer label agree, Run is disabled exactly when the
 readout is red, and the worker starts with no <code>time-tag report unavailable</code> line. The voltage stops at the
-probe's limit, MATLAB prints no <code>computeTWWaveform</code> current warning, and moving the
-pulse length raises no error.
+probe's limit and MATLAB prints no <code>computeTWWaveform</code> current warning.
 No MATLAB process from any stopped simulation remains in <code>nvidia-smi</code>.</p>
 <p><strong>Send:</strong> a screenshot of the Sequence panel with the readout (green or amber), one with
 it red, and the log of the start.</p>
