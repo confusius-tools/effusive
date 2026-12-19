@@ -187,6 +187,28 @@ def _safe_unregister_shared_memory(name: str) -> None:
 # ---------------------------------------------------------------------------
 
 
+def vsx_failure_reason(message: str) -> str:
+    """Reduce a MATLAB error raised by VSX to its reason.
+
+    The engine's message starts with the file and line, and VSX passes some of its
+    messages to `error` without arguments, which leaves a literal `\\n` at the end.
+
+    Parameters
+    ----------
+    message : str
+        Text of the exception the engine raised.
+
+    Returns
+    -------
+    str
+        The last line of the message, without a trailing literal `\\n`.
+    """
+    lines = [line.strip() for line in message.splitlines() if line.strip()]
+    if not lines:
+        return "unknown error"
+    return lines[-1].removesuffix("\\n").strip()
+
+
 def main(cfg: dict) -> None:
     """Run the MATLAB engine worker subprocess.
 
@@ -407,7 +429,7 @@ def main(cfg: dict) -> None:
         eng.VSX(nargout=0)
     except Exception as exc:
         vsx_failed = True
-        print(f"[worker] VSX failed: {exc}", flush=True)
+        print(f"[worker] VSX failed: {vsx_failure_reason(str(exc))}", flush=True)
 
     # -- 7. Quit -----------------------------------------------------------------
     eng.quit()
