@@ -84,8 +84,8 @@ check could pass and the start still run out of memory.
 3. Read the stored time tags (`*_rftimestamps.dat`, one value per TX/RX event, in
    seconds) with the snippet at the end of this page.
 
-**Pass:** VSX accepts 84 µs with no error, and the median step between events is
-84 µs (the steps alternate between 75 and 100 µs because the counter has 25 µs ticks).
+**Pass:** VSX accepts 84 µs with no error, and the mean step between events is 84 µs.
+The counter has 25 µs ticks, so each step is 75 or 100 µs and the median is 75 µs.
 
 **Send:** the snippet's output.
 
@@ -244,8 +244,8 @@ end
 fclose(fid);
 step_us = diff(t) * 1e6;
 within = step_us(step_us < 10 * median(step_us));   % drop the gaps between ensembles
-fprintf('events %d, median step %.1f us, min %.1f, max %.1f\n', numel(t), ...
-        median(within), min(within), max(within));
+fprintf('events %d, mean step %.2f us, min %.1f, max %.1f\n', numel(t), ...
+        mean(within), min(within), max(within));
 fprintf('gaps between ensembles above 2 periods: %d\n', sum(step_us > 2 * median(within)));
 ```
 
