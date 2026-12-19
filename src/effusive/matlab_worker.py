@@ -188,7 +188,7 @@ def _safe_unregister_shared_memory(name: str) -> None:
 
 
 def vsx_failure_reason(message: str) -> str:
-    """Reduce a MATLAB error raised by VSX to its reason.
+    """Reduce a MATLAB error from the engine, such as one VSX raises, to its reason.
 
     The engine's message starts with the file and line, and VSX passes some of its
     messages to `error` without arguments, which leaves a literal `\\n` at the end.
@@ -374,7 +374,10 @@ def main(cfg: dict) -> None:
     try:
         eng.eval("effusive.napari.setup();", nargout=0)
     except Exception as exc:
-        print(f"[worker] effusive.napari.setup failed: {exc}", flush=True)
+        print(
+            f"[worker] effusive.napari.setup failed: {vsx_failure_reason(str(exc))}",
+            flush=True,
+        )
         eng.quit()
         sys.exit(1)
 

@@ -1,7 +1,8 @@
 function Trans = configureMiniProbeTransducer()
 % Configure mini probe transducer `Trans` structure.
 %
-% This probe uses the L22-14v connector but with custom element mapping.
+% This probe uses the L22-14v connector but with custom element mapping, and has
+% no ID chip.
 %
 % Returns
 % -------
@@ -10,7 +11,9 @@ function Trans = configureMiniProbeTransducer()
 
     Trans = struct();
     Trans.name = 'cortex mini probe';
-    Trans.id = hex2dec('02AB18');
+    % The probe has no ID chip, so VSX cannot check it: -1 says so, and
+    % effusive.vantage.checkConnectedProbe checks that the connector reads none.
+    Trans.id = -1;
     Trans.units = 'mm';
     Trans.frequency = 15.625;
     % 80% relative bandwidth.
