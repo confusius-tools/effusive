@@ -1328,6 +1328,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#effusive.vantage.checkConnectedProbe" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;checkConnectedProbe
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#effusive.vantage.connectedProbeMismatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;connectedProbeMismatch
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#effusive.vantage.enableRFTimeTagging" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1885,6 +1907,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#effusive.vantage.checkConnectedProbe" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;checkConnectedProbe
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#effusive.vantage.connectedProbeMismatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;connectedProbeMismatch
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#effusive.vantage.enableRFTimeTagging" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2037,6 +2081,20 @@
             </div>
           </li>
           <li class="doc-section-item field-body">
+            <b><code><span title="+effusive.vantage.checkConnectedProbe">checkConnectedProbe</span></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Refuse to start when the connected probe is not the selected one.</p>
+            </div>
+          </li>
+          <li class="doc-section-item field-body">
+            <b><code><span title="+effusive.vantage.connectedProbeMismatch">connectedProbeMismatch</span></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Say why the connected probe is not the selected one, or nothing if it is.</p>
+            </div>
+          </li>
+          <li class="doc-section-item field-body">
             <b><code><span title="+effusive.vantage.enableRFTimeTagging">enableRFTimeTagging</span></code></b>
             –
             <div class="doc-md-description">
@@ -2085,6 +2143,130 @@
           <div class="doc-md-description">
             <p>Path to a Vantage project folder. By default, the
 <code>VERASONICS_VPF_ROOT</code> environment variable will be used.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="effusive.vantage.checkConnectedProbe" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">checkConnectedProbe</span>
+
+
+<a href="#effusive.vantage.checkConnectedProbe" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-matlab doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;probeName&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.vantage.checkConnectedProbe(probeName)&lt;/code&gt;)" href="./#effusive.vantage.checkConnectedProbe(probeName)">probeName</a></span><span class="p">,</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;Trans&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.vantage.checkConnectedProbe(Trans)&lt;/code&gt;)" href="./#effusive.vantage.checkConnectedProbe(Trans)">Trans</a></span><span class="p">,</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;Resource&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.vantage.checkConnectedProbe(Resource)&lt;/code&gt;)" href="./#effusive.vantage.checkConnectedProbe(Resource)">Resource</a></span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Refuse to start when the connected probe is not the selected one.</p>
+<p>See <code>effusive.vantage.connectedProbeMismatch</code> for why VSX's own check is not
+enough.</p>
+
+<p><span class="doc-section-title">Input arguments:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.vantage.checkConnectedProbe(probeName)" class="doc doc-heading doc-heading-argument">              <b><code>probeName</code></b>
+<a href="#effusive.vantage.checkConnectedProbe(probeName)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="">char</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>Name of the selected probe.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.vantage.checkConnectedProbe(Trans)" class="doc doc-heading doc-heading-argument">              <b><code>Trans</code></b>
+<a href="#effusive.vantage.checkConnectedProbe(Trans)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="">struct</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>Transducer structure of the selected probe; <code>Trans.id</code> is -1 for a probe
+without an ID chip.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.vantage.checkConnectedProbe(Resource)" class="doc doc-heading doc-heading-argument">              <b><code>Resource</code></b>
+<a href="#effusive.vantage.checkConnectedProbe(Resource)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="">struct</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>VSX resources; <code>Resource.Parameters.Connector(1)</code> is the connector checked,
+the first when unset.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="effusive.vantage.connectedProbeMismatch" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">connectedProbeMismatch</span>
+
+
+<a href="#effusive.vantage.connectedProbeMismatch" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-matlab doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;probeName&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.vantage.connectedProbeMismatch(probeName)&lt;/code&gt;)" href="./#effusive.vantage.connectedProbeMismatch(probeName)">probeName</a></span><span class="p">:</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-external" href="https://www.mathworks.com/help/matlab/ref/char.html">char</a></span><span class="p">,</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;expectedId&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.vantage.connectedProbeMismatch(expectedId)&lt;/code&gt;)" href="./#effusive.vantage.connectedProbeMismatch(expectedId)">expectedId</a></span><span class="p">:</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-external" href="https://www.mathworks.com/help/matlab/ref/double.html">double</a></span><span class="p">,</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;present&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.vantage.connectedProbeMismatch(present)&lt;/code&gt;)" href="./#effusive.vantage.connectedProbeMismatch(present)">present</a></span><span class="p">:</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-external" href="https://www.mathworks.com/help/matlab/ref/logical.html">logical</a></span><span class="p">,</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;connectedId&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.vantage.connectedProbeMismatch(connectedId)&lt;/code&gt;)" href="./#effusive.vantage.connectedProbeMismatch(connectedId)">connectedId</a></span><span class="p">:</span><span class="w"> </span><span class="n"><a class="autorefs autorefs-external" href="https://www.mathworks.com/help/matlab/ref/double.html">double</a></span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Say why the connected probe is not the selected one, or nothing if it is.</p>
+<p>VSX checks the probe ID only when the connector reports one. The MiniProbe has
+no ID chip, so VSX runs any script on it, up to that script's voltage limit.
+A probe without an ID is therefore expected to report none, and a probe with
+one to report it.</p>
+
+<p><span class="doc-section-title">Input arguments:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.vantage.connectedProbeMismatch(probeName)" class="doc doc-heading doc-heading-argument">              <b><code>probeName</code></b>
+<a href="#effusive.vantage.connectedProbeMismatch(probeName)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="">char</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>Name of the selected probe, for the message.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.vantage.connectedProbeMismatch(expectedId)" class="doc doc-heading doc-heading-argument">              <b><code>expectedId</code></b>
+<a href="#effusive.vantage.connectedProbeMismatch(expectedId)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="">double</a></code>)
+          –
+          <div class="doc-md-description">
+            <p><code>Trans.id</code> of the selected probe, or -1 for a probe without an ID chip.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.vantage.connectedProbeMismatch(present)" class="doc doc-heading doc-heading-argument">              <b><code>present</code></b>
+<a href="#effusive.vantage.connectedProbeMismatch(present)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="">logical</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>Whether the connector senses a probe.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.vantage.connectedProbeMismatch(connectedId)" class="doc doc-heading doc-heading-argument">              <b><code>connectedId</code></b>
+<a href="#effusive.vantage.connectedProbeMismatch(connectedId)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="">double</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>ID the connector reads, or -1 when it reads none.</p>
+          </div>
+        </li>
+    </ul>
+
+<p><span class="doc-section-title">Output arguments:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.vantage.connectedProbeMismatch()" class="doc doc-heading doc-heading-argument">              <b><code></code></b>
+<a href="#effusive.vantage.connectedProbeMismatch()" class="headerlink" title="Permanent link">&para;</a></h4>              <code><a class="autorefs autorefs-external" href="">char</a></code>
+          –
+          <div class="doc-md-description">
+            <p>Why the probe does not match, or empty when it does.</p>
           </div>
         </li>
     </ul>
