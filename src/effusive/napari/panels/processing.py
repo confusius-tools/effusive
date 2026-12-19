@@ -22,6 +22,7 @@ from qtpy.QtWidgets import (
 
 from superqt import QRangeSlider
 
+from effusive import budget
 from effusive import config as cf_config
 from effusive.napari import commands
 from effusive.napari import controls
@@ -82,12 +83,14 @@ class ProcessingPanel(QWidget):
         volt_row = QHBoxLayout()
         self._voltage_slider = mark_dangerous_slider(QSlider(Qt.Orientation.Horizontal))
         self._voltage_slider.setRange(16, 250)
-        default_voltage = min(
-            max(float(widget._worker_cfg.get("voltage", proc_cfg.voltage_v)), 1.6), 25.0
+        default_voltage = max(
+            float(widget._worker_cfg.get("voltage", proc_cfg.voltage_v)), 1.6
         )
-        self._voltage_slider.setValue(round(default_voltage * 10))
         self._voltage_spinbox = mark_dangerous_input(QDoubleSpinBox())
-        self._voltage_spinbox.setRange(1.6, 25.0)
+        probe_combo = widget._sequence_panel._probe_combo
+        self.set_voltage_limit(probe_combo.currentText())
+        probe_combo.currentTextChanged.connect(self.set_voltage_limit)
+        self._voltage_slider.setValue(round(default_voltage * 10))
         self._voltage_spinbox.setDecimals(1)
         self._voltage_spinbox.setSingleStep(0.1)
         self._voltage_spinbox.setSuffix(" V")
@@ -459,6 +462,18 @@ class ProcessingPanel(QWidget):
     # ------------------------------------------------------------------
     # Reset
     # ------------------------------------------------------------------
+
+    def set_voltage_limit(self, probe_name: str) -> None:
+        """Stop the voltage controls at the probe's limit.
+
+        Parameters
+        ----------
+        probe_name : str
+            Name of the selected probe. An unknown probe keeps a 25 V limit.
+        """
+        limit_v = budget.MAX_HIGH_VOLTAGE_V.get(probe_name, 25.0)
+        self._voltage_slider.setRange(16, round(limit_v * 10))
+        self._voltage_spinbox.setRange(1.6, limit_v)
 
     def _set_svd_percents(
         self, tissue: float, noise: float, *, announce: bool = True

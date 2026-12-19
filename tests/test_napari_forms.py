@@ -65,6 +65,25 @@ class PanelFormTests(unittest.TestCase):
                     panel.deleteLater()
                     self.app.processEvents()
 
+    def test_voltage_stops_at_the_probe_limit(self) -> None:
+        """The voltage controls stop at the selected probe's limit."""
+        owner = MagicMock()
+        owner._config = config.load_default_config()
+        owner._worker_cfg = {"voltage": 20.0}
+        owner._sequence_panel._probe_combo.currentText.return_value = "MiniProbe"
+        owner._sequence_panel._ensemble_slider.value.return_value = 300
+        with patch.object(config, "save_config"):
+            panel = ProcessingPanel(owner)
+        try:
+            self.assertEqual(panel._voltage_spinbox.maximum(), 15.0)
+            self.assertEqual(panel._voltage_spinbox.value(), 15.0)
+            self.assertEqual(panel._voltage_slider.value(), 150)
+            panel.set_voltage_limit("L35-16vX")
+            self.assertEqual(panel._voltage_slider.maximum(), 400)
+        finally:
+            panel.deleteLater()
+            self.app.processEvents()
+
     def test_storage_folder_refreshes_run_gate(self) -> None:
         """Editing the storage folder re-evaluates whether Run can be enabled."""
         owner = MagicMock()
