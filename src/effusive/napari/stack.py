@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import numpy as np
+from napari.utils.notifications import show_error
 from qtpy.QtWidgets import QMessageBox
 
 from effusive import bids, shared_memory
@@ -497,6 +498,12 @@ def apply_stack_status(
         target_um,
     ) = stack_status
     sp._stack_active = bool(stack_active)
+    if stack_error and not sp._stack_error:
+        show_error(
+            f"Motor error: {widget._stack_failure}"
+            if widget._stack_failure
+            else "Motor error: see the log."
+        )
     sp._stack_error = bool(stack_error)
     sp._stack_status_code = int(status_code)
     sp._stack_current_slice = int(current_slice)
@@ -868,8 +875,6 @@ def start_stack(widget: "EffusiveWidget") -> None:
             proc=mp._proc_edit.text().strip(),
         )
         if collision:
-            from napari.utils.notifications import show_error
-
             show_error(
                 "Path already exists for this entity set. Change the storage metadata."
             )

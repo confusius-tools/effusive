@@ -264,6 +264,11 @@ def handle_worker_exit(widget: "EffusiveWidget") -> bool:
     widget._set_viewer_status_overlay(
         "cf_status_error" if return_code != 0 else "cf_status_ready",
     )
+    if return_code != 0:
+        show_error(
+            widget._worker_failure
+            or "The acquisition stopped with an error: see the log."
+        )
     return True
 
 

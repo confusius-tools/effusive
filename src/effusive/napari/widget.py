@@ -159,6 +159,9 @@ class EffusiveWidget(QWidget):
         self._udp_server = None
         self._pending_udp_metadata: tuple[str, str, int] | None = None
         self._pending_udp_error: str | None = None
+        # Reason of the last worker failure, shown when the worker exits.
+        self._worker_failure: str | None = None
+        self._stack_failure: str | None = None
         self._pending_save_target: bool | None = None
         self._pending_save_deadline_s: float = 0.0
         self._freeze_active = False
