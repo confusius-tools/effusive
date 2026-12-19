@@ -78,8 +78,9 @@ class PanelFormTests(unittest.TestCase):
             self.assertEqual(panel._voltage_spinbox.maximum(), 15.0)
             self.assertEqual(panel._voltage_spinbox.value(), 15.0)
             self.assertEqual(panel._voltage_slider.value(), 150)
-            panel.set_voltage_limit("L35-16vX")
+            panel._on_probe_changed("L35-16vX")
             self.assertEqual(panel._voltage_slider.maximum(), 400)
+            self.assertEqual(panel._voltage_slider.value(), 16)
             self.assertFalse(panel._voltage_spinbox.keyboardTracking())
         finally:
             panel.deleteLater()

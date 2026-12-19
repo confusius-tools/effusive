@@ -41,8 +41,8 @@ the result can be judged without being there.
    put it back.
 4. Press Run with a configuration that passes.
 5. Check the transmit voltage control stops at the probe's limit (25 V for the
-   L22-14v, 40 V for the L35-16vX, 15 V for the MiniProbe), and follows a change of
-   probe. With the run going, check the Sequence panel is locked.
+   L22-14v, 40 V for the L35-16vX, 15 V for the MiniProbe), and that changing probe
+   sets the new limit and resets the voltage to 1.6 V. With the run going, check the Sequence panel is locked.
    Type a voltage more than 2 V above the current one: it asks before applying it.
 6. At 1.6 V, with the MiniProbe connected, select a probe it is not and press Run: VSX
    must refuse to start, the viewer must show the error status, and the log must say
