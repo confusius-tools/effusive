@@ -64,10 +64,12 @@ it red, and the log of the start.
 
 ## 2. GPU memory against the estimate
 
-1. With the GPU idle, run `uv run python -m effusive.gpu_probe` (add `--angles`,
-   `--repeats` and the other options if you changed them in the controls, because the
-   config only saves on close).
-2. Press Run in effusive.
+1. Open effusive, without running it, and close other programs that use the GPU: the
+   probe counts any rise of the GPU's use after it starts.
+2. Run `uv run python -m effusive.gpu_probe` (add `--angles`, `--repeats` and the other
+   options if you changed them in the controls, because the config only saves on
+   close).
+3. Press Run in effusive.
 
 **Pass:** the report says `The estimate is right`. If it says `TOO LOW`, the pre-flight
 check could pass and the start still run out of memory.

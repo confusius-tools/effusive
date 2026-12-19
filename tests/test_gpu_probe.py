@@ -5,28 +5,10 @@ from __future__ import annotations
 from effusive import budget, gpu_probe
 
 GIB = 2**30
-MIB = 2**20
 
 
-def test_apps_are_parsed_to_bytes_by_process() -> None:
-    text = "1234, 305\n5678, 8000\n"
-    assert gpu_probe.parse_compute_apps(text) == {1234: 305 * MIB, 5678: 8000 * MIB}
-
-
-def test_unreadable_lines_are_skipped() -> None:
-    assert gpu_probe.parse_compute_apps("\nnot, a line\n42, 10\n[N/A], 5\n") == {
-        42: 10 * MIB
-    }
-
-
-def test_only_new_processes_count_as_the_worker() -> None:
-    samples = [
-        (5 * GIB, {1: 1 * GIB}),
-        (9 * GIB, {1: 1 * GIB, 7: 4 * GIB}),
-        (11 * GIB, {1: 1 * GIB, 7: 6 * GIB}),
-        (10 * GIB, {1: 1 * GIB, 7: 5 * GIB}),
-    ]
-    result = gpu_probe.summarize({1}, 5 * GIB, samples)
+def test_the_worker_is_the_rise_over_the_baseline() -> None:
+    result = gpu_probe.summarize(5 * GIB, [5 * GIB, 11 * GIB, 10 * GIB])
     assert result.worker_peak_bytes == 6 * GIB
     assert result.worker_final_bytes == 5 * GIB
     assert result.peak_gpu_bytes == 11 * GIB
@@ -34,7 +16,7 @@ def test_only_new_processes_count_as_the_worker() -> None:
 
 
 def test_an_empty_probe_is_summarized_without_error() -> None:
-    result = gpu_probe.summarize(set(), 3 * GIB, [])
+    result = gpu_probe.summarize(3 * GIB, [])
     assert result.worker_peak_bytes == 0
     assert result.peak_gpu_bytes == 3 * GIB
 
