@@ -402,14 +402,19 @@ def main(cfg: dict) -> None:
         print(f"[worker] Could not verify VSX MAT file: {exc}", flush=True)
 
     print("[worker] Starting VSX...", flush=True)
+    vsx_failed = False
     try:
         eng.VSX(nargout=0)
     except Exception as exc:
-        print(f"[worker] VSX ended: {exc}", flush=True)
+        vsx_failed = True
+        print(f"[worker] VSX failed: {exc}", flush=True)
 
     # -- 7. Quit -----------------------------------------------------------------
     eng.quit()
     print("[worker] Done.", flush=True)
+    # A non-zero exit makes the viewer show the error status.
+    if vsx_failed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

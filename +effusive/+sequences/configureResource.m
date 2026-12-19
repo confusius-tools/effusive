@@ -26,6 +26,10 @@ end
     Resource.Parameters.speedOfSound = c0;
     Resource.Parameters.speedCorrectionFactor = 1.0;
     Resource.Parameters.numLogDataRecs = 128;
+    % At any other level VSX asks at the keyboard when the probe, the frequency range
+    % or the UTA does not match, and the engine has no keyboard: the start hangs. At 0
+    % it raises an error instead, and only drops its setup notices.
+    Resource.Parameters.verbose = 0;
     Resource.VDAS.dmaTimeout = 120*1000;
     Resource.Parameters.GUI = 'effusive.napari.stubGui';
 
