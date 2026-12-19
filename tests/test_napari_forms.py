@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 from qtpy.QtWidgets import QApplication, QFormLayout, QLabel
 
-from effusive import config
+from effusive import budget, config
 from effusive.napari import controls
 from effusive.napari import stack as stack_helpers
 from effusive.napari.panels import (
@@ -80,9 +80,15 @@ class PanelFormTests(unittest.TestCase):
             self.assertEqual(panel._voltage_slider.value(), 150)
             panel.set_voltage_limit("L35-16vX")
             self.assertEqual(panel._voltage_slider.maximum(), 400)
+            self.assertFalse(panel._voltage_spinbox.keyboardTracking())
         finally:
             panel.deleteLater()
             self.app.processEvents()
+
+    def test_every_probe_has_a_voltage_limit(self) -> None:
+        """Adding a probe without its voltage limit fails here."""
+        for name in config.load_default_config().probe_names:
+            self.assertIn(name, budget.MAX_HIGH_VOLTAGE_V)
 
     def test_storage_folder_refreshes_run_gate(self) -> None:
         """Editing the storage folder re-evaluates whether Run can be enabled."""

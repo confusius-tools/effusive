@@ -92,6 +92,9 @@ class ProcessingPanel(QWidget):
         probe_combo.currentTextChanged.connect(self.set_voltage_limit)
         self._voltage_slider.setValue(round(default_voltage * 10))
         self._voltage_spinbox.setDecimals(1)
+        # Send a typed voltage only on Enter or focus loss, not at every keystroke:
+        # deleting the dot of "1.6" would otherwise send 16 V at once.
+        self._voltage_spinbox.setKeyboardTracking(False)
         self._voltage_spinbox.setSingleStep(0.1)
         self._voltage_spinbox.setSuffix(" V")
         self._voltage_spinbox.setValue(default_voltage)
@@ -469,9 +472,11 @@ class ProcessingPanel(QWidget):
         Parameters
         ----------
         probe_name : str
-            Name of the selected probe. An unknown probe keeps a 25 V limit.
+            Name of the selected probe. An unknown probe gets the lowest limit.
         """
-        limit_v = budget.MAX_HIGH_VOLTAGE_V.get(probe_name, 25.0)
+        limit_v = budget.MAX_HIGH_VOLTAGE_V.get(
+            probe_name, min(budget.MAX_HIGH_VOLTAGE_V.values())
+        )
         self._voltage_slider.setRange(16, round(limit_v * 10))
         self._voltage_spinbox.setRange(1.6, limit_v)
 
