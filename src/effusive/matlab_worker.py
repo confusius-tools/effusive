@@ -455,4 +455,9 @@ if __name__ == "__main__":
     # etc.) are correct for the probe being used.
     _probe_name = user_cfg.get("probeName")
     cfg = {**_defaults_from_config(_probe_name), **user_cfg}
-    main(cfg)
+    try:
+        main(cfg)
+    except Exception as exc:
+        # The viewer shows this line's reason; the traceback follows in the log.
+        print(f"[worker] Worker failed: {vsx_failure_reason(str(exc))}", flush=True)
+        raise

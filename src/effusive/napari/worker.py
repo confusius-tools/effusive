@@ -12,6 +12,8 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from napari.utils.notifications import show_error
+
 from qtpy.QtCore import QTimer
 
 from effusive import shared_memory, worker_process
@@ -202,6 +204,7 @@ def start_acquisition(
     except Exception as error:  # noqa: BLE001
         ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
         widget._log_queue.put(f"[{ts}] [viewer] UDP server start failed: {error}\n")
+        show_error(f"The UDP control server could not start: {error}")
         if widget._shared_memory_reader is not None:
             widget._shared_memory_reader.close()
             widget._shared_memory_reader = None
@@ -422,6 +425,8 @@ def start_worker_process(
     None
         This helper mutates widget state in place.
     """
+    widget._worker_failure = None
+    widget._stack_failure = None
     worker = worker_process.start_worker(
         [sys.executable, worker_script, json.dumps(config)]
     )
@@ -449,6 +454,39 @@ def classify_worker_line(line: str) -> str:
     return f"[worker] {stripped}"
 
 
+WORKER_FAILURE_MARKERS = (
+    "VSX failed: ",
+    "effusive.napari.setup failed: ",
+    "Worker failed: ",
+)
+"""Prefixes of the worker lines that give the reason it failed."""
+
+STACK_FAILURE_MARKERS = ("Z-stack error: ", "Stack jog error: ")
+"""Prefixes of the MATLAB lines that give the reason the motor failed."""
+
+
+def failure_reason(line: str, markers: tuple[str, ...]) -> str | None:
+    """Return the reason a worker line gives for a failure, if it gives one.
+
+    Parameters
+    ----------
+    line : str
+        One line of worker output.
+    markers : tuple of str
+        Prefixes that introduce a reason.
+
+    Returns
+    -------
+    str or None
+        The text after the failure marker, or None for any other line.
+    """
+    for marker in markers:
+        _, found, reason = line.partition(marker)
+        if found and reason.strip():
+            return reason.strip()
+    return None
+
+
 def forward_output(widget: EffusiveWidget, worker: subprocess.Popen[str]) -> None:
     """Forward worker stdout into the in-widget console and log file.
 
@@ -471,6 +509,12 @@ def forward_output(widget: EffusiveWidget, worker: subprocess.Popen[str]) -> Non
         tagged_line = classify_worker_line(line.rstrip("\n"))
         tagged = f"[{ts}] {tagged_line}\n"
         widget._log_queue.put(tagged)
+        reason = failure_reason(line, WORKER_FAILURE_MARKERS)
+        if reason is not None:
+            widget._worker_failure = reason
+        reason = failure_reason(line, STACK_FAILURE_MARKERS)
+        if reason is not None:
+            widget._stack_failure = reason
         if "timetonextacq" in line.lower():
             widget._last_timing_warning_monotonic = time.monotonic()
         if widget._log_file is not None:
