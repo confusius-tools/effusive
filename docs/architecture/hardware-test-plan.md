@@ -44,12 +44,11 @@ the result can be judged without being there.
    L22-14v, 40 V for the L35-16vX, 15 V for the MiniProbe), and that changing probe
    sets the new limit and resets the voltage to 1.6 V. With the run going, check the Sequence panel is locked.
    Type a voltage more than 2 V above the current one: it asks before applying it.
-6. At 1.6 V, with the MiniProbe connected, select a probe it is not and press Run: VSX
-   must refuse to start, the viewer must show the error status, and the log must say
-   `VSX failed:` with the reason. A Vantage without the HF option refuses the
-   L35-16vX for its frequency range before it reads the probe ID. The MiniProbe reports the
-   L22-14v's ID (02AB18), so VSX cannot catch the L22-14v selected with the MiniProbe
-   connected, which allows 25 V on a 15 V probe.
+6. At 1.6 V, with the MiniProbe connected, select the L22-14v and press Run: effusive
+   must refuse to start before VSX, the viewer must show the error status, and the log
+   must say the connected probe has no ID. The MiniProbe has no ID chip, so VSX's own
+   check accepts any script on it; effusive reads the connector itself. Then select
+   the MiniProbe: it must start.
 7. In simulation, start a run and note its MATLAB PID in `nvidia-smi`. Press **Stop**
    and verify that the PID disappears before **Run** becomes available again. Repeat
    by closing the viewer during a run, and again by clicking **Stop** and immediately
