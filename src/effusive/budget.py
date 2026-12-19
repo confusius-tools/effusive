@@ -104,6 +104,12 @@ come from `computeTrans` in Vantage, which gives the lens as a path in tissue: f
 L22-14v from the thickness and speed of its layers, and for the L35-16vX as 0.1 mm,
 taken here at 1540 m/s."""
 
+MAX_HIGH_VOLTAGE_V = {"L22-14v": 25.0, "L35-16vX": 40.0, "MiniProbe": 15.0}
+"""Transmit voltage limit of each probe [V]: `Trans.maxHighVoltage` from `computeTrans`
+in Vantage, and from `configureMiniProbeTransducer` for the MiniProbe. VSX clamps to it
+silently (`setTpcProfileHighVoltage`), so the controls stop there to show what is sent.
+"""
+
 PULSE_PEAK_BOUND_US = 0.7
 """Upper bound on `TW.peak`, the delay from the start of the transmit waveform to the
 peak of its envelope [us]. VSX gives at most 0.70 us across the probes, the 1 to 10
