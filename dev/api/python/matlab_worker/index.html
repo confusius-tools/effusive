@@ -1678,6 +1678,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#effusive.matlab_worker.vsx_failure_reason" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;vsx_failure_reason
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1867,6 +1878,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;main
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#effusive.matlab_worker.vsx_failure_reason" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;vsx_failure_reason
       </span>
     </span>
   </a>
@@ -2072,6 +2094,13 @@ writes are sent after <code>VSX</code> is called.</p>
               <p>Run the MATLAB engine worker subprocess.</p>
             </div>
           </li>
+          <li class="doc-section-item field-body">
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;vsx_failure_reason&lt;/span&gt; (&lt;code&gt;effusive.matlab_worker.vsx_failure_reason&lt;/code&gt;)" href="./#effusive.matlab_worker.vsx_failure_reason">vsx_failure_reason</a></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Reduce a MATLAB error raised by VSX to its reason.</p>
+            </div>
+          </li>
     </ul>
 
 
@@ -2114,6 +2143,53 @@ writes are sent after <code>VSX</code> is called.</p>
           <div class="doc-md-description">
             <p>Configuration dictionary containing paths and acquisition parameters.
 Required keys: 'echoFrameMexRoot', 'vantageRoot'.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="effusive.matlab_worker.vsx_failure_reason" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">vsx_failure_reason</span>
+
+
+<a href="#effusive.matlab_worker.vsx_failure_reason" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">vsx_failure_reason</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;message&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.matlab_worker.vsx_failure_reason(message)&lt;/code&gt;)" href="./#effusive.matlab_worker.vsx_failure_reason(message)">message</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Reduce a MATLAB error raised by VSX to its reason.</p>
+<p>The engine's message starts with the file and line, and VSX passes some of its
+messages to <code>error</code> without arguments, which leaves a literal <code>\n</code> at the end.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.matlab_worker.vsx_failure_reason(message)" class="doc doc-heading doc-heading-parameter">              <b><code>message</code></b>
+<a href="#effusive.matlab_worker.vsx_failure_reason(message)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>Text of the exception the engine raised.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>
+          –
+          <div class="doc-md-description">
+            <p>The last line of the message, without a trailing literal <code>\n</code>.</p>
           </div>
         </li>
     </ul>
