@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from unittest.mock import MagicMock, patch
 
-from qtpy.QtWidgets import QApplication, QFormLayout, QLabel
+from qtpy.QtWidgets import QApplication, QFormLayout, QLabel, QMessageBox
 
 from effusive import budget, config
 from effusive.napari import controls
@@ -81,6 +81,32 @@ class PanelFormTests(unittest.TestCase):
             panel.set_voltage_limit("L35-16vX")
             self.assertEqual(panel._voltage_slider.maximum(), 400)
             self.assertFalse(panel._voltage_spinbox.keyboardTracking())
+        finally:
+            panel.deleteLater()
+            self.app.processEvents()
+
+    def test_large_typed_voltage_rise_asks_first(self) -> None:
+        """A typed rise of more than 2 V is applied only once confirmed."""
+        owner = MagicMock()
+        owner._config = config.load_default_config()
+        owner._worker_cfg = {"voltage": 1.6}
+        owner._sequence_panel._probe_combo.currentText.return_value = "L22-14v"
+        owner._sequence_panel._ensemble_slider.value.return_value = 300
+        with patch.object(config, "save_config"):
+            panel = ProcessingPanel(owner)
+        try:
+            box = QMessageBox.StandardButton
+            with patch.object(QMessageBox, "warning", return_value=box.Cancel) as ask:
+                panel._voltage_spinbox.setValue(16.0)
+            ask.assert_called_once()
+            self.assertEqual(panel._voltage_slider.value(), 16)
+            self.assertEqual(panel._voltage_spinbox.value(), 1.6)
+            with patch.object(QMessageBox, "warning", return_value=box.Ok):
+                panel._voltage_spinbox.setValue(16.0)
+            self.assertEqual(panel._voltage_slider.value(), 160)
+            with patch.object(QMessageBox, "warning") as ask:
+                panel._voltage_spinbox.setValue(17.5)
+            ask.assert_not_called()
         finally:
             panel.deleteLater()
             self.app.processEvents()

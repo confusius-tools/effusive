@@ -13,6 +13,7 @@ from qtpy.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QSlider,
     QSpinBox,
@@ -37,6 +38,12 @@ from effusive.napari.panels.common import (
 
 if TYPE_CHECKING:
     from effusive.napari.widget import EffusiveWidget
+
+
+VOLTAGE_CONFIRM_RISE_V = 2.0
+"""A voltage typed this much above the current one asks for confirmation [V]. The
+arrows step by 0.1 V and the slider is dragged, so this only catches typing, such as a
+deleted decimal point."""
 
 
 class ProcessingPanel(QWidget):
@@ -101,9 +108,7 @@ class ProcessingPanel(QWidget):
         self._voltage_slider.valueChanged.connect(
             lambda v: commands.handle_voltage(widget, v)
         )
-        self._voltage_spinbox.valueChanged.connect(
-            lambda value: self._voltage_slider.setValue(round(value * 10))
-        )
+        self._voltage_spinbox.valueChanged.connect(self._on_voltage_typed)
         volt_row.addWidget(self._voltage_slider)
         volt_row.addWidget(self._voltage_spinbox)
         add_labeled_form_row(
@@ -465,6 +470,29 @@ class ProcessingPanel(QWidget):
     # ------------------------------------------------------------------
     # Reset
     # ------------------------------------------------------------------
+
+    def _on_voltage_typed(self, value: float) -> None:
+        """Apply a voltage from the box, asking first before a large rise.
+
+        Parameters
+        ----------
+        value : float
+            Voltage entered in the box [V].
+        """
+        current_v = self._voltage_slider.value() / 10.0
+        if value - current_v > VOLTAGE_CONFIRM_RISE_V:
+            reply = QMessageBox.warning(
+                self,
+                "Raise the transmit voltage?",
+                f"Raise the transmit voltage from {current_v:.1f} V to {value:.1f} V?",
+                QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Cancel,
+            )
+            if reply != QMessageBox.StandardButton.Ok:
+                with QSignalBlocker(self._voltage_spinbox):
+                    self._voltage_spinbox.setValue(current_v)
+                return
+        self._voltage_slider.setValue(round(value * 10))
 
     def set_voltage_limit(self, probe_name: str) -> None:
         """Stop the voltage controls at the probe's limit.

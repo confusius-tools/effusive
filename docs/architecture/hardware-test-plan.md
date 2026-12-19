@@ -43,7 +43,12 @@ the result can be judged without being there.
 5. Check the transmit voltage control stops at the probe's limit (25 V for the
    L22-14v, 40 V for the L35-16vX, 15 V for the MiniProbe), and follows a change of
    probe. With the run going, check the Sequence panel is locked.
-6. In simulation, start a run and note its MATLAB PID in `nvidia-smi`. Press **Stop**
+   Type a voltage more than 2 V above the current one: it asks before applying it.
+6. At 1.6 V, with the MiniProbe connected, select the L35-16vX and press Run: VSX must
+   refuse to start, because the probe ID does not match. The MiniProbe reports the
+   L22-14v's ID (02AB18), so VSX cannot catch the L22-14v selected with the MiniProbe
+   connected, which allows 25 V on a 15 V probe.
+7. In simulation, start a run and note its MATLAB PID in `nvidia-smi`. Press **Stop**
    and verify that the PID disappears before **Run** becomes available again. Repeat
    by closing the viewer during a run, and again by clicking **Stop** and immediately
    closing the viewer. Check the session log for `Sending vsExit` and any timeout.
