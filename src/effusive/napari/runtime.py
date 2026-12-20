@@ -410,6 +410,7 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
     if restart is not None and frame_counter > restart:
         widget._frame_display_offset = restart
         widget._count_restarts_after_frame = None
+        controls.refresh_runtime_status(widget)
 
     if frame_counter == widget._last_frame:
         return

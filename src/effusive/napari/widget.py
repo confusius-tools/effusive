@@ -368,6 +368,7 @@ class EffusiveWidget(QWidget):
             "cf_status_starting": ("Starting", "#6fb7ff"),
             "cf_status_running": ("Live view", "#44d17a"),
             "cf_status_paused": ("Paused", "#f0b04a"),
+            "cf_status_recording_starting": ("Starting recording", "#ff5a5a"),
             "cf_status_recording": ("Recording", "#ff5a5a"),
             "cf_status_zstack": ("Z-stack", "#ff5a5a"),
             "cf_status_stack_initializing": ("Z-stack: Initializing", "#ff5a5a"),

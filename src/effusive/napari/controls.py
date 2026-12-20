@@ -473,7 +473,15 @@ def refresh_runtime_status(widget: "EffusiveWidget") -> None:
         else:
             widget._set_viewer_status_overlay("cf_status_paused")
     elif widget._save_active:
-        widget._set_viewer_status_overlay("cf_status_recording")
+        # The frames stay live until the first saved one is shown.
+        first_saved_shown = (
+            widget._saving_published and widget._count_restarts_after_frame is None
+        )
+        widget._set_viewer_status_overlay(
+            "cf_status_recording"
+            if first_saved_shown
+            else "cf_status_recording_starting"
+        )
     else:
         widget._set_viewer_status_overlay("cf_status_running")
 

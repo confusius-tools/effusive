@@ -13,7 +13,10 @@ SAVING = shared_memory.META_FLAG_SAVE_ACTIVE
 
 
 def test_recording_counts_from_its_first_saved_frame() -> None:
-    """Frame 1 is the first saved frame, and the last saved one ends the count."""
+    """Frame 1 is the first saved frame, and the last saved one ends the count.
+
+    Until the first saved frame is shown, the status says the recording starts.
+    """
     with (
         TemporaryDirectory() as tmp,
         patch.object(config, "USER_CONFIG_DIR", Path(tmp)),
@@ -33,7 +36,15 @@ def test_recording_counts_from_its_first_saved_frame() -> None:
             meta = {"frame": 0, "flags": 0}
             reader = MagicMock()
             reader.read_meta.side_effect = lambda: (
-                meta["frame"], 8, 8, 0.0, 1.0, -1.0, 1.0, meta["flags"], 0.0
+                meta["frame"],
+                8,
+                8,
+                0.0,
+                1.0,
+                -1.0,
+                1.0,
+                meta["flags"],
+                0.0,
             )
             reader.read_bmode.return_value = np.zeros((8, 8), np.float32)
             reader.read_pdi.return_value = np.zeros((8, 8), np.float32)
@@ -44,22 +55,26 @@ def test_recording_counts_from_its_first_saved_frame() -> None:
                 text
             )
 
+            status: list[str] = []
+            widget._set_viewer_status_overlay = status.append
+
             def label(frame: int, flags: int) -> str:
                 meta.update(frame=frame, flags=flags)
                 runtime.handle_timer_tick(widget)
-                return shown[-1]
+                return f"{status[-1]}: {shown[-1]}"
 
-            assert label(3, 0) == "Frame 3"
+            assert label(3, 0) == "cf_status_running: Frame 3"
             # Record pressed: the viewer shows it at once, before MATLAB saves.
             widget._pending_save_target = True
             widget._pending_save_deadline_s = float("inf")
-            assert label(4, 0) == "Frame 4"
+            assert label(4, 0) == "cf_status_recording_starting: Frame 4"
             # MATLAB raises the flag with the last frame processed unsaved.
-            assert label(5, SAVING) == "Frame 5"
-            assert label(6, SAVING) == "Frame 1"
-            assert label(7, SAVING) == "Frame 2"
+            assert label(5, SAVING) == "cf_status_recording_starting: Frame 5"
+            assert label(6, SAVING) == "cf_status_recording: Frame 1"
+            assert label(7, SAVING) == "cf_status_recording: Frame 2"
             # And drops it with the last saved frame.
-            assert label(8, 0) == "Frame 3"
-            assert label(9, 0) == "Frame 1"
+            widget._pending_save_target = False  # Stop pressed.
+            assert label(8, 0) == "cf_status_running: Frame 3"
+            assert label(9, 0) == "cf_status_running: Frame 1"
         finally:
             viewer.close()
