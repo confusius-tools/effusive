@@ -101,9 +101,6 @@ class ProcessingPanel(QWidget):
         probe_combo.currentTextChanged.connect(self._on_probe_changed)
         self._voltage_slider.setValue(round(default_voltage * 10))
         self._voltage_spinbox.setDecimals(1)
-        # Send a typed voltage only on Enter or focus loss, not at every keystroke:
-        # deleting the dot of "1.6" would otherwise send 16 V at once.
-        self._voltage_spinbox.setKeyboardTracking(False)
         self._voltage_spinbox.setSingleStep(0.1)
         self._voltage_spinbox.setSuffix(" V")
         self._voltage_spinbox.setValue(default_voltage)
@@ -368,6 +365,12 @@ class ProcessingPanel(QWidget):
 
         layout.addStretch()
 
+        # These controls act on the live acquisition: apply a typed value on Enter
+        # or focus loss, not at every keystroke. Deleting the dot of "1.6" would
+        # otherwise send 16 V at once, and typing "30" would apply 3 first.
+        for spin in self.findChildren(QAbstractSpinBox):
+            spin.setKeyboardTracking(False)
+
     # ------------------------------------------------------------------
     # Lock control
     # ------------------------------------------------------------------
@@ -383,9 +386,6 @@ class ProcessingPanel(QWidget):
         for w in self._record_locked_widgets:
             w.setEnabled(not locked)
         controls.set_control_labels_locked(self._record_locked_labels, locked)
-
-    # ------------------------------------------------------------------
-    # TGC helpers
         # superqt paints the range bar in one color whatever the state, and Qt
         # does not re-apply a `:disabled` stylesheet rule to it.
         is_dark = self._widget._is_dark()
@@ -394,6 +394,9 @@ class ProcessingPanel(QWidget):
         else:
             color = theme.ACCENT_DARK if is_dark else theme.ACCENT_LIGHT
         self._svd_range.barColor = QColor(color)
+
+    # ------------------------------------------------------------------
+    # TGC helpers
     # ------------------------------------------------------------------
 
     def _on_rf_viewer_toggled(self, checked: bool) -> None:

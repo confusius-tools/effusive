@@ -5,7 +5,13 @@ from __future__ import annotations
 import unittest
 from unittest.mock import MagicMock, patch
 
-from qtpy.QtWidgets import QApplication, QFormLayout, QLabel, QMessageBox
+from qtpy.QtWidgets import (
+    QAbstractSpinBox,
+    QApplication,
+    QFormLayout,
+    QLabel,
+    QMessageBox,
+)
 
 from effusive import budget, config
 from effusive.napari import controls
@@ -81,7 +87,9 @@ class PanelFormTests(unittest.TestCase):
             panel._on_probe_changed("L35-16vX")
             self.assertEqual(panel._voltage_slider.maximum(), 400)
             self.assertEqual(panel._voltage_slider.value(), 16)
-            self.assertFalse(panel._voltage_spinbox.keyboardTracking())
+            spins = panel.findChildren(QAbstractSpinBox)
+            self.assertIn(panel._voltage_spinbox, spins)
+            self.assertFalse(any(spin.keyboardTracking() for spin in spins))
         finally:
             panel.deleteLater()
             self.app.processEvents()
