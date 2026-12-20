@@ -24,19 +24,20 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 
 | # | Workstream | Status |
 |---|------------|--------|
-| 1 | [Receive ring and RF queue depth](#1-receive-ring-and-rf-queue-depth) | Code done and simulate-tested; hardware test pending |
-| 2 | [RF integrity checking](#2-rf-integrity-checking) | Layer 1 implemented, hardware check pending; layers 2 and 3 designed |
-| 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Tiers 0 and 1 implemented, including the DMA throughput check; tier 2 is the system test button, to be validated on hardware |
-| 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | Implemented, hardware check pending |
-| 5 | [Storage backend: io_uring, padding, O_DIRECT](#5-storage-backend) | Needs benchmark |
+| 1 | [Receive ring and RF queue depth](#1-receive-ring-and-rf-queue-depth) | **Done**, tested on hardware; page-locking the ring up front is proposed upstream |
+| 2 | [RF integrity checking](#2-rf-integrity-checking) | Layer 1 **done**, tested on hardware; layers 2 and 3 designed |
+| 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Tiers 0, 1 and 2 **done**, tested on hardware; the drive rate is not used by tier 1 yet |
+| 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | **Done**, tested on hardware; the depth cap is still to test on hardware |
+| 5 | [Storage backend: io_uring, padding, O_DIRECT](#5-storage-backend) | Needs a Linux benchmark |
 | 6 | [Zarr sink](#6-zarr-sink) | Designed, needs EchoFrame change |
-| 7 | [Write benchmark](#7-write-benchmark) | Implemented in effusive (pre-flight button); to be validated on hardware |
+| 7 | [Write benchmark](#7-write-benchmark) | **Done**, tested on hardware; its ring model is to be checked |
 | 8 | [Hardware accumulation](#8-hardware-accumulation) | Designed, needs hardware experiments |
-| 9 | [RF snapshot clipping display](#9-rf-snapshot-clipping-display) | Implemented, hardware check pending |
+| 9 | [RF snapshot clipping display](#9-rf-snapshot-clipping-display) | **Done**, tested on hardware |
 | 10 | [EchoFrame options as specs, not environment variables](#10-echoframe-options-as-specs) | Idea |
 | 11 | [Reconstruction and clutter-filter parameters](#11-reconstruction-and-clutter-filter-parameters) | Idea |
 
-Suggested order: 1 → 4 → 7 → 2 → 3 → 5/6 (decided by 7) → 8.
+The hardware results are in the [test plan](hardware-test-plan.md#results). Next: the
+ring model of the write benchmark, page-locking the ring up front, then 5/6 and 8.
 
 ## 1. Receive ring and RF queue depth
 
@@ -50,19 +51,23 @@ of the paper, and it corrupts stored RF without any other sign.
 
 ### Decision
 
-- `nBuffers` is the ring depth and the RF queue depth, default **4**.
+- `nBuffers` is the ring depth and the RF queue depth: up to **4**, as many as fit in
+  4 GiB, rounded down to an even number. The Vantage stalls on a frame that crosses
+  4 GiB of receive buffer, and VSX refuses an odd number of frames other than 1. The
+  default ensemble (1.18 GB) therefore gets 2 buffers, and 105 repeats get 4.
 - `configureEchoFrameStorageSpecs` raises `effusive:rfQueueExceedsRing` if
   `numberOfBuffers - 1 >= nBuffers`. `EF_RF_STORAGE_BUFFERS`, an environment variable
   read by `echoframe_mex` on every `init` and `re-init` that replaces the queue depth,
   is applied to that check too.
 - `ReceiveSpec.nBuffers` is no longer overwritten in `validateEchoFrameStructs`.
+- RF is written straight from the receive ring, with no slot ring of its own, and
+  `storeBuffer` waits for the previous RF write, so one RF write is in flight at most.
 
 ### Costs and risks
 
-- Host RAM: `nBuffers` times the RF ensemble (about 4.4 GiB at the default 1.10 GiB).
-- The Event array grows with `nBuffers` (about 18k to 36k events by default). The VSX
-  limit is unknown and must be tested.
-- `simulateMode=2` playback now needs at least `nBuffers` frames in `RcvData`.
+- Host RAM: up to 4 GiB of ring, page-locked.
+- The Event array grows with `nBuffers`; VSX accepted it at 4 buffers.
+- `simulateMode=2` playback needs at least `nBuffers` frames in `RcvData`.
 
 ### GPU memory on small GPUs
 
@@ -81,22 +86,17 @@ This is the failure the tier-0 GPU-fit check of
 [workstream 3](#3-pre-flight-budget-and-drive-benchmark) is meant to catch before
 starting.
 
-### Verification
+### On hardware
 
-Done in simulate mode: start, record with all streams, pause and resume during a
-recording, stop. Simulate mode produces an ensemble only every few seconds, so it says
-nothing about write pressure or the DMA race. On hardware:
+Effusive sets `EF_STORAGE_SLOT_RINGS_{BF,PDI,TIMETAG}=1` and `EF_PIN_RF=1` before
+EchoFrame initializes. A 5-minute recording with every stream on kept every ensemble
+intact, and the time tags step evenly (see the [test plan](hardware-test-plan.md#results)).
 
-- Effusive sets `EF_STORAGE_SLOT_RINGS_{BF,PDI,TIMETAG}=1` and `EF_PIN_RF=1` before
-  EchoFrame initializes. Check that `timings.rf_transfer` drops with the page lock, and
-  that the BF slot ring (one beamformed frame per slot) fits in memory.
-- Start at the default size and check that VSX accepts the Event array.
-- Run for several minutes without saving and watch for missed `timeToNextAcq` warnings.
-- Record for 3 minutes with every stream on, then run `check_storage_headroom` and
-  check with `read_stored_RF_time_tag` that the time between ensembles is constant.
-- Repeat with `EF_STORAGE_DELAY_WRITE_MS` set to one or two ensembles and
-  `EF_STORAGE_VERIFY=1`: the verifier should report nothing.
-- Run/stop, freeze/resume, crop and z-stack.
+Page-locking cuts the host-to-GPU copy of a 1.18 GB ensemble from 202 to 161 ms, but
+`EF_PIN_RF` locks each buffer on its first use, which costs about 53 ms and shows as a
+short delay at the start. [EchoFrame#36](https://github.com/BrainEchoLab/EchoFrame/issues/36)
+proposes a `pinRF` command, called once from a Process with `srcframenum = 0` (the whole
+receive buffer), so the ring is locked before the first ensemble.
 
 ## 2. RF integrity checking
 
@@ -213,9 +213,9 @@ into the counts. `publishProcessedFrame` writes the counts to `cf_meta` (bytes 4
 and bit 2 of the runtime flags), and the viewer formats them (`effusive.napari.integrity`) and appends them to the frame line.
 The MATLAB logic has `matlab.unittest` tests in `tests/matlab`.
 
-Hardware check: with the rebuilt MEX, run on the system with the log visible, freeze and
-resume (no amber), record for a few minutes (no text while healthy), then provoke a delay
-(for example a long pause of the host) and confirm the amber text and the log line.
+On hardware, freezing, resuming and recording showed nothing, and a 2.5 s stall of the
+worker showed `Acquisition delayed: 1 gap, 1.9 s lost`. It needs the time-tag check of
+[EchoFrame#18](https://github.com/BrainEchoLab/EchoFrame/pull/18), which is not merged yet.
 
 ### Policy for a corrupt ensemble
 
@@ -258,11 +258,9 @@ the manual does not say. To be measured on the system. The notes in
 - **GPU fit belongs in tier 0.** The out-of-memory failure above would have been
   caught by it. Port the arithmetic of EchoFrame's `check_gpu_memory_fit`, and query
   free VRAM with `nvidia-smi`.
-- Tier 2 is the **system test** button of the pre-flight panel
-  ([Write benchmark](#7-write-benchmark)), the real end-to-end path. Results are cached with a timestamp and invalidated
-  when free space changes a lot. Tier 1 uses the cached rate to predict the maximum
-  continuous duration before the drive falls behind.
-- After each recording, run EchoFrame's `check_storage_headroom` and surface its summary.
+- Tier 2 is the **system test** button of the pre-flight group
+  ([Write benchmark](#7-write-benchmark)), the real end-to-end path. Results are cached
+  with a timestamp and invalidated when free space changes a lot.
 
 ### Implemented
 
@@ -305,11 +303,11 @@ less than a minute of recording is refused, less than ten minutes draws a warnin
 log is not touched otherwise. A folder that does not exist yet is judged by its nearest
 existing parent.
 
-**Not implemented.** Tier 2, the drive benchmark, and with it the check of the data rate
-against what the drive can sustain: the readout gives the rate, but nothing yet says
-whether the drive keeps up. The after-recording `check_storage_headroom` summary is not
-surfaced either. Both wait for the write benchmark
-([workstream 7](#7-write-benchmark)).
+**Tier 2** is the system test of [workstream 7](#7-write-benchmark).
+
+**Not implemented.** Tier 1 does not use the system test's settled rate to predict how
+long a recording can run before the drive falls behind, and EchoFrame's
+`check_storage_headroom` summary is not shown after a recording.
 
 **Checking the memory estimate.** It was measured, not assumed. On an RTX 5070, with the
 MEX of the EchoFrame branch and the effusive default of 256 IQ samples, 128 channels and a
@@ -428,8 +426,8 @@ Simulation uses the same EchoFrame reconstruction path.
 - The frame rate is startup-only, so no runtime command was needed. The old
   `frame_rate_hz` command was not read by MATLAB and was not a `cf_cmd` field, so it was
   removed.
-- Hardware check: start at 12 kHz and confirm that VSX takes 84 µs and the
-  stored time tags step by 84 µs (about 3.4 ticks).
+- On hardware, 12 kHz runs at 84 µs, and the stored time tags step by 84.000 µs on
+  average. The depth cap is still to test on hardware.
 
 ### Open: record past the image depth
 
@@ -571,7 +569,10 @@ EchoFrame's `storage_endurance` stays the reference this was adapted from, and i
   page cache nor compression flatter the drive. A small pool of distinct buffers is
   cycled; valid continuous time tags are planted in place.
 - Runs the production writer of the current OS through the MEX (Linux or Windows), in a
-  closed loop with the real `process(RF, true)`, for a configurable volume.
+  closed loop with the real `process(RF, true)`, for up to 400 GiB or 5 minutes of
+  acquisition, whichever comes first. Drives often write fast into a cache of a few
+  hundred GB, then slow down, so a shorter test can pass a sequence the drive cannot
+  sustain.
 - Stream sets: RF only, BF only, RF + BF, the effusive default, and all four.
 - Reports the settled rate (after the SLC cache is exhausted), the rate needed by the
   sequence, and a verdict: `sustainable` (margin at least 1.25 and the ring never
@@ -584,7 +585,23 @@ The measured service and write times are replayed against the receive ring: acqu
 of ensemble k runs during `[kT, (k+1)T]`, the data arrive after the DMA delay, are
 processed in order, and the slot is released once the write completes. The replay reports
 the buffers required and the slot lifetime (p50, p99, max). An **overrun** means the
-hardware would have overwritten a frame still held.
+hardware would have overwritten a frame still held. When the drive is slower than the
+sequence, the backlog grows for as long as the test runs, so the verdict leaves the
+buffer count out.
+
+The model is probably one period too strict. It holds a slot from the start of the
+acquisition that reuses it, but effusive transfers an ensemble to the host only at its
+last event, so the slot is overwritten one period later. On hardware, with 2 buffers,
+the replay predicted overruns where a recording ran its first 2 minutes with no delay,
+and without RF it calls a drive with 3.6 times the rate needed `marginal`. Before relaxing
+it, check how VSX decides that a frame of the receive buffer is free: an error the other
+way would hide real overwrites of RF. EchoFrame's `ring_replay` in
+[EchoFrame#21](https://github.com/BrainEchoLab/EchoFrame/pull/21) makes the same
+assumption.
+
+On the Zettabyte drive, a Samsung PM9A1 (2 TB), the RF of the default sequence writes at
+about 2.1 GiB/s until the cache runs out after about 240 GB, then at 1.19 GiB/s, below
+the 2.07 GiB/s needed with every stream on. Without RF the sequence needs 249 MiB/s.
 
 ### DMA
 
@@ -704,6 +721,8 @@ clipped.
   only hidden and shown. The **RF viewer: Show** checkbox in the Acquisition panel toggles it, and taking a snapshot shows it.
 - The snapshot is disabled while recording, so the scan never delays a recording.
 - If the projection fails, MATLAB falls back to the envelope of one acquisition.
+- On hardware, transmit feedthrough in air clipped on 120 of 128 channels and showed
+  in red, with a peak of 200% of the clipping level.
 
 The clipping level is a setting rather than a derived value because the stored full-scale
 count of a given converter is not documented beyond the 14-bit case (16384, half of the
@@ -807,12 +826,12 @@ registration or display is a decision for the users of the images.
 
 ## Open questions
 
-- Writes on a nearly full drive. Saving beamformed IQ to a nearly full drive delayed the
-  acquisition, maybe because the files fragment. effusive records with
-  `preallocateFullFile = false`, since a recording's length is not known in advance.
-  Benchmark the write latency on a nearly full drive against an empty one, with and
-  without preallocation (EchoFrame's `benchmark_storage` has a preallocation variant),
-  and if preallocation helps, preallocate in chunks or warn when free space is low.
+- Writes on a nearly full drive. Saving to a nearly full drive delayed the acquisition.
+  The likely cause is the drive's write cache, which consumer drives carve out of free
+  space, so it shrinks as the drive fills: on an empty PM9A1 it lasted about 240 GB. The
+  system test runs on the drive as it is, so it sees this. Benchmark preallocation
+  (effusive records with `preallocateFullFile = false`) only if delays appear on a drive
+  that the system test passes.
 
 - A/D full scale of the Vantage NXT. The NXT has a 16-bit converter, and at
   `Receive.Apod = 1` its full scale fills the int16 sample (NXT Sequence Programming
@@ -822,8 +841,8 @@ registration or display is a decision for the users of the images.
   air peaked at 200% of 16384, so a peak above 100% means the converter clipped, not
   that the level is wrong.
 
-- Is the glibc-AIO queue-depth-1 behaviour real on this kernel? (Workstream 7 answers.)
-- VSX limit on the number of events and on `Receive` structs.
+- Is the glibc-AIO queue-depth-1 behaviour real? Answered by running the system test on
+  Linux.
 - Zarr version and BIDS compatibility (workstream 6).
 - Whether Windows hosts need the same treatment: overlapped I/O is already asynchronous
   there, so only the Zarr layout and unpadded files apply.
