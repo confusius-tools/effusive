@@ -3447,7 +3447,7 @@ the manual does not say. To be measured on the system. The notes in
 </table>
 <ul>
 <li>Tier 0 is a pure Python <code>compute_acquisition_budget(config)</code> with pytest tests, shown
-  as a green/amber/red readout in the Sequence panel. MATLAB re-asserts the hard limits
+  as a green/amber/red readout above the console. MATLAB re-asserts the hard limits
   at startup against shared test fixtures. Errors (data-loss conditions) block;
   warnings do not.</li>
 <li><strong>DMA throughput belongs in tier 0.</strong> RF rate against <code>system.dma_bandwidth_gib_s</code>:
@@ -3463,8 +3463,9 @@ the manual does not say. To be measured on the system. The notes in
 </ul>
 <h3 id="implemented">Implemented<a class="headerlink" href="#implemented" title="Permanent link">&para;</a></h3>
 <p><strong>Tier 0, the budget.</strong> <code>effusive.budget.compute_acquisition_budget</code> is a pure function of
-the controls and of what it could read about the machine. System and Sequence show the
-same Pre-flight checks group while idle. The viewer shows Ready in green, Pre-flight
+the controls and of what it could read about the machine. The Pre-flight checks group,
+above the console, sums it up in one line with the system test while idle, and opens
+on its details. The viewer shows Ready in green, Pre-flight
 warnings in amber, or Pre-flight errors in red. These update as controls change and the
 resource checks run again after the worker stops, not during acquisition. The budget checks:</p>
 <table>
