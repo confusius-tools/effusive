@@ -112,6 +112,8 @@ class EffusiveWidget(QWidget):
         self._scale_set = False
         self._last_frame = -1
         self._frame_display_offset = 0
+        self._saving_published = False
+        self._count_restarts_after_frame: int | None = None
         self._pending_display_frame_reset = False
         self._pending_stack_resume_frame_reset = False
         self._stack_completion_freeze_seen = False

@@ -356,8 +356,15 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
             widget.reset_display_frame_counter(frame_counter)
             widget._pending_display_frame_reset = False
         if widget._save_active != previous_save_active:
-            widget.reset_display_frame_counter(frame_counter)
             widget._metadata_panel.refresh_previews()
+        saving_published = bool(
+            int(runtime_flags) & shared_memory.META_FLAG_SAVE_ACTIVE
+        )
+        if saving_published != widget._saving_published:
+            widget._saving_published = saving_published
+            # MATLAB changes the flag with the last frame processed before the
+            # recording starts or stops, so the count restarts with the next one.
+            widget._count_restarts_after_frame = frame_counter
         if widget._stack_panel._stack_active and not previous_stack_active:
             widget.reset_display_frame_counter(frame_counter)
         elif previous_stack_active and not widget._stack_panel._stack_active:
@@ -398,6 +405,11 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
             widget._crop_layer.scale = (depth_step, lateral_step)
             _restore_crop_shape(widget)
         widget._scale_set = True
+
+    restart = widget._count_restarts_after_frame
+    if restart is not None and frame_counter > restart:
+        widget._frame_display_offset = restart
+        widget._count_restarts_after_frame = None
 
     if frame_counter == widget._last_frame:
         return

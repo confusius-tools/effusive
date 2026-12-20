@@ -139,6 +139,8 @@ def start_acquisition(
     controls.set_run_button_state(widget, "running")
     widget._set_viewer_status_overlay("cf_status_starting")
     widget._frame_display_offset = 0
+    widget._saving_published = False
+    widget._count_restarts_after_frame = None
     widget._pending_display_frame_reset = False
     widget._pending_stack_resume_frame_reset = False
     widget._stack_completion_freeze_seen = False
@@ -389,6 +391,8 @@ def finish_stop(widget: "EffusiveWidget") -> None:
     widget._scale_set = False
     widget._last_frame = -1
     widget._frame_display_offset = 0
+    widget._saving_published = False
+    widget._count_restarts_after_frame = None
     widget._pending_display_frame_reset = False
     widget._pending_stack_resume_frame_reset = False
     widget._stack_completion_freeze_seen = False
