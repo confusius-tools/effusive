@@ -11,10 +11,9 @@ the result can be judged without being there.
 ## Before you start
 
 - **EchoFrame:** on the machine with the Verasonics system, check out the `effusive`
-  branch of `sdiebolt/EchoFrame` once
-  [pull request 18](https://github.com/BrainEchoLab/EchoFrame/pull/18) is merged into it,
-  or `feat/time-tag-check` until then, and rebuild the MEX (`just build`; on Windows follow the
-  EchoFrame README). Without it effusive still runs, but logs
+  branch of `sdiebolt/EchoFrame`, which merges `main` with the pull requests effusive is
+  tested with (the RF time-tag check among them), and rebuild the MEX (`just build`; on
+  Windows follow the EchoFrame README). With `main` alone effusive still runs, but logs
   `RF time-tag report unavailable` once and shows nothing about time tags.
 - **Effusive:** `git pull` the `main` branch and `uv sync`.
 - **GPU:** close everything else that uses it (browsers and chat apps take a few
