@@ -102,7 +102,7 @@ def test_the_info_overlay_takes_the_colour_of_a_problem_and_then_the_neutral_one
     widget = _FakeInfoWidget()
     widget._set_viewer_info_overlay("Frame 1 \u2022 problem", "#ff5a5a")
     assert widget._viewer_info_overlay.color == "#ff5a5a"
-    assert widget._viewer_info_overlay.text == "\u2022  Frame 1 \u2022 problem"
+    assert widget._viewer_info_overlay.text == " \u2022 Frame 1 \u2022 problem"
     widget._set_viewer_info_overlay("Frame 2")
     assert widget._viewer_info_overlay.color == INFO_OVERLAY_COLOR
 

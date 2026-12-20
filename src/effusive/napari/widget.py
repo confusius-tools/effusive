@@ -407,7 +407,7 @@ class EffusiveWidget(QWidget):
         color : str, optional
             Colour of the text, for a warning. The neutral colour when omitted.
         """
-        self._viewer_info_overlay.text = f"•  {text}" if text else ""
+        self._viewer_info_overlay.text = f" • {text}" if text else ""
         self._viewer_info_overlay.color = color or INFO_OVERLAY_COLOR  # type: ignore
         self._refresh_viewer_overlay_text()
 
