@@ -221,6 +221,7 @@ class EnduranceTestPanelTests(unittest.TestCase):
         self.assertEqual(seen["storagePath"], str(self.folder))
         self.assertTrue(seen["saveRF"])
         self.assertEqual(seen["enduranceGiB"], endurance_run.DEFAULT_ENDURANCE_GIB)
+        self.assertEqual(seen["maxSeconds"], endurance_run.MAX_TEST_S)
 
     def test_a_failed_run_shows_the_first_line_of_the_error(self) -> None:
         def boom(*args: object, **kwargs: object) -> None:

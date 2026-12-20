@@ -71,8 +71,8 @@ class PreflightGroup(QGroupBox):
         self.test_button.setToolTip(
             "Beamform, compute power Doppler and write random RF of this sequence's exact "
             "size to the storage folder, to find out whether the machine can sustain it. "
-            "It writes about 100 GiB and takes minutes, and needs the GPU: stop the "
-            "acquisition first."
+            "It writes up to 400 GiB, for at most 5 minutes of acquisition, and needs "
+            "the GPU: stop the acquisition first."
         )
         layout.addWidget(self._checks)
         layout.addWidget(self._ensemble)

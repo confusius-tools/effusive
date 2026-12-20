@@ -209,8 +209,8 @@ valid, or it is a multiple of the count, so the tag is summed and must be exclud
 
 1. Stop the acquisition, choose the real storage folder, and set the sequence you
    recorded with in step 5 (the default, 30 angles × 300 repeats, all streams).
-2. In **Pre-flight checks**, press **Test this machine**. It writes up to 100 GiB and
-   takes minutes. The progress bar is indeterminate during setup, then shows the
+2. In **Pre-flight checks**, press **Test this machine**. It writes up to 400 GiB, for at
+   most 5 minutes of acquisition. The progress bar is indeterminate during setup, then shows the
    share of ensembles processed. It disappears when the verdict is ready. Hover
    over the verdict for measurement details, and check that it survives reopening.
 3. Change the ensemble size or select a different storage folder on the same drive:

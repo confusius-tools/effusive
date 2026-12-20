@@ -52,7 +52,8 @@ def describe(verdict: endurance.EnduranceVerdict) -> str:
     need = budget.format_bytes(verdict.need_bytes_s)
     detail = (
         f"settled at {rate}/s for {need}/s needed ({verdict.margin:.2f}×), "
-        f"{verdict.replay.required_buffers} receive buffers in use at once"
+        f"needs {verdict.replay.required_buffers} receive buffers, "
+        f"has {verdict.replay.buffers}"
     )
     if verdict.verdict == "marginal" and verdict.margin >= endurance.MARGIN_SUSTAINABLE:
         detail += ", none spare: a slow ensemble delays the next one"
@@ -239,6 +240,7 @@ class EnduranceTest(QObject):
             savePDI=bool(sequence["save_pdi"]),
             saveRFTimeTag=bool(sequence["save_time_tags"]),
             enduranceGiB=endurance_run.DEFAULT_ENDURANCE_GIB,
+            maxSeconds=endurance_run.MAX_TEST_S,
             storagePath=str(folder),
         )
         self.running = True

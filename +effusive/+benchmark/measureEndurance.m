@@ -28,7 +28,8 @@ function result = measureEndurance(cfg)
 %
 %     Run: `storagePath` (folder on the drive under test), `saveRF`, `saveBF`,
 %     `savePDI`, `saveRFTimeTag` (logical), `enduranceGiB` (volume to write,
-%     default 100), `maxEnsembles` (default Inf), `poolSize` (default 3),
+%     default 400), `maxSeconds` (acquisition time after which to stop, default
+%     Inf), `maxEnsembles` (default Inf), `poolSize` (default 3),
 %     `rfAmplitude` (default 2000), `noiseStd` (default 40), `resultFile` (JSON
 %     output, optional).
 %
@@ -101,7 +102,8 @@ function result = measureEndurance(cfg)
     % folder was left behind when the two were separate cleanups.
     cleanup = onCleanup(@() releaseAndRemove(runDir));
     freeBytes = double(java.io.File(runDir).getUsableSpace());
-    nEnsembles = min(floor(min(cfg.enduranceGiB * G, freeBytes / 2) / bytesPerEnsemble), cfg.maxEnsembles);
+    nEnsembles = min([floor(min(cfg.enduranceGiB * G, freeBytes / 2) / bytesPerEnsemble), ...
+        cfg.maxEnsembles, ceil(cfg.maxSeconds / periodS)]);
     if nEnsembles < 4
         error('effusive:benchmark:noRoom', ...
             ['An ensemble writes %.0f MiB and only %.1f GiB is free under %s, so a ' ...
@@ -220,7 +222,7 @@ function cfg = withDefaults(cfg)
         'transmitAperturePercentage', 100, 'receiveAperturePercentage', 100, ...
         'tgcGain', 900, 'tgcControlPoints', [], ...
         'saveRF', true, 'saveBF', true, 'savePDI', true, 'saveRFTimeTag', true, ...
-        'enduranceGiB', 100, 'maxEnsembles', Inf, 'poolSize', 3, ...
+        'enduranceGiB', 400, 'maxSeconds', Inf, 'maxEnsembles', Inf, 'poolSize', 3, ...
         'rfAmplitude', 2000, 'noiseStd', 40, 'resultFile', '');
     for name = fieldnames(defaults)'
         if ~isfield(cfg, name{1}) || (isempty(cfg.(name{1})) && ~ischar(defaults.(name{1})) && ~strcmp(name{1}, 'tgcControlPoints'))

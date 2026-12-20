@@ -13,7 +13,7 @@ python -m effusive.endurance_worker '<JSON config string>'
 
 The configuration is the worker configuration of an acquisition (see `matlab_worker`)
 plus `samplingMode`, `resultFile`, the stream flags `saveRF`, `saveBF`, `savePDI` and
-`saveRFTimeTag`, and optionally `enduranceGiB`.
+`saveRFTimeTag`, and optionally `enduranceGiB` and `maxSeconds`.
 """
 
 from __future__ import annotations

@@ -19,9 +19,15 @@ from typing import Any
 from effusive.endurance import EnduranceTimes
 from effusive.worker_process import start_worker
 
-DEFAULT_ENDURANCE_GIB = 100
-"""Volume the benchmark writes. It has to outlast the cache of the drive, which is
-tens of GiB on a consumer SSD."""
+DEFAULT_ENDURANCE_GIB = 400
+"""Volume the benchmark writes. It has to outlast the fast cache of the drive: the
+Samsung PM9A1 of a test machine slowed down after about 250 GB."""
+
+MAX_TEST_S = 300
+"""Acquisition time after which the benchmark stops, whatever it wrote. The cache only
+matters for a sequence that writes faster than the drive once the cache is full, and
+any such sequence writes `DEFAULT_ENDURANCE_GIB` well within this time. Without it, a
+sequence saving only Power Doppler would run for hours."""
 
 BENCHMARK_FOLDER = "effusive_benchmark"
 """Folder under the storage folder that `measureEndurance.m` writes into."""
@@ -136,7 +142,8 @@ def remove_benchmark_folder(
     """Delete what the benchmark wrote, however its worker ended.
 
     MATLAB removes the folder when the run ends normally, but not when the worker is
-    cancelled (killed) or crashes, and the folder holds up to 100 GiB.
+    cancelled (killed) or crashes, and the folder holds up to
+    `DEFAULT_ENDURANCE_GIB`.
 
     Parameters
     ----------

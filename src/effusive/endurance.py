@@ -57,6 +57,8 @@ class RingReplay:
         Acquisitions that would have started while every ring slot was still held.
     required_buffers : int
         Ring depth the run needed.
+    buffers : int
+        Ring depth the sequence has.
     lifetime_p50_s, lifetime_p99_s, lifetime_max_s : float
         How long a slot is held, from the start of its acquisition to the end of its
         write.
@@ -70,6 +72,7 @@ class RingReplay:
 
     overruns: int
     required_buffers: int
+    buffers: int
     lifetime_p50_s: float
     lifetime_p99_s: float
     lifetime_max_s: float
@@ -216,6 +219,7 @@ def replay_ring(
     return RingReplay(
         overruns=overruns,
         required_buffers=int(busy.max()) + 1,
+        buffers=int(n_buffers),
         lifetime_p50_s=_percentile(lifetime, 50),
         lifetime_p99_s=_percentile(lifetime, 99),
         lifetime_max_s=float(lifetime.max()),
