@@ -342,13 +342,12 @@ class SequencePanel(QWidget):
         )
         self._resources_read_at = float("-inf")
         self._data_panel: DataPanel | None = None
-        group = preflight.PreflightGroup()
-        self._preflight_groups = [group]
-        layout.addWidget(group)
+        # Placed above the console by the widget, since Storage and System matter too.
+        self.preflight_group = preflight.PreflightGroup()
         self.endurance = EnduranceTest(widget, self)
         self.endurance.changed.connect(self.refresh_endurance)
         widget._metadata_panel._storage_edit.textChanged.connect(self.refresh_endurance)
-        group.test_button.clicked.connect(self.endurance.toggle)
+        self.preflight_group.test_button.clicked.connect(self.endurance.toggle)
         for signal in (
             self._freq_slider.valueChanged,
             self._tx_count_slider.valueChanged,
@@ -401,23 +400,6 @@ class SequencePanel(QWidget):
         self._update_depth_limits()
         self.refresh_budget()
 
-    def attach_preflight_group(self, group: preflight.PreflightGroup) -> None:
-        """Display the sequence's startup budget in another panel.
-
-        Parameters
-        ----------
-        group : preflight.PreflightGroup
-            Group in another panel that shows the same readout.
-
-        Returns
-        -------
-        None
-            This method adds the group and renders the current budget in it.
-        """
-        self._preflight_groups.append(group)
-        group.test_button.clicked.connect(self.endurance.toggle)
-        self.refresh_preflight_text()
-
     def set_preflight_active(self, active: bool) -> None:
         """Show startup checks only when idle; recheck after the worker stops.
 
@@ -432,8 +414,7 @@ class SequencePanel(QWidget):
             This method shows or hides the readouts and, when idle, reads the machine
             again.
         """
-        for group in self._preflight_groups:
-            group.setVisible(active)
+        self.preflight_group.setVisible(active)
         if active:
             self.refresh_budget(fresh_resources=True)
 
@@ -533,22 +514,19 @@ class SequencePanel(QWidget):
     def refresh_preflight_text(self) -> None:
         """Render the findings in colors that suit the viewer theme."""
         if self.budget is not None and self._widget._run_button_state == "ready":
-            dark = self._widget._is_dark()
-            for group in self._preflight_groups:
-                group.set_budget(self.budget, dark=dark)
+            self.preflight_group.set_budget(self.budget, dark=self._widget._is_dark())
         self.refresh_endurance()
 
     def refresh_endurance(self) -> None:
-        """Show the system test in every pre-flight group, in the viewer theme."""
+        """Show the system test in the pre-flight group, in the viewer theme."""
         status, details = self.endurance.status(dark=self._widget._is_dark())
-        for group in self._preflight_groups:
-            group.set_endurance(
-                status,
-                self.endurance.button_text(),
-                details=details,
-                busy=self.endurance.running,
-                progress=self.endurance.progress,
-            )
+        self.preflight_group.set_endurance(
+            status,
+            self.endurance.button_text(),
+            details=details,
+            busy=self.endurance.running,
+            progress=self.endurance.progress,
+        )
 
     def _on_sound_speed_changed(self, value: float) -> None:
         """Keep the config and depth limit in step with the speed of sound.

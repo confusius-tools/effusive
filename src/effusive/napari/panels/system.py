@@ -24,7 +24,6 @@ from qtpy.QtWidgets import (
 from effusive import config as cf_config
 from effusive.matlab_installation import get_matlab_root
 from effusive.napari.panels.common import make_lock_hint
-from effusive.napari.preflight import PreflightGroup
 from effusive.napari.theme import make_lucide_icon
 
 if TYPE_CHECKING:
@@ -174,8 +173,6 @@ class SystemPanel(QWidget):
         self._debug_button.clicked.connect(widget.open_debug_panel)
         layout.addWidget(self._debug_button)
 
-        self.preflight_group = PreflightGroup()
-        layout.addWidget(self.preflight_group)
         layout.addStretch()
 
     def _make_path_row(

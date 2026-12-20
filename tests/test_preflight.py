@@ -12,7 +12,7 @@ from qtpy.QtWidgets import QApplication
 from effusive import budget, config
 from effusive.napari import controls, preflight
 from effusive.napari import stack as stack_helpers
-from effusive.napari.panels import DataPanel, SequencePanel, SystemPanel
+from effusive.napari.panels import DataPanel, SequencePanel
 from effusive.napari.widget import EffusiveWidget
 
 ROOMY = budget.SystemResources(
@@ -36,24 +36,25 @@ class ReadoutTextTests(unittest.TestCase):
         return budget.compute_acquisition_budget(replace(inputs, **overrides), ROOMY)
 
     def test_a_healthy_budget_is_green_and_ready(self) -> None:
-        text = preflight.format_readout(self._result())
-        self.assertIn(preflight.STATUS_COLORS["ok"], text)
-        self.assertIn("Pre-flight: ready", text)
-        self.assertIn("✓", text)
-        self.assertNotIn("<br>", text)
+        headline = preflight.format_headline(self._result())
+        self.assertIn(preflight.STATUS_COLORS["ok"], headline)
+        self.assertIn("Pre-flight: ready", headline)
+        self.assertIn("✓", headline)
+        self.assertEqual(preflight.format_readout(self._result()), "")
 
     def test_an_error_is_red_and_comes_first(self) -> None:
-        text = preflight.format_readout(self._result(n_repeats=600))
-        self.assertIn(preflight.STATUS_COLORS["error"], text)
-        self.assertIn("Pre-flight: error", text)
-        lines = text.split("<br>")
-        self.assertIn(f'<span style="color:{preflight.STATUS_COLORS["error"]}"><b>×</b>', lines[1])
-        self.assertIn("2.20 GiB exceeds the 2 GiB", lines[1])
+        headline = preflight.format_headline(self._result(n_repeats=600))
+        self.assertIn(preflight.STATUS_COLORS["error"], headline)
+        self.assertIn("Pre-flight: error", headline)
+        lines = preflight.format_readout(self._result(n_repeats=600)).split("<br>")
+        self.assertIn(f'<span style="color:{preflight.STATUS_COLORS["error"]}"><b>×</b>', lines[0])
+        self.assertIn("2.20 GiB exceeds the 2 GiB", lines[0])
 
     def test_a_warning_is_amber(self) -> None:
         text = preflight.format_readout(self._result(n_repeats=540))
-        self.assertIn(preflight.STATUS_COLORS["warning"], text)
-        self.assertIn("Pre-flight: warnings", text)
+        headline = preflight.format_headline(self._result(n_repeats=540))
+        self.assertIn(preflight.STATUS_COLORS["warning"], headline)
+        self.assertIn("Pre-flight: warnings", headline)
         self.assertIn(f'<span style="color:{preflight.STATUS_COLORS["warning"]}"><b>⚠</b>', text)
         self.assertNotEqual(text, preflight.format_readout(self._result(n_repeats=540), dark=False))
 
@@ -145,7 +146,7 @@ class DmaConfigTests(unittest.TestCase):
     def test_the_readout_shows_how_much_of_the_link_is_used(self) -> None:
         with_dma = replace(ROOMY, dma_bandwidth_bytes_s=6 * 2**30)
         _, panel = self._panel(with_dma)
-        group = panel._preflight_groups[0]
+        group = panel.preflight_group
         self.assertTrue(group._ensemble.text().endswith(" · DMA 30%"))
 
     def test_a_link_too_slow_for_the_rate_blocks_the_start(self) -> None:
@@ -194,29 +195,25 @@ class PanelBudgetTests(unittest.TestCase):
             patch.object(stack_helpers, "refresh_stack_controls"),
         ):
             self.panel = SequencePanel(self.owner)
-            self.system = SystemPanel(self.owner)
             self.data = DataPanel(self.owner)
-        self.group = self.panel._preflight_groups[0]
-        self.panel.attach_preflight_group(self.system.preflight_group)
+        self.group = self.panel.preflight_group
         self.panel.attach_data_panel(self.data)
         self.owner._sequence_panel = self.panel
         self.addCleanup(self._release)
 
     def _release(self) -> None:
         self.panel.deleteLater()
-        self.system.deleteLater()
         self.data.deleteLater()
         self.app.processEvents()
 
     def test_the_default_controls_are_ready(self) -> None:
         self.assertIsNotNone(self.panel.budget)
         self.assertEqual(self.panel.budget.status, "ok")
-        self.assertIn("Pre-flight: ready", self.group._checks.text())
-        layout = self.panel.layout()
-        self.assertLess(
-            layout.indexOf(self.panel._sequence_reset_button),
-            layout.indexOf(self.group),
-        )
+        self.assertIn("Pre-flight: ready", self.group._summary.text())
+        self.assertIn("System test:", self.group._summary.text())
+        self.assertTrue(self.group._details.isHidden())
+        self.group._details_button.setChecked(True)
+        self.assertFalse(self.group._details.isHidden())
         self.assertEqual(self.group._ensemble.text(), "RF ensemble: 0.603 s · 1.10 GiB × 2 · 1.82 GiB/s")
         self.assertEqual(
             self.group._output_rate.text(), "B-mode / Power Doppler: 1.66 Hz nominal"
@@ -241,15 +238,10 @@ class PanelBudgetTests(unittest.TestCase):
         self.panel._ensemble_slider.setValue(600)
         self.assertGreater(self.panel.budget.rf_ensemble_bytes, before)
         self.assertEqual(self.panel.budget.status, "error")
-        self.assertIn("Pre-flight: error", self.group._checks.text())
-        self.assertNotEqual(self.group._ensemble.text(), summary)
-        self.assertEqual(self.system.preflight_group._checks.text(), self.group._checks.text())
-        self.assertEqual(self.system.preflight_group._ensemble.text(), self.group._ensemble.text())
+        self.assertIn("Pre-flight: error", self.group._summary.text())
+        self.assertIn("Pre-flight: error", self.group._summary.text())
         self.assertEqual(
             self.group._output_rate.text(), "B-mode / Power Doppler: 0.829 Hz nominal"
-        )
-        self.assertEqual(
-            self.system.preflight_group._output_rate.text(), self.group._output_rate.text()
         )
 
     def test_the_streams_chosen_for_recording_set_the_saved_rate(self) -> None:
@@ -271,7 +263,7 @@ class PanelBudgetTests(unittest.TestCase):
         self.assertEqual(self.data._write_rate.text(), "No streams selected")
 
     def test_running_updates_write_rate_without_rerunning_preflight(self) -> None:
-        """Both groups hide during a run and refresh with free VRAM after stop."""
+        """The group hides during a run and refreshes with free VRAM after stop."""
         before = self.data._write_rate.text()
         self.query.return_value = replace(ROOMY, gpu_free_bytes=1)
         self.panel._resources_read_at = float('-inf')
@@ -281,8 +273,7 @@ class PanelBudgetTests(unittest.TestCase):
             patch.object(controls, "bids_startup_ready", return_value=(True, "Run")),
         ):
             controls.set_run_button_state(self.owner, "running")
-            for group in self.panel._preflight_groups:
-                self.assertTrue(group.isHidden())
+            self.assertTrue(self.group.isHidden())
             self.data._save_rf_checkbox.setChecked(True)
             self.assertNotEqual(self.data._write_rate.text(), before)
             self.assertEqual(self.panel.budget.findings, ())
@@ -291,9 +282,8 @@ class PanelBudgetTests(unittest.TestCase):
             self.assertTrue(self.group.isHidden())
             controls.set_run_button_state(self.owner, "ready")
         self.query.assert_called_once()
-        for group in self.panel._preflight_groups:
-            self.assertFalse(group.isHidden())
-            self.assertIn("Pre-flight: error", group._checks.text())
+        self.assertFalse(self.group.isHidden())
+        self.assertIn("Pre-flight: error", self.group._summary.text())
 
     def test_the_machine_is_not_asked_at_every_step(self) -> None:
         calls = self.query.call_count

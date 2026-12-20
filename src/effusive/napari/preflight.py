@@ -1,7 +1,8 @@
 """Pre-flight readout and gates of the napari widget.
 
 The arithmetic is in `effusive.budget`. This module turns a budget into text for the
-Sequence panel, and decides whether starting or recording is allowed.
+pre-flight group above the console, and decides whether starting or recording is
+allowed.
 """
 
 from __future__ import annotations
@@ -12,7 +13,16 @@ from typing import TYPE_CHECKING
 
 from napari.utils.notifications import show_error, show_warning
 from qtpy.QtCore import Qt
-from qtpy.QtWidgets import QGroupBox, QLabel, QProgressBar, QPushButton, QVBoxLayout
+from qtpy.QtWidgets import (
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QProgressBar,
+    QPushButton,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from effusive import budget
 
@@ -39,12 +49,37 @@ _MARKS = {"ok": "✓", "error": "×", "warning": "⚠", "info": "ℹ"}
 
 
 class PreflightGroup(QGroupBox):
-    """A view of the same startup budget in System and Sequence."""
+    """The startup budget and the system test, summed up in one line.
+
+    The checks depend on the Sequence, Storage and System panels, so the group sits
+    outside them, above the console. The details open from the summary.
+    """
 
     def __init__(self) -> None:
-        """Build the checks and RF ensemble readout."""
+        """Build the summary, and the checks and RF ensemble readout under it."""
         super().__init__("Pre-flight checks")
         layout = QVBoxLayout(self)
+        summary_row = QHBoxLayout()
+        self._summary = QLabel()
+        self._summary.setTextFormat(Qt.TextFormat.RichText)
+        self._summary.setWordWrap(True)
+        self._details_button = QToolButton()
+        self._details_button.setText("Details")
+        self._details_button.setCheckable(True)
+        self._details_button.setArrowType(Qt.ArrowType.RightArrow)
+        self._details_button.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+        )
+        self._details_button.toggled.connect(self._show_details)
+        summary_row.addWidget(self._summary, stretch=1)
+        summary_row.addWidget(self._details_button)
+        layout.addLayout(summary_row)
+        self._details = QWidget()
+        details_layout = QVBoxLayout(self._details)
+        details_layout.setContentsMargins(0, 0, 0, 0)
+        self._details.hide()
+        self._headline = ""
+        self._test_status = ""
         self._checks = QLabel()
         self._checks.setTextFormat(Qt.TextFormat.RichText)
         self._checks.setWordWrap(True)
@@ -61,9 +96,6 @@ class PreflightGroup(QGroupBox):
         self._output_rate.setToolTip(
             "One image of each type per RF ensemble, assuming no stalls."
         )
-        self._test = QLabel()
-        self._test.setTextFormat(Qt.TextFormat.RichText)
-        self._test.setWordWrap(True)
         self._test_progress = QProgressBar()
         self._test_progress.setAccessibleName("System test progress")
         self._test_progress.hide()
@@ -74,12 +106,32 @@ class PreflightGroup(QGroupBox):
             "It writes up to 400 GiB, for at most 5 minutes of acquisition, and needs "
             "the GPU: stop the acquisition first."
         )
-        layout.addWidget(self._checks)
-        layout.addWidget(self._ensemble)
-        layout.addWidget(self._output_rate)
-        layout.addWidget(self._test)
+        details_layout.addWidget(self._checks)
+        details_layout.addWidget(self._ensemble)
+        details_layout.addWidget(self._output_rate)
+        details_layout.addWidget(self.test_button)
+        layout.addWidget(self._details)
+        # Outside the details, so a running test shows its progress either way.
         layout.addWidget(self._test_progress)
-        layout.addWidget(self.test_button)
+
+    def _show_details(self, shown: bool) -> None:
+        """Open or close the details under the summary.
+
+        Parameters
+        ----------
+        shown : bool
+            Whether the details are shown.
+        """
+        self._details.setVisible(shown)
+        self._details_button.setArrowType(
+            Qt.ArrowType.DownArrow if shown else Qt.ArrowType.RightArrow
+        )
+
+    def _refresh_summary(self) -> None:
+        """Show the pre-flight headline and the system test in one line."""
+        self._summary.setText(
+            " · ".join(p for p in (self._headline, self._test_status) if p)
+        )
 
     def set_budget(self, result: budget.AcquisitionBudget, *, dark: bool) -> None:
         """Show the diagnostics alongside the planned RF ensemble.
@@ -96,7 +148,11 @@ class PreflightGroup(QGroupBox):
         None
             This method updates the labels in place.
         """
-        self._checks.setText(format_readout(result, dark=dark))
+        findings = format_readout(result, dark=dark)
+        self._checks.setText(findings)
+        self._checks.setVisible(bool(findings))
+        self._headline = format_headline(result, dark=dark)
+        self._refresh_summary()
         dma = (
             f" · DMA {result.dma_utilization:.0%}"
             if result.dma_utilization is not None
@@ -135,8 +191,9 @@ class PreflightGroup(QGroupBox):
         progress : tuple of int or None
             Processed and total ensembles, or None while the count is unknown.
         """
-        self._test.setText(status_html)
-        self._test.setToolTip(details)
+        self._test_status = status_html
+        self._summary.setToolTip(details)
+        self._refresh_summary()
         self.test_button.setText(button_text)
         self.test_button.setProperty("busy", busy)
         if busy:
@@ -146,8 +203,8 @@ class PreflightGroup(QGroupBox):
         self._test_progress.setVisible(busy)
 
 
-def format_readout(result: budget.AcquisitionBudget, *, dark: bool = True) -> str:
-    """Format a budget as rich text for the readout.
+def format_headline(result: budget.AcquisitionBudget, *, dark: bool = True) -> str:
+    """Format the overall status of a budget as coloured rich text.
 
     Parameters
     ----------
@@ -159,12 +216,32 @@ def format_readout(result: budget.AcquisitionBudget, *, dark: bool = True) -> st
     Returns
     -------
     str
-        A coloured headline and one line per finding, errors first.
+        The mark and headline of the worst finding, in its colour.
     """
     colors = STATUS_COLORS if dark else _LIGHT_COLORS
     status = result.status
-    headline = f"{_MARKS[status]} {_HEADLINES[status]}"
-    lines = [f'<b style="color:{colors[status]}">{headline}</b>']
+    return (
+        f'<b style="color:{colors[status]}">{_MARKS[status]} {_HEADLINES[status]}</b>'
+    )
+
+
+def format_readout(result: budget.AcquisitionBudget, *, dark: bool = True) -> str:
+    """Format the findings of a budget as rich text, errors first.
+
+    Parameters
+    ----------
+    result : budget.AcquisitionBudget
+        The budget of the controls as they are.
+    dark : bool, default: True
+        Use colors suitable for a dark background.
+
+    Returns
+    -------
+    str
+        One line per finding, coloured by severity. Empty when there is none.
+    """
+    colors = STATUS_COLORS if dark else _LIGHT_COLORS
+    lines = []
     for finding in result.findings:
         severity = finding.severity
         line = f"<b>{_MARKS[severity]}</b> {html.escape(finding.message)}"

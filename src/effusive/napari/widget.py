@@ -435,6 +435,12 @@ class EffusiveWidget(QWidget):
         accordion_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         root.addWidget(accordion_scroll, stretch=1)
 
+        # Outside the panels: the checks depend on Sequence, Storage and System.
+        preflight_row = QWidget()
+        preflight_layout = QVBoxLayout(preflight_row)
+        preflight_layout.setContentsMargins(8, 4, 8, 0)
+        preflight_layout.addWidget(self._sequence_panel.preflight_group)
+        root.addWidget(preflight_row)
         root.addWidget(self._make_log_section())
 
     def _make_header(self) -> QWidget:
@@ -523,7 +529,6 @@ class EffusiveWidget(QWidget):
         self._system_panel = SystemPanel(self)
         self._metadata_panel = MetadataPanel(self)
         self._sequence_panel = SequencePanel(self)
-        self._sequence_panel.attach_preflight_group(self._system_panel.preflight_group)
         self._processing_panel = ProcessingPanel(self)
         self._stack_panel = StackPanel(self)
         self._data_panel = DataPanel(self)

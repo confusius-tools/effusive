@@ -58,8 +58,8 @@ readout is red, and the worker starts with no `time-tag report unavailable` line
 probe's limit and MATLAB prints no `computeTWWaveform` current warning.
 No MATLAB process from any stopped simulation remains in `nvidia-smi`.
 
-**Send:** a screenshot of the Sequence panel with the readout (green or amber), one with
-it red, and the log of the start.
+**Send:** a screenshot of the pre-flight readout above the console (green or amber),
+one with it red, and the log of the start.
 
 ## 2. GPU memory against the estimate
 

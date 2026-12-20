@@ -37,8 +37,8 @@ class ConfigStartupTests(unittest.TestCase):
                     widget = cli.make_main_widget(viewer)
                     widget.deleteLater()
                     panel = widget._sequence_panel
-                    group = panel._preflight_groups[0]
-                    self.assertIn("not run", group._test.text())
+                    group = panel.preflight_group
+                    self.assertIn("not run", group._summary.text())
 
                     described = panel.endurance._sequence_and_folder()
                     assert described is not None
@@ -52,16 +52,16 @@ class ConfigStartupTests(unittest.TestCase):
                         budget.free_disk_bytes(str(storage)) or 0,
                     )
                     panel.refresh_endurance()
-                    self.assertIn("can run this sequence", group._test.text())
+                    self.assertIn("can run this sequence", group._summary.text())
 
                     other_folder = folder / "other"
                     other_folder.mkdir()
                     edit = widget._metadata_panel._storage_edit
                     edit.setText(str(other_folder))
-                    self.assertIn("not run", group._test.text())
-                    self.assertEqual(group._test.toolTip(), "")
+                    self.assertIn("not run", group._summary.text())
+                    self.assertEqual(group._summary.toolTip(), "")
                     edit.setText(str(folder))
-                    self.assertIn("can run this sequence", group._test.text())
+                    self.assertIn("can run this sequence", group._summary.text())
                 finally:
                     viewer.close()
 
