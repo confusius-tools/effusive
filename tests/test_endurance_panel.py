@@ -118,6 +118,9 @@ class EnduranceTestPanelTests(unittest.TestCase):
         text = endurance_test.describe(endurance.judge(times))
         self.assertIn("cannot sustain", text)
         self.assertIn("fell behind after 24 ensembles", text)
+        # A backlog that grows with the run is no ring depth.
+        self.assertNotIn("receive buffers", text)
+        self.assertNotIn("overruns", text)
 
     def test_it_cannot_start_while_acquiring(self) -> None:
         self.widget._run_button_state = "running"
