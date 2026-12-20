@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qtpy.QtCore import QSignalBlocker, Qt
+from qtpy.QtGui import QColor
 from qtpy.QtWidgets import (
     QAbstractSpinBox,
     QCheckBox,
@@ -29,6 +30,7 @@ from effusive.napari import commands
 from effusive.napari import controls
 from effusive.napari import crop as crop_helpers
 from effusive.napari import runtime as runtime_polling
+from effusive.napari import theme
 from effusive.napari.panels.common import (
     add_labeled_form_row,
     make_lock_hint,
@@ -384,6 +386,14 @@ class ProcessingPanel(QWidget):
 
     # ------------------------------------------------------------------
     # TGC helpers
+        # superqt paints the range bar in one color whatever the state, and Qt
+        # does not re-apply a `:disabled` stylesheet rule to it.
+        is_dark = self._widget._is_dark()
+        if locked:
+            color = theme.DISABLED_BDR_DARK if is_dark else theme.DISABLED_BDR_LIGHT
+        else:
+            color = theme.ACCENT_DARK if is_dark else theme.ACCENT_LIGHT
+        self._svd_range.barColor = QColor(color)
     # ------------------------------------------------------------------
 
     def _on_rf_viewer_toggled(self, checked: bool) -> None:

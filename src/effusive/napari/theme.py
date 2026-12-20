@@ -15,6 +15,12 @@ ACCENT_DARK = "#2dd4bf"
 ACCENT_LIGHT = "#0d9488"
 """Light-theme accent color."""
 
+DISABLED_BDR_DARK = "#343448"
+"""Dark-theme color of disabled borders and slider bars."""
+
+DISABLED_BDR_LIGHT = "#d0d0db"
+"""Light-theme color of disabled borders and slider bars."""
+
 
 def make_lucide_icon(name: str, color: str, size: int = 16) -> QIcon:
     """Render a small Lucide-style SVG icon tinted with `color`.
@@ -94,7 +100,7 @@ def build_stylesheet(is_dark: bool, napari_bg: str | None = None) -> str:
         btn_hvr_bg = "#44445a"
         disabled_bg = "#252533"
         disabled_fg = "#747486"
-        disabled_bdr = "#343448"
+        disabled_bdr = DISABLED_BDR_DARK
     else:
         header_bg = napari_bg or "#f0f0e8"
         header_bdr = ACCENT_LIGHT
@@ -118,7 +124,7 @@ def build_stylesheet(is_dark: bool, napari_bg: str | None = None) -> str:
         btn_hvr_bg = "#c8c8d8"
         disabled_bg = "#ececf2"
         disabled_fg = "#8e8e9f"
-        disabled_bdr = "#d0d0db"
+        disabled_bdr = DISABLED_BDR_LIGHT
 
     return f"""
 /* ---- Header ---- */
@@ -422,11 +428,13 @@ QSlider#danger_slider::handle:horizontal {{
 QSlider#danger_slider::sub-page:horizontal {{
     background: {danger};
 }}
-QSlider::handle:horizontal:disabled {{
+QSlider::handle:horizontal:disabled,
+QSlider#danger_slider::handle:horizontal:disabled {{
     background: {disabled_bdr};
 }}
 QSlider::groove:horizontal:disabled,
-QSlider::sub-page:horizontal:disabled {{
+QSlider::sub-page:horizontal:disabled,
+QSlider#danger_slider::sub-page:horizontal:disabled {{
     background: {disabled_bdr};
 }}
 
