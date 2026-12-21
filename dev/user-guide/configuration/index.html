@@ -2001,8 +2001,10 @@ fields under <strong>System paths</strong>:</p>
 </table>
 <p>The EchoFrame field needs the MEX directory, not just the EchoFrame repository.
 Build EchoFrame in its own checkout following
-<a href="https://github.com/BrainEchoLab/EchoFrame">its instructions</a>, or use a prebuilt
-MEX that matches your MATLAB and CUDA versions.</p>
+<a href="https://github.com/BrainEchoLab/EchoFrame">its instructions</a>, from the
+<a href="https://github.com/sdiebolt/EchoFrame/tree/effusive-0.2.0"><code>effusive-0.2.0</code></a> tag of the <code>sdiebolt/EchoFrame</code> fork: effusive needs
+changes that upstream has not merged yet. Or use a prebuilt MEX of that tag that
+matches your MATLAB and CUDA versions.</p>
 <p>EffUSIve checks the paths and shows a status indicator beside each field. The
 MATLAB path comes from Engine's installation metadata, without importing its native
 libraries into the viewer. If MATLAB moves, reinstall MATLAB Engine for Python
