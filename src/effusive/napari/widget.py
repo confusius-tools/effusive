@@ -13,6 +13,7 @@ from typing import Any, cast
 
 import napari
 import numpy as np
+from napari.components.canvas import Orientation
 from napari.components.overlays import TextOverlay
 from napari.layers import Image
 from qtpy import QtGui
@@ -178,8 +179,12 @@ class EffusiveWidget(QWidget):
         self._viewer_status_overlay = self._create_viewer_text_overlay()
         self._viewer_info_overlay = self._create_viewer_text_overlay()
         self._viewer_info_overlay.color = INFO_OVERLAY_COLOR  # type: ignore
-        self.viewer.canvas.overlays["cf_status"] = self._viewer_status_overlay
+        # Side by side, napari places the info after its own estimate of the status
+        # width, which is short on Windows and runs the two together. Stacked, the
+        # first overlay is the bottom line.
+        self.viewer.canvas.overlay_tiling.bottom_left = Orientation.VERTICAL
         self.viewer.canvas.overlays["cf_info"] = self._viewer_info_overlay
+        self.viewer.canvas.overlays["cf_status"] = self._viewer_status_overlay
         self._sequence_panel.budget_changed.connect(self._refresh_idle_status)
         self._sequence_panel.endurance.changed.connect(self._refresh_idle_status)
         self._refresh_idle_status()
@@ -389,7 +394,7 @@ class EffusiveWidget(QWidget):
         color : str, optional
             Colour of the text, for a warning. The neutral colour when omitted.
         """
-        self._viewer_info_overlay.text = f" • {text}" if text else ""
+        self._viewer_info_overlay.text = text
         self._viewer_info_overlay.color = color or INFO_OVERLAY_COLOR  # type: ignore
         self._refresh_viewer_overlay_text()
 
