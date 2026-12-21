@@ -329,11 +329,13 @@ class StackPanel(QWidget):
         """
         widget = self._widget
         low, high = limits
-        widget._config.stack.motor_min_mm = low
+        # Dragging a handle gives any value while the label shows one decimal: keep
+        # what the label shows, so the motor stops where the user reads the limit.
+        widget._config.stack.motor_min_mm = round(low, 1)
         # A handle left at the end of the travel is no limit: another motor, with
         # a longer travel, is then not held to this one's.
         at_end = self._motor_travel_mm is not None and high >= self._motor_travel_mm
-        widget._config.stack.motor_max_mm = float("inf") if at_end else high
+        widget._config.stack.motor_max_mm = float("inf") if at_end else round(high, 1)
         # The open controller holds the previous limits.
         stack_helpers.close_motor_controller(widget)
 

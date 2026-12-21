@@ -175,6 +175,10 @@ class TravelLimitsTests(unittest.TestCase):
             self.assertEqual(self.owner._config.stack.motor_min_mm, 5.0)
             self.assertEqual(self.owner._config.stack.motor_max_mm, 20.0)
             close.assert_called_with(self.owner)
+            # A dragged handle lands between the tenths the label shows.
+            panel._stack_limits_slider.setValue((0.04, 3.459))
+            self.assertEqual(self.owner._config.stack.motor_min_mm, 0.0)
+            self.assertEqual(self.owner._config.stack.motor_max_mm, 3.5)
             panel._stack_limits_slider.setValue((5.0, 50.8))
         self.assertTrue(math.isinf(self.owner._config.stack.motor_max_mm))
 
