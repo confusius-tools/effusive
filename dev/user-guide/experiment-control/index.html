@@ -24,7 +24,7 @@
         
       
       
-      <link rel="icon" href="../../../shared-assets/023854c43fc4b25b795ee4951c8019e3de0593ffeb6f918b5d1f2a9b47a57cfe.png">
+      <link rel="icon" href="../../assets/images/favicon.png">
       <meta name="generator" content="zensical-0.0.66">
     
     
@@ -2138,10 +2138,9 @@ prints the answer as JSON. It exits with status 1 when Effusive refuses.</p>
 <p>A command goes through the same control as a click, so it is refused whenever the
 control is locked, with the reason the window shows. On top of that:</p>
 <ul>
-<li><strong>Voltage.</strong> <code>voltage_v</code> stops at the <strong>Remote voltage limit</strong> of the Processing
-  panel. Only a person at the window can raise that limit, and it goes back to the
-  lowest voltage every time Effusive is launched. The limit of the probe still
-  applies.</li>
+<li><strong>Voltage.</strong> <code>voltage_v</code> stops at the limit of the probe, as the slider does,
+  and nothing lower. A program can go anywhere up to it without being asked, so
+  prepare the setup for that before letting one drive the voltage.</li>
 <li><strong>Confirmations.</strong> No command opens a dialog. Stopping while recording and
   homing the motor need <code>confirm=true</code>.</li>
 <li><strong>Reach.</strong> Effusive listens on the local machine only, on the port
@@ -2151,8 +2150,10 @@ control is locked, with the reason the window shows. On top of that:</p>
 <h2 id="synchronized-recordings">Synchronized recordings<a class="headerlink" href="#synchronized-recordings" title="Permanent link">&para;</a></h2>
 <p>Effusive used to start recordings from
 <a href="https://github.com/cortex-lab/mpep">mpep</a> UDP messages. That server is gone: a
-rig that needs it runs a small bridge that listens for mpep and calls
-<code>record_start</code> and <code>record_stop</code>.</p>
+rig that needs it runs
+<a href="https://github.com/confusius-tools/effusive-mpep-bridge">effusive-mpep-bridge</a>
+next to Effusive, which listens for mpep and calls <code>record_start</code> and
+<code>record_stop</code>.</p>
 
 
 

@@ -24,7 +24,7 @@
         
       
       
-      <link rel="icon" href="../../../shared-assets/023854c43fc4b25b795ee4951c8019e3de0593ffeb6f918b5d1f2a9b47a57cfe.png">
+      <link rel="icon" href="../../assets/images/favicon.png">
       <meta name="generator" content="zensical-0.0.66">
     
     
@@ -2427,7 +2427,7 @@
 <p>When <code>save_to_disk</code> and at least one type flag are active, <code>processRuntimeControl</code> calls EchoFrame's <code>init_storage</code> via <code>re-init storage</code> to create a new experiment folder and configure file writers. When saving is turned off it calls <code>re-init storage</code> with inactive specs to flush and close writers. This re-init takes effect on the next <code>echoframe_mex('process', ...)</code> call in Process 2.</p>
 <h3 id="remote-control">Remote control<a class="headerlink" href="#remote-control" title="Permanent link">&para;</a></h3>
 <p><code>effusive.napari.remote_control</code> listens on a local TCP port for the whole life of the window and runs each command on the Qt main thread, through the same controls and handlers as a click. A command therefore meets the same locks, checks and refusals as the user, and the window shows what it did. Commands that take time (<code>wait</code>, <code>record_start</code>, <code>stack_start</code>) answer when a timer sees the state they wait for, so the window never blocks on them.</p>
-<p>Two rules keep a program from doing what a person would be asked about. No command opens a dialog: where the window asks for a confirmation (stopping while recording, homing the motor), the command needs <code>confirm=true</code>. And <code>voltage_v</code> stops at the remote voltage limit of the Processing panel, which only the window can change and which starts at the lowest voltage at every launch.</p>
+<p>No command opens a dialog: where the window asks for a confirmation (stopping while recording, homing the motor), the command needs <code>confirm=true</code>. The voltage is the exception: <code>voltage_v</code> goes up to the limit of the probe without the question the voltage field asks before a large rise.</p>
 <p>Effusive no longer speaks <a href="https://github.com/cortex-lab/mpep">mpep</a>. A rig that starts recordings from mpep UDP messages needs a bridge that translates them into <code>record_start</code> and <code>record_stop</code> through <code>effusive.client</code>.</p>
 <h3 id="one-frame-delay">One-frame delay<a class="headerlink" href="#one-frame-delay" title="Permanent link">&para;</a></h3>
 <p><code>storeEchoFrameOutput</code> (the flag passed to <code>echoframe_mex</code>) is read at the <strong>top</strong> of Process 2 and written back with the new value at the <strong>bottom</strong> of Process 3. This means the change takes effect in the next frame's Process 2 call, not the current one.</p>
