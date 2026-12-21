@@ -1708,6 +1708,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#effusive.motor_controller.MotorMovedError" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;MotorMovedError
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#effusive.motor_controller.create_motor_controller" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1896,6 +1907,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#effusive.motor_controller.MotorMovedError" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;MotorMovedError
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#effusive.motor_controller.create_motor_controller" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2057,6 +2079,13 @@
           –
           <div class="doc-md-description">
             <p>Manual motor controller used by the napari widget.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MotorMovedError&lt;/span&gt; (&lt;code&gt;effusive.motor_controller.MotorMovedError&lt;/code&gt;)" href="./#effusive.motor_controller.MotorMovedError">MotorMovedError</a></code></b>
+          –
+          <div class="doc-md-description">
+            <p>The motor is not where it was left, so it was moved by other means.</p>
           </div>
         </li>
     </ul>
@@ -2322,6 +2351,26 @@ as <code>None</code>.</p>
     </ul>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MotorMovedError&lt;/span&gt; (&lt;code&gt;effusive.motor_controller.MotorMovedError&lt;/code&gt;)" href="./#effusive.motor_controller.MotorMovedError">MotorMovedError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If the motor is not where it was left. Nothing moves; the position
+of the controller is updated.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError">RuntimeError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If the motor is at a travel limit and may not move further.</p>
+          </div>
+        </li>
+    </ul>
+
+
     </div>
 
 </div>
@@ -2362,6 +2411,42 @@ as <code>None</code>.</p>
 
 
   </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="effusive.motor_controller.MotorMovedError" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">MotorMovedError</span>
+
+
+<a href="#effusive.motor_controller.MotorMovedError" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError">RuntimeError</a></code></p>
+
+
+
+        <p>The motor is not where it was left, so it was moved by other means.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     </div>
 
