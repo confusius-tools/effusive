@@ -1,4 +1,4 @@
-function checkConnectedProbe(probeName, Trans, Resource)
+function checkConnectedProbe(probeName, expectedId, Resource)
 % Refuse to start when the connected probe is not the selected one.
 %
 % See `effusive.vantage.connectedProbeMismatch` for why VSX's own check is not
@@ -8,9 +8,9 @@ function checkConnectedProbe(probeName, Trans, Resource)
 % ----------
 % probeName : char
 %     Name of the selected probe.
-% Trans : struct
-%     Transducer structure of the selected probe; `Trans.id` is -1 for a probe
-%     without an ID chip.
+% expectedId : double
+%     ID the selected probe reports, usually `Trans.id`, or -1 for a probe that
+%     reports none.
 % Resource : struct
 %     VSX resources; `Resource.Parameters.Connector(1)` is the connector checked,
 %     the first when unset.
@@ -27,7 +27,7 @@ function checkConnectedProbe(probeName, Trans, Resource)
     [presence, ~, id] = getConnectorInfo();
     % Presence is -1 on a connector that cannot sense a probe.
     message = effusive.vantage.connectedProbeMismatch( ...
-        probeName, Trans.id, presence(connector) ~= 0, id(connector));
+        probeName, expectedId, presence(connector) ~= 0, id(connector));
     if ~isempty(message)
         error('effusive:vantage:wrongProbe', '%s', message);
     end

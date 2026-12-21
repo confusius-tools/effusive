@@ -14,6 +14,8 @@ function setup()
 % - `EFFUSIVE_PATH` (char): Path to the Effusive repo root.
 % - `probeName` (char): Probe identifier. One of `'L22-14v'`,
 %   `'L35-16vX'`, or `'MiniProbe'`.
+% - `probeHasIdChip` (logical): `false` when the connected probe of this model
+%   reports no ID, such as a modified L22-14v.
 % - `transmitFrequency` (double): Transmit frequency [MHz].
 % - `storagePath` (char): Root directory for saved session folders.
 % - `sessionId` (char): Session identifier shared with the viewer log.
@@ -73,6 +75,7 @@ function setup()
     %% Read Python-provided parameters from base workspace.
     EFFUSIVE_PATH            = evalin('base', 'EFFUSIVE_PATH');
     probeName                   = evalin('base', 'probeName');
+    probeHasIdChip              = evalin('base', 'probeHasIdChip');
     transmitFrequency           = evalin('base', 'transmitFrequency');
     storagePath                 = evalin('base', 'storagePath');
     sessionId                   = evalin('base', 'sessionId');
@@ -214,7 +217,13 @@ function setup()
     Resource = sequence.Resource;
     Resource.Parameters.simulateMode = double(simulateMode);
     if Resource.Parameters.simulateMode == 0
-        effusive.vantage.checkConnectedProbe(probeName, Trans, Resource);
+        expectedId = Trans.id;
+        if ~probeHasIdChip && expectedId ~= -1
+            effusive.util.logMessage(['The %s is set to report no ID, so neither ' ...
+                'VSX nor effusive can check that it is the connected probe.'], probeName);
+            expectedId = -1;
+        end
+        effusive.vantage.checkConnectedProbe(probeName, expectedId, Resource);
     end
     if Resource.Parameters.simulateMode == 1
         if ~isfield(Resource, 'System') || isempty(Resource.System)

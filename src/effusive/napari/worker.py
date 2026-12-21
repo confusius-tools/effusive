@@ -45,6 +45,9 @@ def build_worker_config(widget: "EffusiveWidget") -> dict:
     pp = widget._processing_panel
     config: dict = {}
     config["probeName"] = widget._sequence_panel._probe_combo.currentText()
+    config["probeHasIdChip"] = (
+        config["probeName"] not in widget._config.system.probes_without_id_chip
+    )
     config["transmitFrequency"] = sp._freq_slider.value() / 1000.0
     config["voltage"] = pp._voltage_slider.value() / 10.0
     config["transmitAperturePercentage"] = pp._tx_aperture_slider.value()

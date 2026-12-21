@@ -113,3 +113,32 @@ class ConfigStartupTests(unittest.TestCase):
 
                 path.write_text(valid, encoding="utf-8")
                 self.assertEqual(config.load_config(), config.load_default_config())
+
+
+class ProbesWithoutIdChipTests(unittest.TestCase):
+    """A probe whose connector reports no ID is a machine setting."""
+
+    def test_every_probe_reports_its_id_by_default(self) -> None:
+        self.assertEqual(config.load_default_config().system.probes_without_id_chip, [])
+
+    def test_the_setting_survives_a_save(self) -> None:
+        cfg = config.load_default_config()
+        cfg.system.probes_without_id_chip = ["L22-14v"]
+        loaded = config._config_from_dict(config._config_to_dict(cfg))
+        self.assertEqual(loaded.system.probes_without_id_chip, ["L22-14v"])
+
+    def test_an_unknown_probe_is_refused(self) -> None:
+        data = config._config_to_dict(config.load_default_config())
+        data["system"]["probes_without_id_chip"] = ["L22-14V"]
+        with self.assertRaisesRegex(config.UnsupportedConfigError, "L22-14V"):
+            config._config_from_dict(data)
+
+    def test_the_worker_is_told_which_probes_report_no_id(self) -> None:
+        from effusive import matlab_worker
+
+        cfg = config.load_default_config()
+        cfg.system.probes_without_id_chip = ["L22-14v"]
+        with patch.object(config, "load_default_config", return_value=cfg):
+            for probe, has_id in (("L22-14v", False), ("MiniProbe", True)):
+                defaults = matlab_worker._defaults_from_config(probe)
+                self.assertIs(defaults["probeHasIdChip"], has_id)

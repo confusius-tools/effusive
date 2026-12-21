@@ -26,13 +26,14 @@ what to bring back so the result can be judged without being there.
 
 ## 1. Probe checks
 
-1. With the L22-14v connected and selected, press Run: it must start. This is the
-   first run of the L22-14v, so it also checks that its connector ID (`02AB18`) is
-   read.
-2. Unplug the probe and press Run: the start is refused, and the label and a
-   notification say `No probe is connected`.
+The L22-14v at the lab reports no ID: effusive refused it with `The connected probe
+has no ID, but the L22-14v reports 02AB18`. It is listed in
+`system.probes_without_id_chip` on Zettabyte.
 
-**Send:** the log of both starts.
+1. With the L22-14v connected and selected, press Run: it must start, and the log
+   should say `The L22-14v is set to report no ID`.
+
+**Send:** the log of the start.
 
 ## 2. Depth scale
 
@@ -101,7 +102,8 @@ angles × 300 repeats) has a 1.18 GB RF ensemble, so its receive ring holds 2.
   another probe before VSX starts. In simulation, MATLAB is gone about 1.5 s after
   `vsExit`, after Stop, after closing the viewer, and after both. Found and fixed on
   the way: a ring above 4 GiB, an odd number of frames, VSX prompts that hung the
-  worker, and the probe ID check.
+  worker, and the probe ID check. Unplugged, a start is refused with `No probe is
+  connected`.
 - **GPU memory: passed.** The worker took 8.42 GiB; the estimate is 9.02 GiB with the
   context and workspace overhead.
 - **Quantized TX/RX period: passed.** 12 kHz runs at 84 µs. Over 639,000 events the

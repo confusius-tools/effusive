@@ -31,6 +31,8 @@ JSON config keys (all optional, defaults shown):
   above this file).
 - `vantageRoot`: Path to Vantage (Verasonics) installation. Required.
 - `probeName`: Ultrasound probe model name. Default: 'L22-14v'.
+- `probeHasIdChip`: Whether the connected probe reports the ID of its model.
+  Default: true unless the probe is in `system.probes_without_id_chip`.
 - `transmitFrequency`: Transmit frequency [MHz]. Default: probe-specific.
 - `storagePath`: Root directory for per-session output folders. Required:
   empty by default, and the viewer refuses to start acquisition until it is set.
@@ -135,6 +137,8 @@ def _defaults_from_config(probe_name: str | None = None) -> dict:
         "effusiveRoot": str(_EFFUSIVE_ROOT),
         "vantageRoot": "",
         "probeName": probe_name or default_cfg.system.default_probe,
+        "probeHasIdChip": (probe_name or default_cfg.system.default_probe)
+        not in default_cfg.system.probes_without_id_chip,
         "transmitFrequency": probe.transmit_frequency_mhz,
         "storagePath": default_cfg.system.storage_path,
         "sessionId": "",
@@ -312,6 +316,7 @@ def main(cfg: dict) -> None:
     # -- 4. Write initial parameters to base workspace ---------------------------
     eng.workspace["EFFUSIVE_PATH"] = str(cf_root)
     eng.workspace["probeName"] = cfg["probeName"]
+    eng.workspace["probeHasIdChip"] = bool(cfg["probeHasIdChip"])
     eng.workspace["transmitFrequency"] = float(cfg["transmitFrequency"])
     eng.workspace["storagePath"] = cfg["storagePath"]
     eng.workspace["sessionId"] = cfg["sessionId"]

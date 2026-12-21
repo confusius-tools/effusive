@@ -102,6 +102,10 @@ class SystemConfig:
         hence 4.9. Halve it for a universal transducer adapter that splits the lanes
         across two connectors, such as the 260-D with a 128-channel array, and lower
         it for a host slot with fewer lanes or an older generation.
+    probes_without_id_chip : list of str
+        Probes whose connector reports no ID although their model has one, such as
+        a modified L22-14v. They must report none, like the MiniProbe, and effusive
+        can then no longer tell them apart from it. Each keeps its own voltage limit.
     """
 
     default_probe: str
@@ -113,6 +117,7 @@ class SystemConfig:
     udp_control_port: int = 1025
     rf_clipping_level: int = 16384
     dma_bandwidth_gib_s: float = 4.9
+    probes_without_id_chip: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -340,6 +345,16 @@ def _config_from_dict(data: dict, *, saved: bool = False) -> EffusiveConfig:
             {**data, "system": system_data, "acquisition": acquisition_data}
         )
 
+    unknown = set(system_data.get("probes_without_id_chip", [])) - set(
+        data["probe_names"]
+    )
+    if unknown:
+        raise UnsupportedConfigError(
+            f"system.probes_without_id_chip names unknown probes: "
+            f"{', '.join(sorted(unknown))}. Known probes: "
+            f"{', '.join(data['probe_names'])}."
+        )
+
     return EffusiveConfig(
         probe_names=data["probe_names"],
         system=SystemConfig(**system_data),
@@ -380,6 +395,7 @@ def _config_to_dict(config: EffusiveConfig) -> dict:
             "udp_control_port": config.system.udp_control_port,
             "rf_clipping_level": config.system.rf_clipping_level,
             "dma_bandwidth_gib_s": config.system.dma_bandwidth_gib_s,
+            "probes_without_id_chip": config.system.probes_without_id_chip,
         },
         "probe_defaults": {
             name: {
