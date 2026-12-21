@@ -2,9 +2,9 @@
 
 There is no automated hardware test suite, so every change that touches acquisition,
 storage or the time tags is checked by hand on a real system. Most of the plan passed
-on 18 to 20 December 2026 ([results](#results)). Step 1 can be done remotely, with the
-probe that is connected; the rest needs the L22-14v and someone at the machine. For each step, **Send** lists what to bring back so the result
-can be judged without being there.
+on 18 to 21 December 2026 ([results](#results)). Steps 5 and 6 can be done remotely;
+the others need the L22-14v and someone at the machine. For each step, **Send** lists
+what to bring back so the result can be judged without being there.
 
 ## Before you start
 
@@ -24,39 +24,7 @@ can be judged without being there.
   settings used (angles, ensemble size, imaging depth, transmit frequency, frame rate,
   speed of sound).
 
-## 1. RF writes against the receive ring
-
-RF is written to disk straight from the receive ring, which holds 2 ensembles at the
-default size, and each write ends after its ensemble was processed. The Vantage
-transfers an ensemble into the ring when its acquisition ends. This finds out whether a
-write is safe until the ensemble two later ends, as that suggests, or only until it
-starts, as the system test's ring model assumes. EchoFrame checks each RF buffer again
-when its write ends (`EF_STORAGE_VERIFY`) and can hold writes back
-(`EF_STORAGE_DELAY_WRITE_MS`), which releases a write when the next one is queued.
-
-Use the default sequence at half its frame rate, so that an ensemble lasts about 1.2 s:
-type `7407` in the frame-rate box (135 µs). Save only **RF**. For
-each run below, start effusive from an administrator PowerShell with
-`C:\effusive-offline\ring_test.ps1 -DelayMs <delay>`, press Run, record 1 minute, stop,
-and close effusive. The start-up log should say `verify on` and the write delay.
-
-1. `-DelayMs 0`: writes as usual.
-2. `-DelayMs 1`: each RF write starts when the next ensemble is queued, so it ends about
-   one ensemble later.
-3. `-DelayMs 1300`, a little more than one ensemble (1.22 s): each write starts after its
-   buffer was refilled. This shows that the check catches an overwrite.
-4. Optional, the case that matters: `-DelayMs 0` at the default frame rate, recording 5
-   minutes with every stream on, as in the long recording. Its writes slowed down to
-   0.94 s once the drive's cache ran out, close to the time a buffer is safe.
-
-**Pass:** runs 1 and 2 have no corrupt record, and run 3 has all of them corrupt. Then a write is safe until the ensemble two later ends, and
-the system test's model is one period too strict. Corrupt records in run 2 mean the
-model is right. Run 4 says whether a slow drive corrupts RF with the current settings.
-
-**Send:** tell me when each run is done: the log is read over SSH. Its
-`[storage] ..._rf.dat` line ends with `verified N, corrupt M`.
-
-## 2. Probe checks
+## 1. Probe checks
 
 1. With the L22-14v connected and selected, press Run: it must start. This is the
    first run of the L22-14v, so it also checks that its connector ID (`02AB18`) is
@@ -66,7 +34,7 @@ model is right. Run 4 says whether a slow drive corrupts RF with the current set
 
 **Send:** the log of both starts.
 
-## 3. Depth against frame rate
+## 2. Depth against frame rate
 
 The receive window starts at the echo delay and the depth snaps to whole 128-sample
 blocks, so the window VSX acquires is deeper than the depth asked for, and the cap must
@@ -88,7 +56,7 @@ at the maximum, the cap needs a margin.
 
 **Send:** the maximum depth at two rates, and whether the warning appeared.
 
-## 4. Depth scale
+## 3. Depth scale
 
 Only simulated so far: before the echo delay fix, a point at 5.80 mm was shown at
 6.11 mm. Verasonics' own reconstruction accounts for the lens and the pulse peak, so it
@@ -108,7 +76,7 @@ old window offset is back.
 
 **Send:** both depths and a screenshot of each.
 
-## 5. TGC ramp
+## 4. TGC ramp
 
 Optional. It shows at which gain a strong echo starts to clip.
 
@@ -120,7 +88,7 @@ the peak passes 100% of the clipping level.
 
 **Send:** the peak at each step.
 
-## 6. System test, other settings and cancel
+## 5. System test, other settings and cancel
 
 1. Change the ensemble size or select a different storage folder on the same drive:
    if that combination hasn't been tested, the verdict should go back to
@@ -130,7 +98,7 @@ the peak passes 100% of the clipping level.
 
 **Send:** the verdict text after each change.
 
-## 7. Time tags under hardware accumulation
+## 6. Time tags under hardware accumulation
 
 Optional, and a Verasonics question: effusive does not support accumulation yet.
 
@@ -188,6 +156,13 @@ angles × 300 repeats) has a 1.18 GB RF ensemble, so its receive ring holds 2.
   GiB/s needed, fell behind after 176 ensembles), as in the long recording. Without RF:
   `can run`, at 3.59 times the 249 MiB/s needed. It writes up to 400 GiB, for at most 5
   minutes, to get past the drive's cache.
+- **RF writes against the receive ring: RF is safe, a slow drive costs time.** With
+  EchoFrame's write verifier on (`EF_STORAGE_VERIFY=1`), a recording at 250 repeats,
+  whose RF fits a 4-buffer ring with up to 3 writes queued, wrote 434 ensembles for 5
+  minutes while the drive fell behind: writes took up to 2.75 s, over 5 periods, 195
+  ensembles were delayed (59 s lost), and no write saw its buffer change. With 2
+  buffers, `process` returns only once its RF is written, so VSX cannot refill the
+  buffer before.
 
 ## If MATLAB dies with `Eigen decomposition failed`
 

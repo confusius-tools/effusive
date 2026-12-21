@@ -30,14 +30,14 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 | 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | **Done**, tested on hardware; the depth cap is still to test on hardware |
 | 5 | [Storage backend: io_uring, padding, O_DIRECT](#5-storage-backend) | Needs a Linux benchmark |
 | 6 | [Zarr sink](#6-zarr-sink) | Designed, needs EchoFrame change |
-| 7 | [Write benchmark](#7-write-benchmark) | **Done**, tested on hardware; its ring model is to be checked |
+| 7 | [Write benchmark](#7-write-benchmark) | **Done**, tested on hardware |
 | 8 | [Hardware accumulation](#8-hardware-accumulation) | Designed, needs hardware experiments |
 | 9 | [RF snapshot clipping display](#9-rf-snapshot-clipping-display) | **Done**, tested on hardware |
 | 10 | [EchoFrame options as specs, not environment variables](#10-echoframe-options-as-specs) | Idea |
 | 11 | [Reconstruction and clutter-filter parameters](#11-reconstruction-and-clutter-filter-parameters) | Idea |
 
-The hardware results are in the [test plan](hardware-test-plan.md#results). Next: the
-ring model of the write benchmark, page-locking the ring up front, then 5/6 and 8.
+The hardware results are in the [test plan](hardware-test-plan.md#results). Next:
+page-locking the ring up front, then 5/6 and 8.
 
 ## 1. Receive ring and RF queue depth
 
@@ -577,40 +577,35 @@ EchoFrame's `storage_endurance` stays the reference this was adapted from, and i
   sustain.
 - Stream sets: RF only, BF only, RF + BF, the effusive default, and all four.
 - Reports the settled rate (after the SLC cache is exhausted), the rate needed by the
-  sequence, and a verdict: `sustainable` (margin at least 1.25 and the ring never
-  overrun), `marginal`, `not_sustainable` or `does_not_fit`. The result is also written
+  sequence, and a verdict: `sustainable` (margin at least 1.25 and no delay in the
+  ring replay), `marginal`, `not_sustainable` or `does_not_fit`. The result is also written
   as machine-readable JSON.
 
 ### Receive ring replay
 
-The measured service and write times are replayed against the receive ring: acquisition
-of ensemble k runs during `[kT, (k+1)T]`, the data arrive after the DMA delay, are
-processed in order, and the slot is released once the write completes. The replay reports
-the buffers required and the slot lifetime (p50, p99, max). An **overrun** means the
-hardware would have overwritten a frame still held. When the drive is slower than the
-sequence, the backlog grows for as long as the test runs, so the verdict leaves the
-buffer count out.
+The measured times are replayed against the receive ring as the hardware runs it. The
+Vantage acquires an ensemble into its own memory and transfers it into a ring buffer at
+the end of its acquisition (`transferToHost`, Sequence Programming Manual section 3.6).
+effusive sets `waitForProcessing`, so VSX holds that transfer, and the acquisitions
+after it, until the buffer is free: a slow write delays the acquisition. A buffer is free
+once its RF write ends. EchoFrame keeps at most `nBuffers - 1` RF writes queued, so the
+processing of ensemble `k + nBuffers - 2` waits for write `k`; with 2 buffers, `process`
+returns only once its own RF is on disk. The replay reports the ensembles it would
+delay and the time lost, as the integrity text does during acquisition.
 
-The model is probably one period too strict. It holds a slot from the start of the
-acquisition that reuses it, but effusive transfers an ensemble to the host only at its
-last event, so the slot is overwritten one period later. On hardware, with 2 buffers,
-the replay predicted overruns where a recording ran its first 2 minutes with no delay,
-and without RF it calls a drive with 3.6 times the rate needed `marginal`. Before relaxing
-it, check how VSX decides that a frame of the receive buffer is free: an error the other
-way would hide real overwrites of RF. EchoFrame's `ring_replay` in
-[EchoFrame#21](https://github.com/BrainEchoLab/EchoFrame/pull/21) makes the same
-assumption.
+On hardware, a slow drive cost time and never RF: with 2 buffers, step F's slow phase
+delayed 154 ensembles and corrupted none. With 4 buffers (250 repeats, up to 3 RF writes
+queued), EchoFrame's write verifier (`EF_STORAGE_VERIFY`) checked 434 writes of up to
+2.75 s, more than 5 periods, while the drive was behind: none had changed under its
+write (see the [test plan](hardware-test-plan.md#results)). That run has no positive
+control, but the GPU time-tag check agreed.
 
-The Sequence Programming Manual (section 3.6) supports the correction: the Vantage
-acquires an ensemble into its own memory and copies it into the ring at
-`transferToHost`, at the end of the ensemble. effusive sets `waitForProcessing`, so the
-copy waits until the buffer is marked processed, but that happens when `process`
-returns, while the RF write goes on. So nothing protects a buffer during its write, and
-the live time-tag check cannot see an overwrite, because it reads the RF before the
-write. With 2 buffers a write must end before the ensemble two later ends: on the
-default sequence, about 0.85 s after it starts. Writes reached 0.94 s in the long
-recording once the drive slowed down, so some stored RF may have been overwritten. The
-[test plan](hardware-test-plan.md#1-rf-writes-against-the-receive-ring) measures it.
+The replay used to count an **overrun**, a buffer still held when the acquisition that
+reuses it starts, as data loss, and added the write after a processing time that already
+held it. It said "cannot sustain" for recordings that ran without a delay.
+[EchoFrame#21](https://github.com/BrainEchoLab/EchoFrame/pull/21)'s `ring_replay` makes
+the same assumptions.
+
 Queueing the RF write before processing rather than after would give an isolated slow
 write about 160 ms more, but nothing once the drive has fallen behind, since writes then
 run back to back; not pursued.
@@ -628,9 +623,9 @@ it is modelled:
   (`system.dma_bandwidth_gib_s`, default 6 GiB/s for a Gen3 x8 link). Warn above 70%,
   error above 95%. A split adapter such as the 260-D halves the effective bandwidth:
   set the option accordingly.
-- **Slot lifetime** (ring replay): the DMA time delays the arrival of each ensemble, so
-  it lengthens how long a slot is held. It is not added to the processing time, because
-  the transfer overlaps the next acquisition.
+- **Ring replay**: the DMA time delays the arrival of each ensemble, so it lengthens
+  how long a buffer is held. It is not added to the processing time, because the
+  transfer overlaps the next acquisition.
 
 ### Still open
 
