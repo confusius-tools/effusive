@@ -94,17 +94,6 @@ class ProcessingPanel(QWidget):
         self._voltage_slider.setRange(16, 250)
         default_voltage = max(float(proc_cfg.voltage_v), 1.6)
         self._voltage_spinbox = mark_dangerous_input(QDoubleSpinBox())
-        # Starts at the lowest voltage at every launch and is not saved: a program
-        # driving Effusive gets more only once someone here decides so.
-        self._remote_voltage_limit_spinbox = QDoubleSpinBox()
-        self._remote_voltage_limit_spinbox.setDecimals(1)
-        self._remote_voltage_limit_spinbox.setSingleStep(0.1)
-        self._remote_voltage_limit_spinbox.setSuffix(" V")
-        self._remote_voltage_limit_spinbox.setToolTip(
-            "Highest voltage a program driving Effusive through the remote control "
-            "may set. It can only be changed here, and goes back to the lowest "
-            "voltage each time Effusive is launched."
-        )
         probe_combo = widget._sequence_panel._probe_combo
         self.set_voltage_limit(probe_combo.currentText())
         probe_combo.currentTextChanged.connect(self._on_probe_changed)
@@ -122,7 +111,6 @@ class ProcessingPanel(QWidget):
         add_labeled_form_row(
             form, self._record_locked_labels, "Voltage:", volt_row, dangerous=True
         )
-        form.addRow("Remote voltage limit:", self._remote_voltage_limit_spinbox)
 
         tx_row = QHBoxLayout()
         self._tx_aperture_slider = mark_dangerous_slider(
@@ -529,7 +517,6 @@ class ProcessingPanel(QWidget):
         )
         self._voltage_slider.setRange(16, round(limit_v * 10))
         self._voltage_spinbox.setRange(1.6, limit_v)
-        self._remote_voltage_limit_spinbox.setRange(1.6, limit_v)
 
     def _set_svd_percents(
         self, tissue: float, noise: float, *, announce: bool = True

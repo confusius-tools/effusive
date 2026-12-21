@@ -66,10 +66,9 @@ The states are `idle`, `starting`, `running`, `paused`, `recording`, `stack` and
 A command goes through the same control as a click, so it is refused whenever the
 control is locked, with the reason the window shows. On top of that:
 
-- **Voltage.** `voltage_v` stops at the **Remote voltage limit** of the Processing
-  panel. Only a person at the window can raise that limit, and it goes back to the
-  lowest voltage every time Effusive is launched. The limit of the probe still
-  applies.
+- **Voltage.** `voltage_v` stops at the limit of the probe, as the slider does,
+  and nothing lower. A program can go anywhere up to it without being asked, so
+  prepare the setup for that before letting one drive the voltage.
 - **Confirmations.** No command opens a dialog. Stopping while recording and
   homing the motor need `confirm=true`.
 - **Reach.** Effusive listens on the local machine only, on the port
@@ -80,5 +79,7 @@ control is locked, with the reason the window shows. On top of that:
 
 Effusive used to start recordings from
 [mpep](https://github.com/cortex-lab/mpep) UDP messages. That server is gone: a
-rig that needs it runs a small bridge that listens for mpep and calls
-`record_start` and `record_stop`.
+rig that needs it runs
+[effusive-mpep-bridge](https://github.com/confusius-tools/effusive-mpep-bridge)
+next to Effusive, which listens for mpep and calls `record_start` and
+`record_stop`.

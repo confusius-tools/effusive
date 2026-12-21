@@ -59,7 +59,6 @@ PARAMETERS: dict[str, tuple[str, str]] = {
     "imaging_depth_mm": ("_sequence_panel", "_depth_spinbox"),
     "sound_speed_m_s": ("_sequence_panel", "_sound_speed_spinbox"),
     "voltage_v": ("_processing_panel", "_voltage_spinbox"),
-    "remote_voltage_limit_v": ("_processing_panel", "_remote_voltage_limit_spinbox"),
     "tx_aperture_percent": ("_processing_panel", "_tx_aperture_spinbox"),
     "rx_aperture_percent": ("_processing_panel", "_rx_aperture_spinbox"),
     "svd_first_percent": ("_processing_panel", "_svd_first"),
@@ -84,9 +83,6 @@ PARAMETERS: dict[str, tuple[str, str]] = {
     "stack_frames_per_slice": ("_stack_panel", "_stack_npdi_per_slice_spinbox"),
     "stack_settle_ms": ("_stack_panel", "_stack_settle_ms_spinbox"),
 }
-
-# Only a person at the window may change these.
-READ_ONLY = frozenset({"remote_voltage_limit_v"})
 
 
 class RemoteError(Exception):
@@ -258,12 +254,10 @@ def _set_parameter(widget: "EffusiveWidget", name: str, value: Any) -> None:
     Raises
     ------
     RemoteError
-        If the parameter is unknown, read-only or locked, or the value is not
-        one its control takes.
+        If the parameter is unknown or locked, or the value is not one its
+        control takes.
     """
     panel, control = _control(widget, name)
-    if name in READ_ONLY:
-        raise RemoteError(f"{name} can only be changed in the Effusive window.")
     if not control.isEnabled():
         raise RemoteError(f"{name} cannot be changed now. {_lock_reason(panel)}")
 
@@ -284,12 +278,6 @@ def _set_parameter(widget: "EffusiveWidget", name: str, value: Any) -> None:
         assert isinstance(control, (QSpinBox, QDoubleSpinBox))
         _check_number(name, control, value)
         if name == "voltage_v":
-            limit_v = widget._processing_panel._remote_voltage_limit_spinbox.value()
-            if value > limit_v:
-                raise RemoteError(
-                    f"voltage_v is limited to {limit_v:g} V for remote control. "
-                    "Raise the remote voltage limit in the Effusive window to go higher."
-                )
             # The slider, not the field: the field asks before a large rise.
             widget._processing_panel._voltage_slider.setValue(round(value * 10))
         elif name == "frame_rate_hz":
@@ -942,6 +930,13 @@ def handle_request(widget: "EffusiveWidget", line: bytes) -> dict[str, Any] | Pe
     warnings: list[str] = []
 
     def collect(notification: Any) -> None:
+        """Keep an error or a warning the window shows during the command.
+
+        Parameters
+        ----------
+        notification : Any
+            Notification napari is about to show.
+        """
         if str(notification.severity) == "error":
             errors.append(str(notification.message))
         elif str(notification.severity) == "warning":

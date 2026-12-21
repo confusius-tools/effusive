@@ -68,7 +68,7 @@ When `save_to_disk` and at least one type flag are active, `processRuntimeContro
 
 `effusive.napari.remote_control` listens on a local TCP port for the whole life of the window and runs each command on the Qt main thread, through the same controls and handlers as a click. A command therefore meets the same locks, checks and refusals as the user, and the window shows what it did. Commands that take time (`wait`, `record_start`, `stack_start`) answer when a timer sees the state they wait for, so the window never blocks on them.
 
-Two rules keep a program from doing what a person would be asked about. No command opens a dialog: where the window asks for a confirmation (stopping while recording, homing the motor), the command needs `confirm=true`. And `voltage_v` stops at the remote voltage limit of the Processing panel, which only the window can change and which starts at the lowest voltage at every launch.
+No command opens a dialog: where the window asks for a confirmation (stopping while recording, homing the motor), the command needs `confirm=true`. The voltage is the exception: `voltage_v` goes up to the limit of the probe without the question the voltage field asks before a large rise.
 
 Effusive no longer speaks [mpep](https://github.com/cortex-lab/mpep). A rig that starts recordings from mpep UDP messages needs a bridge that translates them into `record_start` and `record_stop` through `effusive.client`.
 

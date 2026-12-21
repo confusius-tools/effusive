@@ -69,19 +69,14 @@ class RemoteControlTests(unittest.TestCase):
             self._request("get", names="voltage_v")["result"], {"voltage_v": 1.6}
         )
 
-    def test_the_voltage_stops_at_the_limit_set_in_the_window(self) -> None:
+    def test_the_voltage_stops_at_the_limit_of_the_probe(self) -> None:
         panel = self.widget._processing_panel
-        # The limit starts at the lowest voltage whatever the saved configuration.
-        self.assertEqual(panel._remote_voltage_limit_spinbox.value(), 1.6)
-        reply = self._request("set", voltage_v=3.0)
-        self.assertFalse(reply["ok"])
-        self.assertIn("limited to 1.6 V", reply["error"])
-        self.assertEqual(panel._voltage_slider.value(), 16)
-        self.assertFalse(self._request("set", remote_voltage_limit_v=20.0)["ok"])
-
-        panel._remote_voltage_limit_spinbox.setValue(5.0)
-        self.addCleanup(panel._remote_voltage_limit_spinbox.setValue, 1.6)
         self.addCleanup(panel._voltage_slider.setValue, 16)
+        limit_v = panel._voltage_spinbox.maximum()
+        reply = self._request("set", voltage_v=limit_v + 1)
+        self.assertFalse(reply["ok"])
+        self.assertIn("between", reply["error"])
+        self.assertEqual(panel._voltage_slider.value(), 16)
         # No dialog asks about the rise: the test would hang if one did.
         self.assertEqual(
             self._request("set", voltage_v=4.5), {"ok": True, "result": {"voltage_v": 4.5}}
