@@ -3835,7 +3835,10 @@ the live time-tag check cannot see an overwrite, because it reads the RF before 
 write. With 2 buffers a write must end before the ensemble two later ends: on the
 default sequence, about 0.85 s after it starts. Writes reached 0.94 s in the long
 recording once the drive slowed down, so some stored RF may have been overwritten. The
-<a href="../hardware-test-plan/#1-rf-writes-against-the-receive-ring">test plan</a> measures it.</p>
+<a href="../hardware-test-plan/#1-rf-writes-against-the-receive-ring">test plan</a> measures it.
+Queueing the RF write before processing rather than after would give an isolated slow
+write about 160 ms more, but nothing once the drive has fallen behind, since writes then
+run back to back; not pursued.</p>
 <p>On the Zettabyte drive, a Samsung PM9A1 (2 TB), the RF of the default sequence writes at
 about 2.1 GiB/s until the cache runs out after about 240 GB, then at 1.19 GiB/s, below
 the 2.07 GiB/s needed with every stream on. Without RF the sequence needs 249 MiB/s.</p>
