@@ -37,24 +37,27 @@ what to bring back so the result can be judged without being there.
 ## 2. Depth against frame rate
 
 The receive window starts at the echo delay and the depth snaps to whole 128-sample
-blocks, so the window VSX acquires is deeper than the depth asked for, and the cap must
-be checked on hardware.
+blocks, so the window VSX acquires is deeper than the depth asked for. The depth is
+also capped so that the RF stays within 95% of the 6 GiB/s DMA link, which binds first
+with 128 channels at BS100BW. Both caps must be checked on hardware.
 
-1. Drag the depth slider: it moves in blocks (3.09 mm for the L22-14v at 15.625 MHz,
-   BS100BW and 1510 m/s). Type `10` in the box: it shows `12.37`. The tooltip gives the
-   step and the maximum.
-2. At 15 kHz (67 µs), drag the depth to its **maximum** (46.39 mm for the setting
-   above) and start. Note the maximum.
-3. Raise the frame rate by a few steps in the box with the arrow keys: the depth
+1. Drag the depth slider: it moves in blocks (3.09 mm at 15.625 MHz, BS100BW and
+   1510 m/s). Type `10` in the box: it shows `12.37`. The tooltip gives the step and
+   the maximum.
+2. Set the ensemble size to 150, so that one ensemble stays under VSX's 2 GiB buffer
+   limit at the deepest setting.
+3. At 15 kHz (67 µs), drag the depth to its **maximum** (37.11 mm) and start. The
+   pre-flight should allow it, with a DMA warning.
+4. Raise the frame rate by a few steps in the box with the arrow keys: the depth
    should fall by itself, and the log should say `Imaging depth reduced to ...`.
-4. At the maximum depth for the rate you use, run for a few minutes.
+5. At the maximum depth for the rate you use, run for a few minutes.
 
-**Pass:** no `timeToNextAcq` warning in the log, no `⚠ timeToNextAcq` in the viewer
-and no `missedTimeToNextAcq` on the hardware, at the maximum depth. VSX also adds
-transmit and overhead time, so the cap is only a lower bound: if the warning appears
-at the maximum, the cap needs a margin.
+**Pass:** at the maximum depth, no `timeToNextAcq` warning in the log, no
+`⚠ timeToNextAcq` in the viewer, no `missedTimeToNextAcq` on the hardware, and no
+`Acquisition delayed`. A delay means the link carries less than 95% of 6 GiB/s, and
+the cap needs a margin.
 
-**Send:** the maximum depth at two rates, and whether the warning appeared.
+**Send:** the maximum depth at two rates, and whether a warning or a delay appeared.
 
 ## 3. Depth scale
 

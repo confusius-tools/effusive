@@ -383,6 +383,31 @@ def test_the_depth_cap_keeps_the_receive_window_inside_the_period(
             assert deeper > period_us, (period_us, n_blocks)
 
 
+@pytest.mark.parametrize("period_us", [20, 67, 100, 250])
+def test_the_depth_cap_keeps_the_rf_inside_the_dma_link(period_us: int) -> None:
+    block = budget.depth_block_mm(15.625, "BS100BW", 1510.0)
+    link = 6 * 1024**3
+    n_blocks = budget.max_depth_blocks(period_us, block, 1510.0, 0.0, 200.0, link)
+
+    def dma_errors(blocks: int) -> bool:
+        inputs = budget.AcquisitionInputs(
+            frequency_mhz=15.625,
+            sampling_mode="BS100BW",
+            n_transmissions=1,
+            n_repeats=1,
+            txrx_period_us=period_us,
+            depth_mm=blocks * block,
+            sound_speed_m_s=1510.0,
+        )
+        resources = budget.SystemResources(dma_bandwidth_bytes_s=link)
+        findings = budget.compute_acquisition_budget(inputs, resources).findings
+        return any(f.key == "dma" and f.severity == "error" for f in findings)
+
+    assert not dma_errors(n_blocks)
+    # With 128 channels at BS100BW, the link binds before the timing at every rate.
+    assert dma_errors(n_blocks + 1)
+
+
 def test_the_echo_delay_lengthens_the_shortest_period() -> None:
     # 12.37 mm at 1510 m/s is 16.4 us of flight; the L22-14v lens and pulse add
     # 1.58 us at most.

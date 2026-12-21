@@ -164,6 +164,8 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         """Build the real sequence panel on a mock widget."""
         self.owner = MagicMock()
         self.owner._config = config.load_default_config()
+        # These tests are about the receive window: the DMA link would cap first.
+        self.owner._config.system.dma_bandwidth_gib_s = 0.0
         self.owner._run_button_state = "ready"
         self.owner._is_dark.return_value = False
         self.owner._metadata_panel._storage_edit.text.return_value = ""
@@ -269,6 +271,15 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         self.panel._freq_slider.setValue(15625)
         self.assertAlmostEqual(self.panel.depth_mm(), depth)
 
+    def test_the_dma_link_caps_the_depth_before_the_window(self) -> None:
+        """At 67 us, 12 blocks of RF fit the 6 GiB/s link, where 15 fit the window."""
+        self.owner._config.system.dma_bandwidth_gib_s = 6.0
+        self.panel._update_depth_limits()
+        self.panel._depth_spinbox.setValue(50.0)
+        self.assertEqual(self.panel._fps_spinbox.period_us(), 67)
+        self.assertEqual(self.panel._depth_slider.value(), 12)
+        self.assertEqual(self.panel._depth_spinbox.value(), 37.11)
+
     def test_startup_clamps_a_depth_from_the_config(self) -> None:
         """Clamp both controls before the owner has assigned its Sequence panel."""
         cfg = self.owner._config
@@ -293,6 +304,8 @@ class SoundSpeedControlTests(unittest.TestCase):
         """Build the real sequence panel on a mock widget."""
         self.owner = MagicMock()
         self.owner._config = config.load_default_config()
+        # These tests are about the receive window: the DMA link would cap first.
+        self.owner._config.system.dma_bandwidth_gib_s = 0.0
         self.owner._run_button_state = "ready"
         self.owner._is_dark.return_value = False
         self.owner._metadata_panel._storage_edit.text.return_value = ""

@@ -321,10 +321,12 @@ def max_depth_blocks(
     sound_speed_m_s: float,
     echo_delay_us: float,
     ceiling_mm: float,
+    dma_bandwidth_bytes_s: float | None = None,
 ) -> int:
     """Return the most blocks whose receive window fits the TX/RX period.
 
-    The echo from the end of the window has to return before the next transmit.
+    The echo from the end of the window has to return before the next transmit, and
+    the RF it records has to fit the link to the host as `_check_dma` judges it.
 
     Parameters
     ----------
@@ -338,6 +340,9 @@ def max_depth_blocks(
         Delay of the echo peak beyond the time of flight, from `echo_delay_us` [us].
     ceiling_mm : float
         Deepest depth the control offers [mm].
+    dma_bandwidth_bytes_s : float, optional
+        Bandwidth of the link that carries the RF to the host [bytes/s]. No limit
+        when omitted.
 
     Returns
     -------
@@ -345,6 +350,13 @@ def max_depth_blocks(
         Number of blocks, at least one even when none fits.
     """
     n_blocks = max(1, math.floor(ceiling_mm / block_mm + 1e-9))
+    if dma_bandwidth_bytes_s:
+        # A block is 128 samples on every channel, once per period.
+        block_rate = 128 * N_CHANNELS * BYTES_PER_RF_SAMPLE / (period_us * 1e-6)
+        n_blocks = min(
+            n_blocks,
+            max(1, math.floor(DMA_ERROR_FRACTION * dma_bandwidth_bytes_s / block_rate)),
+        )
     while n_blocks > 1 and (
         txrx_timing.min_txrx_period_us(
             n_blocks * block_mm, sound_speed_m_s, echo_delay_us

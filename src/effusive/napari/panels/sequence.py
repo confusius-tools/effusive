@@ -573,9 +573,10 @@ class SequencePanel(QWidget):
 
         VSX acquires 128-sample blocks, whose depth follows the transmit frequency,
         the sampling mode and the speed of sound. The echo from the end of the window
-        has to return before the next transmit, so the period caps the number of
-        blocks. The frame rate is the acoustic safety parameter, so it is never
-        changed for the depth: raising it lowers the depth, which is logged.
+        has to return before the next transmit, and the RF has to fit the link to the
+        host, so the period caps the number of blocks. The frame rate is the acoustic
+        safety parameter, so it is never changed for the depth: raising it lowers the
+        depth, which is logged.
         """
         period_us = self._fps_slider.period_us()
         sound_speed = self._sound_speed_spinbox.value()
@@ -591,6 +592,7 @@ class SequencePanel(QWidget):
             sound_speed,
             budget.echo_delay_us(probe_name),
             MAX_DEPTH_MM,
+            self._dma_bandwidth_bytes_s(),
         )
         n_blocks = budget.depth_blocks(self._requested_depth_mm, self._block_mm)
         if n_blocks > max_blocks:

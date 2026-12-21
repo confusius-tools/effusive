@@ -196,8 +196,9 @@ one `delayed` verdict. The report carries `hasPreviousEnsemble` and the gap, so 
 needs no special handling. `corrupted` is never ignored, and a stall inside that one
 ensemble is lost with the gap, which is rare enough not to matter.
 
-The counts restart when a recording starts and when it ends, as well as when acquisition
-starts, so the text describes the recording in progress, or the live view otherwise. Each
+The counts restart when a recording or a z-stack starts and when it ends, as well as
+when acquisition starts, so the text describes the recording or z-stack in progress, or
+the live view otherwise. Each
 corrupted or delayed ensemble is written to the log with what was wrong (the events with
 disagreeing channels and the first of them, a step backwards, or the time lost before and
 inside the ensemble). The first 20 of each kind are logged, then every 100th, so a
@@ -403,9 +404,12 @@ Simulation uses the same EchoFrame reconstruction path.
   15.625 MHz, BS100BW and 1510 m/s, so the default 12 mm is 12.37 mm). A typed depth
   snaps up to the next block. The block depends on the transmit frequency, the sampling
   mode and the speed of sound, and the requested depth is kept apart so that changing
-  them and back does not move it. The cap is the most blocks whose window fits (15, or
-  46.39 mm, at 67 µs and 1510 m/s). VSX still adds transmit and overhead time, so this
-  remains a lower bound on the period.
+  them and back does not move it. The cap is the most blocks whose window fits and whose RF
+  the DMA link carries, below the pre-flight's error threshold. With 128 channels at
+  BS100BW the link binds first at every rate: 12 blocks (37.11 mm) at 67 µs, where the
+  window alone would allow 15 (46.39 mm for the L22-14v at 1510 m/s). VSX still adds
+  transmit and overhead time, so the window's cap remains a lower bound on the
+  period.
 - An echo peaks later than its time of flight: it crosses the lens twice, and the pulse
   envelope peaks `TW.peak` after the transmit starts. MATLAB starts the receive window
   that much later (`computeEchoDelay`: the lens in wavelengths plus half `TW.peak`), so
