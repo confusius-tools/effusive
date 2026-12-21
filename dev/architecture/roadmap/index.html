@@ -3194,7 +3194,7 @@ upstream, not made from this repository.</p>
 <tr>
 <td>4</td>
 <td><a href="#4-quantized-txrx-period">Quantized TX/RX period</a></td>
-<td><strong>Done</strong>, tested on hardware; the depth cap is still to test on hardware</td>
+<td><strong>Done</strong>, tested on hardware</td>
 </tr>
 <tr>
 <td>5</td>
@@ -4115,6 +4115,25 @@ registration or display is a decision for the users of the images.</p>
 </ul>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ul>
+<li>
+<p>Who holds the motor's serial port. Windows gives a port to one program. Python holds
+  it to home and jog, and closes it when a z-stack starts; MATLAB then opens it inside
+  the acquisition callback, which took 754 ms on 2026-12-21 and delayed the hardware by
+  55 ms, before the first slice settles. MATLAB keeps it until VSX exits, so a jog
+  after a z-stack in the same run probably fails (not yet checked). The stall is
+  accepted for now. For multi-plane functional recordings, where the motor moves many
+  times within a recording:</p>
+<ul>
+<li>MATLAB holding the port for the whole run is ruled out: a jog during the run
+  would go through the callback and wait up to an ensemble, about 1 s for long
+  ensembles.</li>
+<li>Python holding it always is the starting point. MATLAB writes the target plane to
+  shared memory at the end of a plane's ensemble and waits for Python to report the
+  motor there; Python adds only its polling interval. A plane change has to wait
+  for the callback whoever holds the port, unless a Vantage trigger output drives
+  the motor controller directly.</li>
+</ul>
+</li>
 <li>
 <p>Writes on a nearly full drive. Saving to a nearly full drive delayed the acquisition.
   The likely cause is the drive's write cache, which consumer drives carve out of free
