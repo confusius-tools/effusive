@@ -596,7 +596,7 @@ def refresh_control_locks(widget: "EffusiveWidget") -> None:
 
 
 def apply_runtime_flags(widget: "EffusiveWidget", runtime_flags: int) -> None:
-    """Decode the runtime-flags bitmask and update save and UDP control state.
+    """Decode the runtime-flags bitmask and update the save state.
 
     Parameters
     ----------

@@ -54,7 +54,7 @@ and record fUSI data from a [napari](https://napari.org/) interface. It builds o
 
     ---
 
-    Trigger recordings from your experiment using mpep-compatible UDP messages.
+    Drive a running Effusive from a script, an agent or a terminal.
 
 -   [:lucide-move-3d:{ .lg .middle } **Z-Stacks**](user-guide/z-stacks.md)
 

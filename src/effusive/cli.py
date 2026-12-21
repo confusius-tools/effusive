@@ -9,6 +9,9 @@ Usage:
 ```bash
 effusive
 ```
+
+`effusive ctl <command>` sends one command to an Effusive that is already running,
+see `effusive.client`.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ import sys
 import napari
 from qtpy.QtWidgets import QApplication
 
+from effusive import client
 from effusive import config as cf_config
 from effusive.napari import worker as worker_module
 from effusive.napari.plugin import make_main_widget
@@ -55,8 +59,11 @@ def main() -> None:
     ------
     SystemExit
         If the session lacks administrator rights on Windows, or the saved
-        configuration contains unsupported settings.
+        configuration contains unsupported settings. With `ctl`, always, with
+        the status of the command.
     """
+    if sys.argv[1:2] == ["ctl"]:
+        raise SystemExit(client.main(sys.argv[2:]))
     require_windows_administrator()
     viewer = napari.Viewer(title="Effusive")
     try:

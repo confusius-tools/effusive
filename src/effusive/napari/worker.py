@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from qtpy.QtCore import QTimer
 
 from effusive import shared_memory, worker_process
-from effusive.napari import controls, udp_control
+from effusive.napari import controls
 from effusive.napari import crop as crop_helpers
 from effusive.napari import runtime as runtime_polling
 from effusive.napari import stack as stack_helpers
@@ -176,27 +176,6 @@ def start_acquisition(
         svd_lower_req_id=widget.next_command_request_id("svd_lower"),
     )
 
-    try:
-        udp_control.start_udp_control_server(widget)
-    except Exception as error:  # noqa: BLE001
-        ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-        widget._log_queue.put(f"[{ts}] [viewer] UDP server start failed: {error}\n")
-        widget._error_reason = f"the UDP control server could not start: {error}"
-        if widget._shared_memory_reader is not None:
-            widget._shared_memory_reader.close()
-            widget._shared_memory_reader = None
-        if widget._shared_memory_segments:
-            shared_memory.close_segments(*widget._shared_memory_segments, unlink=True)
-            widget._shared_memory_segments = ()
-        if widget._log_file is not None:
-            widget._log_file.close()
-            widget._log_file = None
-        widget._set_viewer_status_overlay("cf_status_error")
-        controls.set_config_controls_locked(widget, False)
-        controls.set_runtime_controls_enabled(widget, False)
-        controls.set_run_button_state(widget, "ready")
-        return
-
     start_worker_process(widget, worker_script, config)
 
     widget._timer = QTimer()
@@ -227,7 +206,6 @@ def stop_acquisition(widget: "EffusiveWidget", from_close: bool = False) -> None
         _log_stop(widget, "Sending vsExit to MATLAB...")
         widget.write_shared_memory_command(vsExit=1)
 
-    udp_control.stop_udp_control_server(widget)
     if not from_close:
         if worker is not None:
             controls.set_runtime_controls_enabled(widget, False)
@@ -304,7 +282,6 @@ def release_acquisition(widget: EffusiveWidget, *, unlink: bool) -> None:
     unlink : bool
         Whether to unlink the shared-memory names immediately.
     """
-    udp_control.stop_udp_control_server(widget)
     if widget._timer is not None:
         try:
             widget._timer.stop()

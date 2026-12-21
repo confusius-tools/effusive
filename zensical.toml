@@ -42,7 +42,6 @@ nav = [
     { "MATLAB API" = [
         { "Overview" = "api/index.md" },
         { "Sequences" = "api/sequences.md" },
-        { "UDP" = "api/udp.md" },
         { "Vantage" = "api/vantage.md" },
         { "Probes" = "api/probes.md" },
         { "RF" = "api/rf.md" },
@@ -57,7 +56,8 @@ nav = [
         { "CLI" = "api/python/cli.md" },
         { "MATLAB Worker" = "api/python/matlab_worker.md" },
         { "Motor Controller" = "api/python/motor_controller.md" },
-        { "UDP Control" = "api/python/udp_control.md" },
+        { "Remote Control Client" = "api/python/client.md" },
+        { "Remote Control Server" = "api/python/remote_control.md" },
     ]},
     { "Community" = "contributing.md" },
     { "Citing" = "citing.md" },

@@ -56,7 +56,7 @@ Startup-only controls are sent to MATLAB through the worker launch config (`effu
 
 ## Save State
 
-Whether EchoFrame writes data to disk is controlled by a combination of the napari save button, the type of data to save (BF, PDI, RF, timestamps), and optionally by [mpep](https://github.com/cortex-lab/mpep)-compatible UDP messages.
+Whether EchoFrame writes data to disk is controlled by a combination of the napari save button, and the type of data to save (BF, PDI, RF, timestamps). The remote control's `record_start` and `record_stop` commands press that same button.
 
 ### Manual control
 
@@ -64,11 +64,13 @@ The effective save flag is `save_to_disk` from `cf_cmd`. The four save-type flag
 
 When `save_to_disk` and at least one type flag are active, `processRuntimeControl` calls EchoFrame's `init_storage` via `re-init storage` to create a new experiment folder and configure file writers. When saving is turned off it calls `re-init storage` with inactive specs to flush and close writers. This re-init takes effect on the next `echoframe_mex('process', ...)` call in Process 2.
 
-### UDP control
+### Remote control
 
-`BlockStart` is the trigger that can start recording: on the first `BlockStart`, Python validates metadata/collision state, writes `save_to_disk=1`, waits for MATLAB to acknowledge `save_req_id`, and only then echoes `BlockStart`. Later `BlockStart` packets are echoed immediately. `ExpEnd` or `ExpInterrupt` sends `save_to_disk=0` and clears UDP session state.
+`effusive.napari.remote_control` listens on a local TCP port for the whole life of the window and runs each command on the Qt main thread, through the same controls and handlers as a click. A command therefore meets the same locks, checks and refusals as the user, and the window shows what it did. Commands that take time (`wait`, `record_start`, `stack_start`) answer when a timer sees the state they wait for, so the window never blocks on them.
 
-UDP-triggered recording uses the same save command path as manual recording; the only UDP-specific behavior is that metadata is applied from the `BlockStart` payload before the first start command.
+Two rules keep a program from doing what a person would be asked about. No command opens a dialog: where the window asks for a confirmation (stopping while recording, homing the motor), the command needs `confirm=true`. And `voltage_v` stops at the remote voltage limit of the Processing panel, which only the window can change and which starts at the lowest voltage at every launch.
+
+Effusive no longer speaks [mpep](https://github.com/cortex-lab/mpep). A rig that starts recordings from mpep UDP messages needs a bridge that translates them into `record_start` and `record_stop` through `effusive.client`.
 
 ### One-frame delay
 

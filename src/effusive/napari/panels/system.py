@@ -16,7 +16,6 @@ from qtpy.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -87,22 +86,6 @@ class SystemPanel(QWidget):
         self._simulate_checkbox.toggled.connect(self._on_simulate_mode_changed)
         startup_form.addRow("Acquisition:", self._simulate_checkbox)
 
-        self._udp_enable_checkbox = QCheckBox("Enable UDP control server")
-        self._udp_enable_checkbox.setChecked(widget._config.system.udp_control_enabled)
-        self._udp_enable_checkbox.setToolTip(
-            "Run the mpep-compatible UDP control server in napari while acquisition is active."
-        )
-        self._udp_enable_checkbox.toggled.connect(self._on_udp_enable_changed)
-        startup_form.addRow("UDP control:", self._udp_enable_checkbox)
-
-        self._udp_port_spinbox = QSpinBox()
-        self._udp_port_spinbox.setRange(1, 65535)
-        self._udp_port_spinbox.setValue(int(widget._config.system.udp_control_port))
-        self._udp_port_spinbox.setToolTip(
-            "UDP port for the napari-side control server."
-        )
-        self._udp_port_spinbox.valueChanged.connect(self._on_udp_port_changed)
-        startup_form.addRow("UDP port:", self._udp_port_spinbox)
         layout.addWidget(startup_group)
 
         paths_group = QGroupBox("System paths")
@@ -248,8 +231,6 @@ class SystemPanel(QWidget):
             Whether the controls should be locked (disabled).
         """
         self._simulate_checkbox.setEnabled(not locked)
-        self._udp_enable_checkbox.setEnabled(not locked)
-        self._udp_port_spinbox.setEnabled(not locked)
         self._vantage_root_edit.setEnabled(not locked)
         self._echoframe_mex_root_edit.setEnabled(not locked)
 
@@ -280,8 +261,6 @@ class SystemPanel(QWidget):
         """
         if self._widget._run_button_state == "ready":
             self._simulate_checkbox.setEnabled(not locked)
-            self._udp_enable_checkbox.setEnabled(not locked)
-            self._udp_port_spinbox.setEnabled(not locked)
             self._vantage_root_edit.setEnabled(not locked)
             self._echoframe_mex_root_edit.setEnabled(not locked)
 
@@ -432,28 +411,6 @@ class SystemPanel(QWidget):
             Whether simulation mode should be enabled.
         """
         self._widget._config.system.simulate_mode = bool(checked)
-        cf_config.save_config(self._widget._config)
-
-    def _on_udp_enable_changed(self, checked: bool) -> None:
-        """Persist a startup UDP-control toggle.
-
-        Parameters
-        ----------
-        checked : bool
-            Whether UDP control should be enabled.
-        """
-        self._widget._config.system.udp_control_enabled = bool(checked)
-        cf_config.save_config(self._widget._config)
-
-    def _on_udp_port_changed(self, value: int) -> None:
-        """Persist the UDP-control port value.
-
-        Parameters
-        ----------
-        value : int
-            UDP port number.
-        """
-        self._widget._config.system.udp_control_port = int(value)
         cf_config.save_config(self._widget._config)
 
     def _on_vantage_root_changed(self, text: str) -> None:

@@ -35,7 +35,7 @@ from qtpy.QtWidgets import (
 
 from effusive import config as cf_config
 from effusive import shared_memory
-from effusive.napari import controls, preflight
+from effusive.napari import controls, preflight, remote_control, runtime
 from effusive.napari import crop as crop_helpers
 from effusive.napari import stack as stack_helpers
 from effusive.napari import worker as worker_runtime
@@ -150,9 +150,6 @@ class EffusiveWidget(QWidget):
         # Runtime flags
         self._run_button_state = "ready"
         self._save_active = False
-        self._udp_server = None
-        self._pending_udp_metadata: tuple[str, str, int] | None = None
-        self._pending_udp_error: str | None = None
         # Reason of the last worker failure, shown when the worker exits.
         self._worker_failure: str | None = None
         self._stack_failure: str | None = None
@@ -198,7 +195,23 @@ class EffusiveWidget(QWidget):
         )
         QTimer.singleShot(0, self._restore_dock_size_policy)
         QTimer.singleShot(0, self._setup_dock_title)
+        self._start_remote_control()
         QTimer.singleShot(0, lambda: crop_helpers.configure_crop_layer_controls(self))
+
+    def _start_remote_control(self) -> None:
+        """Listen for remote commands, and say in the console whether it worked."""
+        self._remote_control = remote_control.RemoteControlServer(self)
+        port = self._config.system.remote_control_port
+        ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
+        if self._remote_control.listen(port):
+            message = f"Remote control listening on 127.0.0.1:{port}."
+        else:
+            message = (
+                f"Remote control unavailable on port {port}: "
+                f"{self._remote_control.error()}"
+            )
+        self._log_queue.put(f"[{ts}] [viewer] {message}\n")
+        runtime.drain_log(self)
 
     def _restore_dock_size_policy(self) -> None:
         """Keep the widget and its enclosing dock filling the available height.

@@ -78,7 +78,6 @@ def test_stop_and_close_reap_workers(
             _worker=process,
             _stop_deadline=None,
             _stop_forced=False,
-            _udp_server=None,
             _timer=None,
             _log_queue=queue.Queue(),
             _log_file=None,

@@ -18,6 +18,7 @@ import platformdirs
 import tomli_w
 
 from effusive import txrx_timing
+from effusive.client import DEFAULT_PORT
 
 if TYPE_CHECKING:
     from effusive.napari.widget import EffusiveWidget
@@ -85,10 +86,8 @@ class SystemConfig:
         Optional EchoFrame runtime-MEX files directory override.
     simulate_mode : bool
         Whether simulate mode is on at startup.
-    udp_control_enabled : bool
-        Whether the napari-side UDP control server starts with acquisition.
-    udp_control_port : int
-        UDP port used by the napari-side UDP control server.
+    remote_control_port : int
+        Local TCP port of the remote control, see `effusive.client`.
     rf_clipping_level : int
         Stored RF sample value at which the A/D converter saturates, at a receive
         apodization of 1. The RF snapshot marks values at or above it as clipped.
@@ -113,8 +112,7 @@ class SystemConfig:
     vantage_root: str = ""
     echoframe_mex_root: str = ""
     simulate_mode: bool = True
-    udp_control_enabled: bool = True
-    udp_control_port: int = 1025
+    remote_control_port: int = DEFAULT_PORT
     rf_clipping_level: int = 16384
     dma_bandwidth_gib_s: float = 4.9
     probes_without_id_chip: list[str] = field(default_factory=list)
@@ -328,6 +326,9 @@ def _config_from_dict(data: dict, *, saved: bool = False) -> EffusiveConfig:
     system_data.update(data.get("system", {}))
     # MATLAB's location now belongs to the installed Engine, not saved settings.
     system_data.pop("matlab_root", None)
+    # The UDP server left with mpep, which a separate bridge now speaks.
+    system_data.pop("udp_control_enabled", None)
+    system_data.pop("udp_control_port", None)
 
     acquisition_data = dict(default_data["acquisition"])
     acquisition_data.update(data["acquisition"])
@@ -391,8 +392,7 @@ def _config_to_dict(config: EffusiveConfig) -> dict:
             "vantage_root": config.system.vantage_root,
             "echoframe_mex_root": config.system.echoframe_mex_root,
             "simulate_mode": config.system.simulate_mode,
-            "udp_control_enabled": config.system.udp_control_enabled,
-            "udp_control_port": config.system.udp_control_port,
+            "remote_control_port": config.system.remote_control_port,
             "rf_clipping_level": config.system.rf_clipping_level,
             "dma_bandwidth_gib_s": config.system.dma_bandwidth_gib_s,
             "probes_without_id_chip": config.system.probes_without_id_chip,
@@ -588,10 +588,6 @@ def update_config_from_widget(widget: "EffusiveWidget") -> None:
 
     if hasattr(widget, "_system_panel"):
         cfg.system.simulate_mode = widget._system_panel._simulate_checkbox.isChecked()
-        cfg.system.udp_control_enabled = (
-            widget._system_panel._udp_enable_checkbox.isChecked()
-        )
-        cfg.system.udp_control_port = widget._system_panel._udp_port_spinbox.value()
     if hasattr(widget, "_sequence_panel"):
         cfg.system.default_probe = widget._sequence_panel._probe_combo.currentText()
     if hasattr(widget, "_system_panel"):

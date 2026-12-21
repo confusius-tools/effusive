@@ -57,7 +57,7 @@ hardware smoke flows: run/stop, freeze/resume, recording, crop, and z-stack.
 
 ```text
 src/effusive/        # Python package, CLI, config, MATLAB worker, napari plugin
-src/effusive/napari/ # UI panels, commands, runtime state, UDP control, worker logic
+src/effusive/napari/ # UI panels, commands, runtime state, remote control, worker logic
 src/effusive/assets/ # icons and packaged UI assets
 +effusive/           # MATLAB package used by VSX/acquisition
 +effusive/+bids/     # BIDS names, directories, tables

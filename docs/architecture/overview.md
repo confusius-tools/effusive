@@ -25,7 +25,7 @@ flowchart LR
     F -->|calls each buffer| E
     E -->|RF input| G[EchoFrame mex]
     G -->|B-mode / PDI| E
-    H[mpep-compatible UDP sender\nhttps://github.com/cortex-lab/mpep] -->|start / stop| E
+    H[effusive.client\nscript, agent or terminal] -->|remote control| A
 ```
 
 ## Per-Buffer Processing Shape

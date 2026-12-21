@@ -82,11 +82,11 @@ Complete reference documentation for the EffUSIve API.
 
     Subprocess that runs the MATLAB engine and drives the VSX acquisition loop.
 
-- **[:lucide-radio: UDP Control](python/udp_control.md)**
+- **[:lucide-radio: Remote Control](python/client.md)**
 
     ---
 
-    Python-side UDP server for [mpep](https://github.com/cortex-lab/mpep)-compatible experiment control.
+    Client for driving a running Effusive from another program, and the [server](python/remote_control.md) behind it.
 
 - **[:lucide-move-3d: Motor Controller](python/motor_controller.md)**
 

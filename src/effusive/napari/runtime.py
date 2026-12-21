@@ -8,7 +8,7 @@ import time
 from typing import TYPE_CHECKING
 
 import numpy as np
-from napari.utils.notifications import show_error, show_info, show_warning
+from napari.utils.notifications import show_info, show_warning
 
 from effusive import config as cf_config
 from effusive import shared_memory
@@ -58,32 +58,6 @@ def _restore_crop_shape(widget: "EffusiveWidget") -> None:
         )
     except Exception:
         pass
-
-
-def apply_pending_udp_metadata(widget: "EffusiveWidget") -> None:
-    """Apply any queued UDP metadata update on the main Qt thread.
-
-    Parameters
-    ----------
-    widget : EffusiveWidget
-        Widget instance owning the metadata controls and pending UDP state.
-
-    Returns
-    -------
-    None
-        Updates metadata controls, previews, and config state in place.
-    """
-    pending = widget._pending_udp_metadata
-    if pending is None:
-        return
-    widget._pending_udp_metadata = None
-    subject, session, run_index = pending
-    mp = widget._metadata_panel
-    mp._subject_edit.setText(subject)
-    mp._session_edit.setText(session)
-    mp._run_spinbox.setValue(int(run_index))
-    mp.refresh_previews()
-    controls.refresh_control_locks(widget)
 
 
 def drain_log(widget: "EffusiveWidget") -> None:
@@ -271,15 +245,6 @@ def handle_worker_exit(widget: "EffusiveWidget") -> bool:
     return True
 
 
-def _flush_pending_udp_error(widget: "EffusiveWidget") -> None:
-    """Show any pending UDP collision/error notification on the UI thread."""
-    message = widget._pending_udp_error
-    if not message:
-        return
-    widget._pending_udp_error = None
-    show_error(message)
-
-
 def handle_timer_tick(widget: "EffusiveWidget") -> None:
     """Process one timer tick for shared-memory polling and display updates.
 
@@ -294,8 +259,6 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
     None
         This helper mutates widget runtime state and layers in place.
     """
-    _flush_pending_udp_error(widget)
-    apply_pending_udp_metadata(widget)
     drain_log(widget)
 
     if worker_module.poll_stop(widget) or handle_worker_exit(widget):
