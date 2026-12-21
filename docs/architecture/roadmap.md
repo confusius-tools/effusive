@@ -27,7 +27,7 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 | 1 | [Receive ring and RF queue depth](#1-receive-ring-and-rf-queue-depth) | **Done**, tested on hardware; page-locking the ring up front is proposed upstream |
 | 2 | [RF integrity checking](#2-rf-integrity-checking) | Layer 1 **done**, tested on hardware; layers 2 and 3 designed |
 | 3 | [Pre-flight budget and drive benchmark](#3-pre-flight-budget-and-drive-benchmark) | Tiers 0, 1 and 2 **done**, tested on hardware; the drive rate is not used by tier 1 yet |
-| 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | **Done**, tested on hardware; the depth cap is still to test on hardware |
+| 4 | [Quantized TX/RX period](#4-quantized-txrx-period) | **Done**, tested on hardware |
 | 5 | [Storage backend: io_uring, padding, O_DIRECT](#5-storage-backend) | Needs a Linux benchmark |
 | 6 | [Zarr sink](#6-zarr-sink) | Designed, needs EchoFrame change |
 | 7 | [Write benchmark](#7-write-benchmark) | **Done**, tested on hardware |
@@ -851,6 +851,22 @@ registration or display is a decision for the users of the images.
 - A separate "Beamforming" group is not worth it with so few controls.
 
 ## Open questions
+
+- Who holds the motor's serial port. Windows gives a port to one program. Python holds
+  it to home and jog, and closes it when a z-stack starts; MATLAB then opens it inside
+  the acquisition callback, which took 754 ms on 2026-12-21 and delayed the hardware by
+  55 ms, before the first slice settles. MATLAB keeps it until VSX exits, so a jog
+  after a z-stack in the same run probably fails (not yet checked). The stall is
+  accepted for now. For multi-plane functional recordings, where the motor moves many
+  times within a recording:
+    - MATLAB holding the port for the whole run is ruled out: a jog during the run
+      would go through the callback and wait up to an ensemble, about 1 s for long
+      ensembles.
+    - Python holding it always is the starting point. MATLAB writes the target plane to
+      shared memory at the end of a plane's ensemble and waits for Python to report the
+      motor there; Python adds only its polling interval. A plane change has to wait
+      for the callback whoever holds the port, unless a Vantage trigger output drives
+      the motor controller directly.
 
 - Writes on a nearly full drive. Saving to a nearly full drive delayed the acquisition.
   The likely cause is the drive's write cache, which consumer drives carve out of free
