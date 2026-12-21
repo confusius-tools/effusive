@@ -34,6 +34,22 @@ Vantage and EchoFrame paths are saved automatically, so you only need to enter t
 once unless those installations move. **You do not need an environment file or environment variables.** EffUSIve
 also detects its own repository root automatically.
 
+## Measure the DMA link
+
+The **DMA link** group of the **System** panel shows how fast the link from the
+Verasonics hardware to the host carries the RF. It caps the depth, and the pre-flight
+checks every sequence against it. Until it is measured, EffUSIve assumes 4.9 GiB/s,
+what a Vantage 128 carried in December 2026.
+
+With simulation off and the selected probe connected, press **Measure**. EffUSIve
+acquires for about 20 s without transmitting, with a sequence that asks for more RF
+than the link carries, and saves the rate the hardware sustains with the date. Press
+**Stop** to cancel. If processing, not the link, set the pace, or the link carried
+all the sequence asked for, the result is only a lower bound and the setting is left
+as it was. Measure again after moving the Vantage to another slot or host, or after
+changing the transducer adapter: a 260-D splitting a 128-channel array carries about
+half as much.
+
 !!! warning "Before using acquisition hardware"
     EffUSIve is in alpha. Valid paths do not guarantee that your hardware setup is
     compatible; contact the maintainers before experimenting on your system.

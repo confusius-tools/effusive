@@ -37,7 +37,7 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 | 11 | [Reconstruction and clutter-filter parameters](#11-reconstruction-and-clutter-filter-parameters) | Idea |
 
 The hardware results are in the [test plan](hardware-test-plan.md#results). Next:
-measuring the DMA link automatically ([workstream 7](#dma)), page-locking the ring up
+running the DMA measurement on hardware ([workstream 7](#dma)), page-locking the ring up
 front, then 5/6 and 8.
 
 ## 1. Receive ring and RF queue depth
@@ -632,12 +632,17 @@ The Verasonics host link is a hardware limit, modelled by one setting:
   repeats and 67 µs, a 1.65 GiB ensemble took 333 ms to arrive instead of 301.5 ms,
   with MATLAB waiting 94 ms for each one and processing for 240 ms, so the link, not
   the GPU, was the limit. The Vantage's four channel boards are each PCIe Gen 2 x4.
-- **Next: measure it automatically.** A calibration of about 20 s from the System
-  panel: a VSX sequence with zero transmit apodization asks for more than the link
-  carries, at a realistic transfer size (1 to 2 GiB per ensemble), with processing
-  that only marks each ensemble done. The bandwidth is the bytes per ensemble over the
-  interval between their time tags, and is stored per machine like the system test
-  verdict.
+- **Measured from the System panel** (`effusive.dma_calibration`, run by
+  `effusive.napari.dma_link`). The Measure button runs the normal acquisition for
+  about 20 s with zero transmit apodization and a sequence that asks for about
+  7.3 GiB/s: the deepest receive window that fits 100 us, with about 1 GiB ensembles
+  and nothing recorded. The viewer already reads the frame counter and the time tag of
+  each ensemble, so the bandwidth is the RF of the ensembles between two it read over
+  the time between their tags, without the first three while the ring fills. It is
+  saved, rounded down, with the date, only when the link set the pace: the period was
+  more than 5% above the nominal one, and MATLAB waited for the ensembles for at
+  least 10% of it. Otherwise it is reported as a lower bound. Not yet run on
+  hardware.
 - **Ring replay**: the DMA time delays the arrival of each ensemble, so it lengthens
   how long a buffer is held. It is not added to the processing time, because the
   transfer overlaps the next acquisition.

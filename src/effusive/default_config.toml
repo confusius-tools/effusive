@@ -9,6 +9,7 @@ simulate_mode = true
 remote_control_port = 18861
 rf_clipping_level = 16384
 dma_bandwidth_gib_s = 4.9
+dma_bandwidth_measured_on = ""
 probes_without_id_chip = []
 
 [probe_defaults.L22-14v]

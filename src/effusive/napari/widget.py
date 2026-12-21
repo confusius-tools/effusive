@@ -35,7 +35,7 @@ from qtpy.QtWidgets import (
 
 from effusive import config as cf_config
 from effusive import shared_memory
-from effusive.napari import controls, preflight, remote_control, runtime
+from effusive.napari import controls, dma_link, preflight, remote_control, runtime
 from effusive.napari import crop as crop_helpers
 from effusive.napari import stack as stack_helpers
 from effusive.napari import worker as worker_runtime
@@ -110,6 +110,7 @@ class EffusiveWidget(QWidget):
         self._last_frame = -1
         self._frame_display_offset = 0
         self._saving_published = False
+        self._dma_measurement: dma_link.MeasurementRun | None = None
         self._count_restarts_after_frame: int | None = None
         self._pending_display_frame_reset = False
         self._pending_stack_resume_frame_reset = False
@@ -674,6 +675,11 @@ class EffusiveWidget(QWidget):
             ) and not self._confirm_stop_while_recording():
                 return
             worker_runtime.stop_acquisition(self)
+
+    def measure_dma_link(self) -> None:
+        """Start the DMA link measurement from the System panel."""
+        if self._run_button_state == "ready":
+            dma_link.start_measurement(self, _WORKER, TIMER_MS)
 
     def _confirm_stop_while_recording(self) -> bool:
         """Ask whether to shut down Effusive while a recording is in progress.

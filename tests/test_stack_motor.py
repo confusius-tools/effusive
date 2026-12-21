@@ -254,6 +254,7 @@ class MotionLockTests(unittest.TestCase):
         widget._stack_panel._stack_active = flags.get("stack", False)
         widget._stack_panel._stack_motor_homed = flags.get("homed", True)
         widget._stack_panel._stack_motor_combo.port.return_value = "COM1"
+        widget._dma_measurement = object() if flags.get("measuring") else None
         return widget
 
     def test_the_motor_moves_without_an_acquisition(self) -> None:
@@ -266,6 +267,8 @@ class MotionLockTests(unittest.TestCase):
             (self._widget("running"), "starts"),
             (self._widget("running", live=True, stack=True), "z-stack"),
             (self._widget("running", live=True, saving=True), "recording"),
+            # The DMA measurement is not a live acquisition.
+            (self._widget("running", live=True, measuring=True), "starts"),
         ):
             self.assertIn(word, stack_helpers.get_motion_lock_reason(widget))
 

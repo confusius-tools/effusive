@@ -411,9 +411,14 @@ def acquisition_live(widget: "EffusiveWidget") -> bool:
     Returns
     -------
     bool
-        True once the running acquisition has shown a frame.
+        True once the running acquisition has shown a frame, unless it measures
+        the DMA link: that sequence is not for recording or moving the motor.
     """
-    return widget._run_button_state == "running" and widget._last_frame >= 1
+    return (
+        widget._run_button_state == "running"
+        and widget._last_frame >= 1
+        and widget._dma_measurement is None
+    )
 
 
 def set_runtime_controls_enabled(widget: "EffusiveWidget", enabled: bool) -> None:

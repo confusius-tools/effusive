@@ -100,7 +100,11 @@ class SystemConfig:
         8 lanes of PCIe Gen 3; a Vantage 128 measured 4.95 GiB/s on 21 December 2026,
         hence 4.9. Halve it for a universal transducer adapter that splits the lanes
         across two connectors, such as the 260-D with a 128-channel array, and lower
-        it for a host slot with fewer lanes or an older generation.
+        it for a host slot with fewer lanes or an older generation. The Measure
+        button of the System panel measures it.
+    dma_bandwidth_measured_on : str
+        Date the bandwidth was measured on this machine, as `YYYY-MM-DD`, or empty
+        while it is the default.
     probes_without_id_chip : list of str
         Probes whose connector reports no ID although their model has one, such as
         a modified L22-14v. They must report none, like the MiniProbe, and effusive
@@ -115,6 +119,7 @@ class SystemConfig:
     remote_control_port: int = DEFAULT_PORT
     rf_clipping_level: int = 16384
     dma_bandwidth_gib_s: float = 4.9
+    dma_bandwidth_measured_on: str = ""
     probes_without_id_chip: list[str] = field(default_factory=list)
 
 
@@ -395,6 +400,7 @@ def _config_to_dict(config: EffusiveConfig) -> dict:
             "remote_control_port": config.system.remote_control_port,
             "rf_clipping_level": config.system.rf_clipping_level,
             "dma_bandwidth_gib_s": config.system.dma_bandwidth_gib_s,
+            "dma_bandwidth_measured_on": config.system.dma_bandwidth_measured_on,
             "probes_without_id_chip": config.system.probes_without_id_chip,
         },
         "probe_defaults": {

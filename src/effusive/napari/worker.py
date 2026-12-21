@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from qtpy.QtCore import QTimer
 
 from effusive import shared_memory, worker_process
-from effusive.napari import controls
+from effusive.napari import controls, dma_link
 from effusive.napari import crop as crop_helpers
 from effusive.napari import runtime as runtime_polling
 from effusive.napari import stack as stack_helpers
@@ -83,7 +83,10 @@ def build_worker_config(widget: "EffusiveWidget") -> dict:
 
 
 def start_acquisition(
-    widget: "EffusiveWidget", worker_script: str, timer_ms: int
+    widget: "EffusiveWidget",
+    worker_script: str,
+    timer_ms: int,
+    overrides: dict | None = None,
 ) -> None:
     """Start the MATLAB worker, shared memory, and polling timer.
 
@@ -95,13 +98,21 @@ def start_acquisition(
         Absolute path to the MATLAB worker entry-point script.
     timer_ms : int
         Polling interval for the frame-refresh timer in milliseconds.
+    overrides : dict, optional
+        Worker settings that replace those of the controls, as for the DMA
+        measurement. The caller checks that sequence, so the pre-flight of the
+        controls is not.
 
     Returns
     -------
     None
         This helper mutates widget state in place.
     """
-    run_ready, run_reason = controls.startup_ready(widget, fresh=True)
+    run_ready, run_reason = (
+        controls.startup_ready(widget, fresh=True)
+        if overrides is None
+        else controls.bids_startup_ready(widget)
+    )
     if not run_ready:
         ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
         widget._log_queue.put(f"[{ts}] [viewer] Start rejected: {run_reason}\n")
@@ -122,6 +133,7 @@ def start_acquisition(
     widget._stack_completion_freeze_seen = False
 
     config = build_worker_config(widget)
+    config.update(overrides or {})
     session_id = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
     run_token = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     config["sessionId"] = session_id
@@ -358,6 +370,7 @@ def finish_stop(widget: "EffusiveWidget") -> None:
     crop_helpers.set_crop_layer_editable(widget, True)
     controls.set_crop_button_state(widget, False)
     stack_helpers.refresh_stack_controls(widget)
+    dma_link.finish_measurement(widget)
 
 
 def start_worker_process(

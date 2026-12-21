@@ -2,8 +2,9 @@
 
 There is no automated hardware test suite, so every change that touches acquisition,
 storage or the time tags is checked by hand on a real system. The required steps
-passed on 18 to 21 December 2026 ([results](#results)). The two left are optional:
-step 1 needs someone at the machine, step 2 can be done remotely. For each step, **Send** lists
+passed on 18 to 21 December 2026 ([results](#results)), before the DMA measurement
+(step 1) was added; it can be started remotely. Steps 2 and 3 are optional: step 2
+needs someone at the machine, step 3 can be done remotely. For each step, **Send** lists
 what to bring back so the result can be judged without being there.
 
 ## Before you start
@@ -24,7 +25,22 @@ what to bring back so the result can be judged without being there.
   settings used (angles, ensemble size, imaging depth, transmit frequency, frame rate,
   speed of sound).
 
-## 1. TGC ramp
+## 1. DMA measurement
+
+With simulation off and the selected probe connected (no phantom needed: nothing is
+transmitted), press **Measure** in the **System** panel.
+
+1. The run stops by itself after about 20 s, and the group shows the rate and today's
+   date. On Zettabyte it should be close to 4.95 GiB/s.
+2. The log has `The DMA link carries`, and the timing summary shows MATLAB waiting for
+   the ensembles. A `lower bound` instead means the GPU or the sequence set the pace.
+3. The depth control and the pre-flight follow the new value.
+4. Press Measure again and Stop it after a few seconds: the setting is not changed,
+   and a notification says why.
+
+**Send:** the log of both runs.
+
+## 2. TGC ramp
 
 Optional. It shows at which gain a strong echo starts to clip.
 
@@ -36,7 +52,7 @@ the peak passes 100% of the clipping level.
 
 **Send:** the peak at each step.
 
-## 2. Time tags under hardware accumulation
+## 3. Time tags under hardware accumulation
 
 Optional, and a Verasonics question: effusive does not support accumulation yet.
 

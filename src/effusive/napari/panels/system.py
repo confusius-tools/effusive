@@ -137,6 +137,22 @@ class SystemPanel(QWidget):
         layout.addWidget(paths_group)
         self._refresh_path_statuses()
 
+        dma_group = QGroupBox("DMA link")
+        dma_row = QHBoxLayout(dma_group)
+        dma_row.setContentsMargins(8, 12, 8, 8)
+        self._dma_label = QLabel()
+        self._dma_label.setWordWrap(True)
+        self._dma_label.setToolTip(
+            "Bandwidth of the link that moves the RF from the Verasonics hardware to "
+            "the host. It caps the depth and the pre-flight checks against it."
+        )
+        self._dma_measure_button = QPushButton("Measure")
+        self._dma_measure_button.clicked.connect(widget.measure_dma_link)
+        dma_row.addWidget(self._dma_label, 1)
+        dma_row.addWidget(self._dma_measure_button)
+        layout.addWidget(dma_group)
+        self.refresh_dma_link()
+
         self._restore_button = QPushButton("Restore Layers")
         self._restore_button.clicked.connect(widget._setup_effusive_layers)
         layout.addWidget(self._restore_button)
@@ -233,6 +249,40 @@ class SystemPanel(QWidget):
         self._simulate_checkbox.setEnabled(not locked)
         self._vantage_root_edit.setEnabled(not locked)
         self._echoframe_mex_root_edit.setEnabled(not locked)
+        self.refresh_dma_link()
+
+    def refresh_dma_link(self, seconds_left: float | None = None) -> None:
+        """Show the DMA bandwidth, or how long its measurement has left.
+
+        Parameters
+        ----------
+        seconds_left : float, optional
+            Time left of a measurement in progress [s].
+        """
+        widget = self._widget
+        system = widget._config.system
+        measuring = widget._dma_measurement is not None
+        if measuring:
+            text = (
+                "Measuring\u2026"
+                if seconds_left is None
+                else f"Measuring\u2026 {seconds_left:.0f} s left"
+            )
+        else:
+            measured = system.dma_bandwidth_measured_on
+            text = f"{system.dma_bandwidth_gib_s:.2f} GiB/s, " + (
+                f"measured on {measured}" if measured else "default"
+            )
+        self._dma_label.setText(text)
+        idle = widget._run_button_state == "ready"
+        self._dma_measure_button.setEnabled(idle and not system.simulate_mode)
+        self._dma_measure_button.setToolTip(
+            "Turn simulation off to measure the DMA link."
+            if system.simulate_mode
+            else "Acquire for about 20 s without transmitting, asking for more RF "
+            "than the link carries, and save the rate it sustains. Needs the "
+            "selected probe connected."
+        )
 
     def set_debug_button_enabled(self, enabled: bool) -> None:
         """Enable or disable the debug-panel button.
@@ -412,6 +462,7 @@ class SystemPanel(QWidget):
         """
         self._widget._config.system.simulate_mode = bool(checked)
         cf_config.save_config(self._widget._config)
+        self.refresh_dma_link()
 
     def _on_vantage_root_changed(self, text: str) -> None:
         """Persist the Vantage root override.

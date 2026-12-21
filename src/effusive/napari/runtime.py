@@ -12,7 +12,7 @@ from napari.utils.notifications import show_info, show_warning
 
 from effusive import config as cf_config
 from effusive import shared_memory
-from effusive.napari import controls, integrity, rf_clipping
+from effusive.napari import controls, dma_link, integrity, rf_clipping
 from effusive.napari import stack as stack_helpers
 from effusive.napari import worker as worker_module
 
@@ -283,6 +283,7 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
         ) = widget._shared_memory_reader.read_meta()
     except Exception:
         return
+    dma_link.observe_frame(widget, int(frame_counter), float(ensemble_time_s))
 
     previous_save_active = widget._save_active
     previous_stack_active = widget._stack_panel._stack_active
