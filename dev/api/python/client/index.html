@@ -12,36 +12,36 @@
         <meta name="author" content="Samuel Le Meur-Diebolt">
       
       
-        <link rel="canonical" href="https://confusius.tools/effusive/dev/api/udp/">
+        <link rel="canonical" href="https://confusius.tools/effusive/dev/api/python/client/">
       
       
-        <link rel="prev" href="../sequences/">
+        <link rel="prev" href="../motor_controller/">
       
       
-        <link rel="next" href="../vantage/">
+        <link rel="next" href="../remote_control/">
       
       
         
       
       
-      <link rel="icon" href="../../../shared-assets/023854c43fc4b25b795ee4951c8019e3de0593ffeb6f918b5d1f2a9b47a57cfe.png">
+      <link rel="icon" href="../../../assets/images/favicon.png">
       <meta name="generator" content="zensical-0.0.66">
     
     
       
-        <title>UDP - EffUSIve</title>
+        <title>Remote Control Client - EffUSIve</title>
       
     
     
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.1502b751.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.1502b751.min.css">
       
         
           
         
-        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.812a03bb.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.812a03bb.min.css">
       
       
 
@@ -60,9 +60,9 @@
       
     
     
-      <link rel="stylesheet" href="../../stylesheets/extra.css">
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
 
@@ -87,7 +87,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#effusivenapariudp_control" class="md-skip">
+        <a href="#effusiveclient" class="md-skip">
           Skip to content
         </a>
       
@@ -105,7 +105,7 @@
 
 <header class="md-header" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="EffUSIve" class="md-header__button md-logo" aria-label="EffUSIve" data-md-component="logo">
+    <a href="../../.." title="EffUSIve" class="md-header__button md-logo" aria-label="EffUSIve" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -125,7 +125,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              UDP
+              Remote Control Client
             
           </span>
         </div>
@@ -209,7 +209,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../.." class="md-tabs__link">
+      <a href="../../.." class="md-tabs__link">
         
   
   Home
@@ -252,7 +252,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../user-guide/getting-started/" class="md-tabs__link">
+        <a href="../../../user-guide/getting-started/" class="md-tabs__link">
           
   
   User Guide
@@ -288,10 +288,52 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/overview/" class="md-tabs__link">
+        <a href="../../../architecture/overview/" class="md-tabs__link">
           
   
   Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  MATLAB API
 
         </a>
       </li>
@@ -311,8 +353,6 @@
       
         
           
-        
-      
         
       
         
@@ -337,46 +377,6 @@
         <a href="../" class="md-tabs__link">
           
   
-  MATLAB API
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
-  
-    
-      
-      
-        
-          
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-    
-      <li class="md-tabs__item">
-        <a href="../python/" class="md-tabs__link">
-          
-  
   Python API
 
         </a>
@@ -391,7 +391,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../contributing/" class="md-tabs__link">
+      <a href="../../../contributing/" class="md-tabs__link">
         
   
   Community
@@ -407,7 +407,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../citing/" class="md-tabs__link">
+      <a href="../../../citing/" class="md-tabs__link">
         
   
   Citing
@@ -439,7 +439,7 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="EffUSIve" class="md-nav__button md-logo" aria-label="EffUSIve" data-md-component="logo">
+    <a href="../../.." title="EffUSIve" class="md-nav__button md-logo" aria-label="EffUSIve" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -469,7 +469,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../.." class="md-nav__link">
+      <a href="../../.." class="md-nav__link">
         
   
   
@@ -570,7 +570,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/getting-started/" class="md-nav__link">
+      <a href="../../../user-guide/getting-started/" class="md-nav__link">
         
   
   
@@ -597,7 +597,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/installation/" class="md-nav__link">
+      <a href="../../../user-guide/installation/" class="md-nav__link">
         
   
   
@@ -624,7 +624,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/configuration/" class="md-nav__link">
+      <a href="../../../user-guide/configuration/" class="md-nav__link">
         
   
   
@@ -651,7 +651,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/first-acquisition/" class="md-nav__link">
+      <a href="../../../user-guide/first-acquisition/" class="md-nav__link">
         
   
   
@@ -678,7 +678,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/controls/" class="md-nav__link">
+      <a href="../../../user-guide/controls/" class="md-nav__link">
         
   
   
@@ -705,7 +705,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/recording/" class="md-nav__link">
+      <a href="../../../user-guide/recording/" class="md-nav__link">
         
   
   
@@ -732,7 +732,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/experiment-control/" class="md-nav__link">
+      <a href="../../../user-guide/experiment-control/" class="md-nav__link">
         
   
   
@@ -759,7 +759,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/z-stacks/" class="md-nav__link">
+      <a href="../../../user-guide/z-stacks/" class="md-nav__link">
         
   
   
@@ -786,7 +786,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/confusius/" class="md-nav__link">
+      <a href="../../../user-guide/confusius/" class="md-nav__link">
         
   
   
@@ -813,7 +813,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../user-guide/troubleshooting/" class="md-nav__link">
+      <a href="../../../user-guide/troubleshooting/" class="md-nav__link">
         
   
   
@@ -915,7 +915,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../architecture/overview/" class="md-nav__link">
+      <a href="../../../architecture/overview/" class="md-nav__link">
         
   
   
@@ -944,7 +944,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../architecture/event-timeline/" class="md-nav__link">
+      <a href="../../../architecture/event-timeline/" class="md-nav__link">
         
   
   
@@ -973,7 +973,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../architecture/shared-memory/" class="md-nav__link">
+      <a href="../../../architecture/shared-memory/" class="md-nav__link">
         
   
   
@@ -1002,7 +1002,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../architecture/runtime-control/" class="md-nav__link">
+      <a href="../../../architecture/runtime-control/" class="md-nav__link">
         
   
   
@@ -1031,7 +1031,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../architecture/roadmap/" class="md-nav__link">
+      <a href="../../../architecture/roadmap/" class="md-nav__link">
         
   
   
@@ -1060,7 +1060,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../architecture/hardware-test-plan/" class="md-nav__link">
+      <a href="../../../architecture/hardware-test-plan/" class="md-nav__link">
         
   
   
@@ -1068,6 +1068,301 @@
     
   
   Hardware Test Plan
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  MATLAB API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  MATLAB API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sequences/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Sequences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../vantage/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-cpu" viewBox="0 0 24 24"><path d="M12 20v2M12 2v2M17 20v2M17 2v2M2 12h2M2 17h2M2 7h2M20 12h2M20 17h2M20 7h2M7 20v2M7 2v2"/><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Vantage
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../probes/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-mic-vocal" viewBox="0 0 24 24"><path d="m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12"/><path d="M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2s-2.775-3.369-1.5-4.5"/><circle cx="16" cy="7" r="5"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Probes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rf/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-audio-waveform" viewBox="0 0 24 24"><path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  RF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../utilities/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Utilities
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../motor/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Motor Control
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../gui/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-app-window" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M10 4v4M2 8h20M6 4v4"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  GUI
 
     
   </span>
@@ -1117,8 +1412,6 @@
       
         
       
-        
-      
     
     
     
@@ -1135,7 +1428,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -1143,12 +1436,12 @@
               
   
   
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
   
   <span class="md-ellipsis">
     
   
-  MATLAB API
+  Python API
 
     
   </span>
@@ -1158,19 +1451,19 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-            <label class="md-nav__title" for="__nav_4">
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_5">
               <span class="md-nav__icon md-icon"></span>
               
   
-  MATLAB API
+  Python API
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
@@ -1184,16 +1477,132 @@
   
   
     <li class="md-nav__item">
-      <a href="../sequences/" class="md-nav__link">
+      <a href="../config/" class="md-nav__link">
         
   
   
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
   
   <span class="md-ellipsis">
     
   
-  Sequences
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shared_memory/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Shared Memory
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-terminal" viewBox="0 0 24 24"><path d="M12 19h8M4 17l6-6-6-6"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matlab_worker/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-cpu" viewBox="0 0 24 24"><path d="M12 20v2M12 2v2M17 20v2M17 2v2M2 12h2M2 17h2M2 7h2M20 12h2M20 17h2M20 7h2M7 20v2M7 2v2"/><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  MATLAB Worker
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../motor_controller/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Motor Controller
 
     
   </span>
@@ -1231,7 +1640,7 @@
   <span class="md-ellipsis">
     
   
-  UDP
+  Remote Control Client
 
     
   </span>
@@ -1250,7 +1659,7 @@
   <span class="md-ellipsis">
     
   
-  UDP
+  Remote Control Client
 
     
   </span>
@@ -1276,22 +1685,22 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control" class="md-nav__link">
+  <a href="#effusive.client" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;udp_control
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;client
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="udp_control">
+    <nav class="md-nav" aria-label="client">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.UdpControlServer" class="md-nav__link">
+  <a href="#effusive.client.DEFAULT_PORT" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;UdpControlServer
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;DEFAULT_PORT
       </span>
     </span>
   </a>
@@ -1299,10 +1708,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.start_udp_control_server" class="md-nav__link">
+  <a href="#effusive.client.EffusiveClient" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;start_udp_control_server
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;EffusiveClient
       </span>
     </span>
   </a>
@@ -1310,10 +1719,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.stop_udp_control_server" class="md-nav__link">
+  <a href="#effusive.client.EffusiveError" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;stop_udp_control_server
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;EffusiveError
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#effusive.client.main" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;main
       </span>
     </span>
   </a>
@@ -1341,416 +1761,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../vantage/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-cpu" viewBox="0 0 24 24"><path d="M12 20v2M12 2v2M17 20v2M17 2v2M2 12h2M2 17h2M2 7h2M20 12h2M20 17h2M20 7h2M7 20v2M7 2v2"/><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  Vantage
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../probes/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-mic-vocal" viewBox="0 0 24 24"><path d="m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12"/><path d="M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2s-2.775-3.369-1.5-4.5"/><circle cx="16" cy="7" r="5"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  Probes
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../rf/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-audio-waveform" viewBox="0 0 24 24"><path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  RF
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../utilities/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  Utilities
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../motor/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  Motor Control
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../gui/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-app-window" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M10 4v4M2 8h20M6 4v4"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  GUI
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-            </ul>
-          </nav>
-        
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-          
-        
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="../python/" class="md-nav__link ">
-              
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  Python API
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_5">
-              <span class="md-nav__icon md-icon"></span>
-              
-  
-  Python API
-
-            </label>
-            <ul class="md-nav__list" data-md-scrollfix>
-              
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../python/config/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  Configuration
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../python/shared_memory/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  Shared Memory
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../python/cli/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-terminal" viewBox="0 0 24 24"><path d="M12 19h8M4 17l6-6-6-6"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  CLI
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../python/matlab_worker/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-cpu" viewBox="0 0 24 24"><path d="M12 20v2M12 2v2M17 20v2M17 2v2M2 12h2M2 17h2M2 7h2M20 12h2M20 17h2M20 7h2M7 20v2M7 2v2"/><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  MATLAB Worker
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../python/motor_controller/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  Motor Controller
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../python/udp_control/" class="md-nav__link">
+      <a href="../remote_control/" class="md-nav__link">
         
   
   
@@ -1759,7 +1770,7 @@
   <span class="md-ellipsis">
     
   
-  UDP Control
+  Remote Control Server
 
     
   </span>
@@ -1787,7 +1798,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../contributing/" class="md-nav__link">
+      <a href="../../../contributing/" class="md-nav__link">
         
   
   
@@ -1813,7 +1824,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../citing/" class="md-nav__link">
+      <a href="../../../citing/" class="md-nav__link">
         
   
   
@@ -1873,22 +1884,22 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control" class="md-nav__link">
+  <a href="#effusive.client" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;udp_control
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;client
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="udp_control">
+    <nav class="md-nav" aria-label="client">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.UdpControlServer" class="md-nav__link">
+  <a href="#effusive.client.DEFAULT_PORT" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;UdpControlServer
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;DEFAULT_PORT
       </span>
     </span>
   </a>
@@ -1896,10 +1907,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.start_udp_control_server" class="md-nav__link">
+  <a href="#effusive.client.EffusiveClient" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;start_udp_control_server
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;EffusiveClient
       </span>
     </span>
   </a>
@@ -1907,10 +1918,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.stop_udp_control_server" class="md-nav__link">
+  <a href="#effusive.client.EffusiveError" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;stop_udp_control_server
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;EffusiveError
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#effusive.client.main" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;main
       </span>
     </span>
   </a>
@@ -1947,7 +1969,7 @@
   
   
     <li class="md-path__item">
-      <a href="../.." class="md-path__link">
+      <a href="../../.." class="md-path__link">
         
   
   <span class="md-ellipsis">
@@ -1984,8 +2006,6 @@
       
         
       
-        
-      
     
     
     
@@ -1995,7 +2015,7 @@
           
   
   <span class="md-ellipsis">
-    MATLAB API
+    Python API
   </span>
 
         </a>
@@ -2012,7 +2032,7 @@
                 
                   
   
-    <a href="https://github.com/confusius-tools/effusive/edit/main/docs/api/udp.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+    <a href="https://github.com/confusius-tools/effusive/edit/main/docs/api/python/client.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
     </a>
@@ -2021,29 +2041,41 @@
     
       
     
-    <a href="https://github.com/confusius-tools/effusive/raw/main/docs/api/udp.md" title="View source of this page" class="md-content__button md-icon">
+    <a href="https://github.com/confusius-tools/effusive/raw/main/docs/api/python/client.md" title="View source of this page" class="md-content__button md-icon">
       
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-code-2" viewBox="0 0 24 24"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"/><path d="M14 2v5a1 1 0 0 0 1 1h5M5 16l-3 3 3 3M9 22l3-3-3-3"/></svg>
     </a>
   
 
 
-<h1 id="effusivenapariudp_control"><code>effusive.napari.udp_control</code><a class="headerlink" href="#effusivenapariudp_control" title="Permanent link">&para;</a></h1>
+<h1 id="effusiveclient"><code>effusive.client</code><a class="headerlink" href="#effusiveclient" title="Permanent link">&para;</a></h1>
 
 
 <div class="doc doc-object doc-module">
 
 
 
-<h2 id="effusive.napari.udp_control" class="doc doc-heading">
-            <span class="doc doc-object-name doc-module-name">udp_control</span>
+<h2 id="effusive.client" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">client</span>
 
 
-<a href="#effusive.napari.udp_control" class="headerlink" title="Permanent link">&para;</a></h2>
+<a href="#effusive.client" class="headerlink" title="Permanent link">&para;</a></h2>
 
     <div class="doc doc-contents first">
 
-        <p>UDP control server for mpep-compatible experiment commands.</p>
+        <p>Client for the remote control of a running Effusive.</p>
+<p>Effusive listens on the local machine only. Each request is one line of JSON,
+<code>{"command": ..., "params": {...}}</code>, answered by one line: <code>{"ok": true,
+"result": ...}</code> or <code>{"ok": false, "error": "..."}</code>. A reply that worked may carry
+<code>"warnings"</code>, the warnings the window showed meanwhile. This module needs only the
+standard library, so another program can drive Effusive with it:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">effusive.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">EffusiveClient</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">with</span> <span class="n">EffusiveClient</span><span class="p">()</span> <span class="k">as</span> <span class="n">effusive</span><span class="p">:</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">effusive</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;set&quot;</span><span class="p">,</span> <span class="n">voltage_v</span><span class="o">=</span><span class="mf">3.0</span><span class="p">)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">effusive</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;status&quot;</span><span class="p">))</span>
+</span></code></pre></div>
+<p>The same commands are available from a terminal as <code>effusive ctl</code>.</p>
 
 
 
@@ -2057,15 +2089,17 @@
 <p><span class="doc-section-title">Classes:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-          <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UdpControlServer&lt;/span&gt;
-
-
-  &lt;span class=&quot;doc doc-labels&quot;&gt;
-      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;effusive.napari.udp_control.UdpControlServer&lt;/code&gt;)" href="./#effusive.napari.udp_control.UdpControlServer">UdpControlServer</a></code></b>
+          <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;EffusiveClient&lt;/span&gt; (&lt;code&gt;effusive.client.EffusiveClient&lt;/code&gt;)" href="./#effusive.client.EffusiveClient">EffusiveClient</a></code></b>
           –
           <div class="doc-md-description">
-            <p>Threaded UDP server state.</p>
+            <p>Connection to the remote control of a running Effusive.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;EffusiveError&lt;/span&gt; (&lt;code&gt;effusive.client.EffusiveError&lt;/code&gt;)" href="./#effusive.client.EffusiveError">EffusiveError</a></code></b>
+          –
+          <div class="doc-md-description">
+            <p>Effusive refused a command; the message says why.</p>
           </div>
         </li>
     </ul>
@@ -2076,22 +2110,32 @@
 <p><span class="doc-section-title">Functions:</span></p>
     <ul>
           <li class="doc-section-item field-body">
-            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;start_udp_control_server&lt;/span&gt; (&lt;code&gt;effusive.napari.udp_control.start_udp_control_server&lt;/code&gt;)" href="./#effusive.napari.udp_control.start_udp_control_server">start_udp_control_server</a></code></b>
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;main&lt;/span&gt; (&lt;code&gt;effusive.client.main&lt;/code&gt;)" href="./#effusive.client.main">main</a></code></b>
             –
             <div class="doc-md-description">
-              <p>Start the napari-side UDP control server for one acquisition run.</p>
-            </div>
-          </li>
-          <li class="doc-section-item field-body">
-            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;stop_udp_control_server&lt;/span&gt; (&lt;code&gt;effusive.napari.udp_control.stop_udp_control_server&lt;/code&gt;)" href="./#effusive.napari.udp_control.stop_udp_control_server">stop_udp_control_server</a></code></b>
-            –
-            <div class="doc-md-description">
-              <p>Stop the napari-side UDP control server.</p>
+              <p>Run one command from the terminal and print its result as JSON.</p>
             </div>
           </li>
     </ul>
 
 
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+          <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_PORT&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;effusive.client.DEFAULT_PORT&lt;/code&gt;)" href="./#effusive.client.DEFAULT_PORT">DEFAULT_PORT</a></code></b>
+          –
+          <div class="doc-md-description">
+            <p>Port Effusive listens on unless the configuration says otherwise.</p>
+          </div>
+        </li>
+    </ul>
 
 
 
@@ -2102,6 +2146,30 @@
 
 
 
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="effusive.client.DEFAULT_PORT" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">DEFAULT_PORT</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#effusive.client.DEFAULT_PORT" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DEFAULT_PORT</span> <span class="o">=</span> <span class="mi">18861</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Port Effusive listens on unless the configuration says otherwise.</p>
+
+    </div>
+
+</div>
 
 
 
@@ -2109,48 +2177,53 @@
 
 
 
-<h3 id="effusive.napari.udp_control.UdpControlServer" class="doc doc-heading">
-            <span class="doc doc-object-name doc-class-name">UdpControlServer</span>
+<h3 id="effusive.client.EffusiveClient" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">EffusiveClient</span>
 
 
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
-  </span>
-
-<a href="#effusive.napari.udp_control.UdpControlServer" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#effusive.client.EffusiveClient" class="headerlink" title="Permanent link">&para;</a></h3>
 
 
     <div class="doc doc-contents ">
 
 
 
-        <p>Threaded UDP server state.</p>
+        <p>Connection to the remote control of a running Effusive.</p>
 
 
-<p><span class="doc-section-title">Attributes:</span></p>
+<p><span class="doc-section-title">Parameters:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-          <b><code><span title="effusive.napari.udp_control.UdpControlServer.thread">thread</span></code></b>
-              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;threading.Thread&lt;/code&gt;" href="https://docs.python.org/3/library/threading.html#threading.Thread">Thread</a></code>)
+<h4 id="effusive.client.EffusiveClient(port)" class="doc doc-heading doc-heading-parameter">              <b><code>port</code></b>
+<a href="#effusive.client.EffusiveClient(port)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>18861</code>
+)
           –
           <div class="doc-md-description">
-            <p>Background thread that processes UDP datagrams.</p>
+            <p>Port Effusive listens on, <code>remote_control_port</code> in its configuration.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
-          <b><code><span title="effusive.napari.udp_control.UdpControlServer.stop_event">stop_event</span></code></b>
-              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;threading.Event&lt;/code&gt;" href="https://docs.python.org/3/library/threading.html#threading.Event">Event</a></code>)
+<h4 id="effusive.client.EffusiveClient(timeout_s)" class="doc doc-heading doc-heading-parameter">              <b><code>timeout_s</code></b>
+<a href="#effusive.client.EffusiveClient(timeout_s)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
+                  <code>10.0</code>
+)
           –
           <div class="doc-md-description">
-            <p>Event used to request clean server shutdown.</p>
+            <p>Longest wait for a connection and for each reply [s]. A command that
+waits, such as <code>wait</code>, extends it by its own timeout.</p>
           </div>
         </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
         <li class="doc-section-item field-body">
-          <b><code><span title="effusive.napari.udp_control.UdpControlServer.socket_handle">socket_handle</span></code></b>
-              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;socket.socket&lt;/code&gt;" href="https://docs.python.org/3/library/socket.html#socket.socket">socket</a></code>)
-          –
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#OSError">OSError</a></code>
+            –
           <div class="doc-md-description">
-            <p>Bound UDP socket used for receive and echo responses.</p>
+            <p>If no Effusive listens on the port.</p>
           </div>
         </li>
     </ul>
@@ -2164,6 +2237,25 @@
 
 
 
+
+
+<p><span class="doc-section-title">Methods:</span></p>
+    <ul>
+          <li class="doc-section-item field-body">
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;call&lt;/span&gt; (&lt;code&gt;effusive.client.EffusiveClient.call&lt;/code&gt;)" href="./#effusive.client.EffusiveClient.call">call</a></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Send one command and return its result.</p>
+            </div>
+          </li>
+          <li class="doc-section-item field-body">
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;close&lt;/span&gt; (&lt;code&gt;effusive.client.EffusiveClient.close&lt;/code&gt;)" href="./#effusive.client.EffusiveClient.close">close</a></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Close the connection.</p>
+            </div>
+          </li>
+    </ul>
 
 
 
@@ -2180,6 +2272,112 @@
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="effusive.client.EffusiveClient.call" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">call</span>
+
+
+<a href="#effusive.client.EffusiveClient.call" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">call</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;command&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.client.EffusiveClient.call(command)&lt;/code&gt;)" href="./#effusive.client.EffusiveClient.call(command)">command</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="o">**</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;**params&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.client.EffusiveClient.call(**params)&lt;/code&gt;)" href="./#effusive.client.EffusiveClient.call(**params)">params</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Send one command and return its result.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h5 id="effusive.client.EffusiveClient.call(command)" class="doc doc-heading doc-heading-parameter">              <b><code>command</code></b>
+<a href="#effusive.client.EffusiveClient.call(command)" class="headerlink" title="Permanent link">&para;</a></h5>              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>Name of the command, such as <code>status</code>, <code>set</code> or <code>run</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<h5 id="effusive.client.EffusiveClient.call(**params)" class="doc doc-heading doc-heading-parameter">              <b><code>**params</code></b>
+<a href="#effusive.client.EffusiveClient.call(**params)" class="headerlink" title="Permanent link">&para;</a></h5>              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></code>, default:
+                  <code>{}</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Parameters of the command.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></code>
+          –
+          <div class="doc-md-description">
+            <p>The result Effusive returned, usually a dictionary.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;EffusiveError&lt;/span&gt; (&lt;code&gt;effusive.client.EffusiveError&lt;/code&gt;)" href="./#effusive.client.EffusiveError">EffusiveError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If Effusive refused the command.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#UserWarning">UserWarning</a></code>
+            –
+          <div class="doc-md-description">
+            <p>For each warning the Effusive window showed while the command ran.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ConnectionError">ConnectionError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If Effusive closed the connection without answering.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="effusive.client.EffusiveClient.close" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">close</span>
+
+
+<a href="#effusive.client.EffusiveClient.close" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">close</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Close the connection.</p>
+
+
+    </div>
+
+</div>
 
 
 
@@ -2189,76 +2387,68 @@
 
 </div>
 
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="effusive.napari.udp_control.start_udp_control_server" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">start_udp_control_server</span>
+<div class="doc doc-object doc-class">
 
 
-<a href="#effusive.napari.udp_control.start_udp_control_server" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">start_udp_control_server</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;widget&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.napari.udp_control.start_udp_control_server(widget)&lt;/code&gt;)" href="./#effusive.napari.udp_control.start_udp_control_server(widget)">widget</a></span><span class="p">:</span> <span class="s1">&#39;EffusiveWidget&#39;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
-</span></code></pre></div>
+
+<h3 id="effusive.client.EffusiveError" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">EffusiveError</span>
+
+
+<a href="#effusive.client.EffusiveError" class="headerlink" title="Permanent link">&para;</a></h3>
+
 
     <div class="doc doc-contents ">
-
-        <p>Start the napari-side UDP control server for one acquisition run.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <ul>
-        <li class="doc-section-item field-body">
-<h4 id="effusive.napari.udp_control.start_udp_control_server(widget)" class="doc doc-heading doc-heading-parameter">              <b><code>widget</code></b>
-<a href="#effusive.napari.udp_control.start_udp_control_server(widget)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><span title="effusive.napari.widget.EffusiveWidget">EffusiveWidget</span></code>)
-          –
-          <div class="doc-md-description">
-            <p>Widget instance owning runtime state and shared-memory command access.</p>
-          </div>
-        </li>
-    </ul>
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError">RuntimeError</a></code></p>
 
 
-<p><span class="doc-section-title">Returns:</span></p>
-    <ul>
-        <li class="doc-section-item field-body">
-              <code>None</code>
-          –
-          <div class="doc-md-description">
-            <p>This helper starts a background thread and stores it on the widget.</p>
-          </div>
-        </li>
-    </ul>
+
+        <p>Effusive refused a command; the message says why.</p>
+
+
+
+
+
+
+
+
+
+
+
+
 
 
     </div>
 
 </div>
 
+
 <div class="doc doc-object doc-function">
 
 
-<h3 id="effusive.napari.udp_control.stop_udp_control_server" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">stop_udp_control_server</span>
+<h3 id="effusive.client.main" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">main</span>
 
 
-<a href="#effusive.napari.udp_control.stop_udp_control_server" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">stop_udp_control_server</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;widget&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.napari.udp_control.stop_udp_control_server(widget)&lt;/code&gt;)" href="./#effusive.napari.udp_control.stop_udp_control_server(widget)">widget</a></span><span class="p">:</span> <span class="s1">&#39;EffusiveWidget&#39;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<a href="#effusive.client.main" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">main</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;arguments&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.client.main(arguments)&lt;/code&gt;)" href="./#effusive.client.main(arguments)">arguments</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#list">list</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Stop the napari-side UDP control server.</p>
+        <p>Run one command from the terminal and print its result as JSON.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-<h4 id="effusive.napari.udp_control.stop_udp_control_server(widget)" class="doc doc-heading doc-heading-parameter">              <b><code>widget</code></b>
-<a href="#effusive.napari.udp_control.stop_udp_control_server(widget)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><span title="effusive.napari.widget.EffusiveWidget">EffusiveWidget</span></code>)
+<h4 id="effusive.client.main(arguments)" class="doc doc-heading doc-heading-parameter">              <b><code>arguments</code></b>
+<a href="#effusive.client.main(arguments)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code>list of str</code>)
           –
           <div class="doc-md-description">
-            <p>Widget instance owning runtime state and UDP server handle.</p>
+            <p>The command, then its parameters as <code>name=value</code>. A leading
+<code>--port=N</code> selects another port.</p>
           </div>
         </li>
     </ul>
@@ -2267,10 +2457,10 @@
 <p><span class="doc-section-title">Returns:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code>None</code>
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>
           –
           <div class="doc-md-description">
-            <p>This helper requests shutdown and closes socket resources.</p>
+            <p>Exit status: 0 when Effusive accepted the command, 1 otherwise.</p>
           </div>
         </li>
     </ul>
@@ -2380,20 +2570,20 @@
       
         
         
-      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.sections","navigation.expand","navigation.path","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.tracking","toc.follow","search.highlight","content.code.copy","content.code.annotate","content.action.edit","content.action.view","content.tooltips","content.footnote.tooltips"],"redirect":null,"search":"../../assets/javascripts/workers/search.7d14d953.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"default":"latest","provider":"mike"}}</script>
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["navigation.tabs","navigation.sections","navigation.expand","navigation.path","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.tracking","toc.follow","search.highlight","content.code.copy","content.code.annotate","content.action.edit","content.action.view","content.tooltips","content.footnote.tooltips"],"redirect":null,"search":"../../../assets/javascripts/workers/search.7d14d953.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"default":"latest","provider":"mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.b7d3f789.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.b7d3f789.min.js"></script>
       
-        <script src="../../javascripts/theme.js"></script>
+        <script src="../../../javascripts/theme.js"></script>
       
-        <script src="../../javascripts/mathjax.js"></script>
+        <script src="../../../javascripts/mathjax.js"></script>
       
         <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
       
-        <script src="../../javascripts/mermaid.mjs" type="module"></script>
+        <script src="../../../javascripts/mermaid.mjs" type="module"></script>
       
-        <script src="../../javascripts/mermaid-zoom.js"></script>
+        <script src="../../../javascripts/mermaid-zoom.js"></script>
       
     
   </body>

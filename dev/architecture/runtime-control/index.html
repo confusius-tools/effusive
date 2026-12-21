@@ -24,7 +24,7 @@
         
       
       
-      <link rel="icon" href="../../../shared-assets/023854c43fc4b25b795ee4951c8019e3de0593ffeb6f918b5d1f2a9b47a57cfe.png">
+      <link rel="icon" href="../../assets/images/favicon.png">
       <meta name="generator" content="zensical-0.0.66">
     
     
@@ -327,8 +327,6 @@
       
         
       
-        
-      
     
     
     
@@ -355,6 +353,8 @@
       
         
           
+        
+      
         
       
         
@@ -1141,10 +1141,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#udp-control" class="md-nav__link">
+  <a href="#remote-control" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        UDP control
+        Remote control
       </span>
     </span>
   </a>
@@ -1361,8 +1361,6 @@
       
         
       
-        
-      
     
     
     
@@ -1437,35 +1435,6 @@
     
   
   Sequences
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../api/udp/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478M19.075 4.933a10 10 0 0 1 0 14.134M4.925 19.067a10 10 0 0 1 0-14.134M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  UDP
 
     
   </span>
@@ -1671,6 +1640,8 @@
       
         
           
+        
+      
         
       
         
@@ -1894,7 +1865,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../api/python/udp_control/" class="md-nav__link">
+      <a href="../../api/python/client/" class="md-nav__link">
         
   
   
@@ -1903,7 +1874,36 @@
   <span class="md-ellipsis">
     
   
-  UDP Control
+  Remote Control Client
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/python/remote_control/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478M19.075 4.933a10 10 0 0 1 0 14.134M4.925 19.067a10 10 0 0 1 0-14.134M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Control Server
 
     
   </span>
@@ -2090,10 +2090,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#udp-control" class="md-nav__link">
+  <a href="#remote-control" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        UDP control
+        Remote control
       </span>
     </span>
   </a>
@@ -2421,13 +2421,14 @@
 </ul>
 <p>Startup-only controls are sent to MATLAB through the worker launch config (<code>effusive.napari.setup</code>) rather than <code>cf_cmd</code>, so changing them mid-run updates UI/config state but does not reprogram the active VSX sequence.</p>
 <h2 id="save-state">Save State<a class="headerlink" href="#save-state" title="Permanent link">&para;</a></h2>
-<p>Whether EchoFrame writes data to disk is controlled by a combination of the napari save button, the type of data to save (BF, PDI, RF, timestamps), and optionally by <a href="https://github.com/cortex-lab/mpep">mpep</a>-compatible UDP messages.</p>
+<p>Whether EchoFrame writes data to disk is controlled by a combination of the napari save button, and the type of data to save (BF, PDI, RF, timestamps). The remote control's <code>record_start</code> and <code>record_stop</code> commands press that same button.</p>
 <h3 id="manual-control">Manual control<a class="headerlink" href="#manual-control" title="Permanent link">&para;</a></h3>
 <p>The effective save flag is <code>save_to_disk</code> from <code>cf_cmd</code>. The four save-type flags (<code>save_bf</code>, <code>save_pdi</code>, <code>save_rf</code>, <code>save_rf_time_tag</code>) select which outputs EchoFrame writes.</p>
 <p>When <code>save_to_disk</code> and at least one type flag are active, <code>processRuntimeControl</code> calls EchoFrame's <code>init_storage</code> via <code>re-init storage</code> to create a new experiment folder and configure file writers. When saving is turned off it calls <code>re-init storage</code> with inactive specs to flush and close writers. This re-init takes effect on the next <code>echoframe_mex('process', ...)</code> call in Process 2.</p>
-<h3 id="udp-control">UDP control<a class="headerlink" href="#udp-control" title="Permanent link">&para;</a></h3>
-<p><code>BlockStart</code> is the trigger that can start recording: on the first <code>BlockStart</code>, Python validates metadata/collision state, writes <code>save_to_disk=1</code>, waits for MATLAB to acknowledge <code>save_req_id</code>, and only then echoes <code>BlockStart</code>. Later <code>BlockStart</code> packets are echoed immediately. <code>ExpEnd</code> or <code>ExpInterrupt</code> sends <code>save_to_disk=0</code> and clears UDP session state.</p>
-<p>UDP-triggered recording uses the same save command path as manual recording; the only UDP-specific behavior is that metadata is applied from the <code>BlockStart</code> payload before the first start command.</p>
+<h3 id="remote-control">Remote control<a class="headerlink" href="#remote-control" title="Permanent link">&para;</a></h3>
+<p><code>effusive.napari.remote_control</code> listens on a local TCP port for the whole life of the window and runs each command on the Qt main thread, through the same controls and handlers as a click. A command therefore meets the same locks, checks and refusals as the user, and the window shows what it did. Commands that take time (<code>wait</code>, <code>record_start</code>, <code>stack_start</code>) answer when a timer sees the state they wait for, so the window never blocks on them.</p>
+<p>Two rules keep a program from doing what a person would be asked about. No command opens a dialog: where the window asks for a confirmation (stopping while recording, homing the motor), the command needs <code>confirm=true</code>. And <code>voltage_v</code> stops at the remote voltage limit of the Processing panel, which only the window can change and which starts at the lowest voltage at every launch.</p>
+<p>Effusive no longer speaks <a href="https://github.com/cortex-lab/mpep">mpep</a>. A rig that starts recordings from mpep UDP messages needs a bridge that translates them into <code>record_start</code> and <code>record_stop</code> through <code>effusive.client</code>.</p>
 <h3 id="one-frame-delay">One-frame delay<a class="headerlink" href="#one-frame-delay" title="Permanent link">&para;</a></h3>
 <p><code>storeEchoFrameOutput</code> (the flag passed to <code>echoframe_mex</code>) is read at the <strong>top</strong> of Process 2 and written back with the new value at the <strong>bottom</strong> of Process 3. This means the change takes effect in the next frame's Process 2 call, not the current one.</p>
 <h3 id="trigger-output">Trigger output<a class="headerlink" href="#trigger-output" title="Permanent link">&para;</a></h3>

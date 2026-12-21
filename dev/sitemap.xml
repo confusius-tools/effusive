@@ -22,6 +22,9 @@
         <loc>https://confusius.tools/effusive/dev/api/python/cli/</loc>
       </url>
       <url>
+        <loc>https://confusius.tools/effusive/dev/api/python/client/</loc>
+      </url>
+      <url>
         <loc>https://confusius.tools/effusive/dev/api/python/config/</loc>
       </url>
       <url>
@@ -31,19 +34,16 @@
         <loc>https://confusius.tools/effusive/dev/api/python/motor_controller/</loc>
       </url>
       <url>
-        <loc>https://confusius.tools/effusive/dev/api/python/shared_memory/</loc>
+        <loc>https://confusius.tools/effusive/dev/api/python/remote_control/</loc>
       </url>
       <url>
-        <loc>https://confusius.tools/effusive/dev/api/python/udp_control/</loc>
+        <loc>https://confusius.tools/effusive/dev/api/python/shared_memory/</loc>
       </url>
       <url>
         <loc>https://confusius.tools/effusive/dev/api/rf/</loc>
       </url>
       <url>
         <loc>https://confusius.tools/effusive/dev/api/sequences/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/udp/</loc>
       </url>
       <url>
         <loc>https://confusius.tools/effusive/dev/api/utilities/</loc>

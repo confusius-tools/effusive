@@ -12,10 +12,10 @@
         <meta name="author" content="Samuel Le Meur-Diebolt">
       
       
-        <link rel="canonical" href="https://confusius.tools/effusive/dev/api/python/udp_control/">
+        <link rel="canonical" href="https://confusius.tools/effusive/dev/api/python/remote_control/">
       
       
-        <link rel="prev" href="../motor_controller/">
+        <link rel="prev" href="../client/">
       
       
         <link rel="next" href="../../../contributing/">
@@ -24,12 +24,12 @@
         
       
       
-      <link rel="icon" href="../../../../shared-assets/023854c43fc4b25b795ee4951c8019e3de0593ffeb6f918b5d1f2a9b47a57cfe.png">
+      <link rel="icon" href="../../../assets/images/favicon.png">
       <meta name="generator" content="zensical-0.0.66">
     
     
       
-        <title>UDP Control - EffUSIve</title>
+        <title>Remote Control Server - EffUSIve</title>
       
     
     
@@ -87,7 +87,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#effusivenapariudp_control" class="md-skip">
+        <a href="#effusivenapariremote_control" class="md-skip">
           Skip to content
         </a>
       
@@ -125,7 +125,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              UDP Control
+              Remote Control Server
             
           </span>
         </div>
@@ -325,8 +325,6 @@
       
         
       
-        
-      
     
     
     
@@ -355,6 +353,8 @@
       
         
           
+        
+      
         
       
         
@@ -1115,8 +1115,6 @@
       
         
       
-        
-      
     
     
     
@@ -1191,35 +1189,6 @@
     
   
   Sequences
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../udp/" class="md-nav__link">
-        
-  
-  
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478M19.075 4.933a10 10 0 0 1 0 14.134M4.925 19.067a10 10 0 0 1 0-14.134M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg>
-  
-  <span class="md-ellipsis">
-    
-  
-  UDP
 
     
   </span>
@@ -1441,6 +1410,8 @@
       
         
       
+        
+      
     
     
     
@@ -1648,6 +1619,35 @@
                   
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../client/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478M19.075 4.933a10 10 0 0 1 0 14.134M4.925 19.067a10 10 0 0 1 0-14.134M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Control Client
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
     
   
   
@@ -1669,7 +1669,7 @@
   <span class="md-ellipsis">
     
   
-  UDP Control
+  Remote Control Server
 
     
   </span>
@@ -1688,7 +1688,7 @@
   <span class="md-ellipsis">
     
   
-  UDP Control
+  Remote Control Server
 
     
   </span>
@@ -1714,22 +1714,22 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control" class="md-nav__link">
+  <a href="#effusive.napari.remote_control" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;udp_control
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;remote_control
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="udp_control">
+    <nav class="md-nav" aria-label="remote_control">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.UdpControlServer" class="md-nav__link">
+  <a href="#effusive.napari.remote_control.Pending" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;UdpControlServer
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;Pending
       </span>
     </span>
   </a>
@@ -1737,10 +1737,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.start_udp_control_server" class="md-nav__link">
+  <a href="#effusive.napari.remote_control.RemoteControlServer" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;start_udp_control_server
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;RemoteControlServer
       </span>
     </span>
   </a>
@@ -1748,10 +1748,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.stop_udp_control_server" class="md-nav__link">
+  <a href="#effusive.napari.remote_control.RemoteError" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;stop_udp_control_server
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;RemoteError
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#effusive.napari.remote_control.handle_request" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;handle_request
       </span>
     </span>
   </a>
@@ -1873,22 +1884,22 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control" class="md-nav__link">
+  <a href="#effusive.napari.remote_control" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;udp_control
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;remote_control
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="udp_control">
+    <nav class="md-nav" aria-label="remote_control">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.UdpControlServer" class="md-nav__link">
+  <a href="#effusive.napari.remote_control.Pending" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;UdpControlServer
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;Pending
       </span>
     </span>
   </a>
@@ -1896,10 +1907,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.start_udp_control_server" class="md-nav__link">
+  <a href="#effusive.napari.remote_control.RemoteControlServer" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;start_udp_control_server
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;RemoteControlServer
       </span>
     </span>
   </a>
@@ -1907,10 +1918,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#effusive.napari.udp_control.stop_udp_control_server" class="md-nav__link">
+  <a href="#effusive.napari.remote_control.RemoteError" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;stop_udp_control_server
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;RemoteError
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#effusive.napari.remote_control.handle_request" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;handle_request
       </span>
     </span>
   </a>
@@ -1982,6 +2004,8 @@
       
         
       
+        
+      
     
     
     
@@ -2008,7 +2032,7 @@
                 
                   
   
-    <a href="https://github.com/confusius-tools/effusive/edit/main/docs/api/python/udp_control.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+    <a href="https://github.com/confusius-tools/effusive/edit/main/docs/api/python/remote_control.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
     </a>
@@ -2017,29 +2041,35 @@
     
       
     
-    <a href="https://github.com/confusius-tools/effusive/raw/main/docs/api/python/udp_control.md" title="View source of this page" class="md-content__button md-icon">
+    <a href="https://github.com/confusius-tools/effusive/raw/main/docs/api/python/remote_control.md" title="View source of this page" class="md-content__button md-icon">
       
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-code-2" viewBox="0 0 24 24"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"/><path d="M14 2v5a1 1 0 0 0 1 1h5M5 16l-3 3 3 3M9 22l3-3-3-3"/></svg>
     </a>
   
 
 
-<h1 id="effusivenapariudp_control"><code>effusive.napari.udp_control</code><a class="headerlink" href="#effusivenapariudp_control" title="Permanent link">&para;</a></h1>
+<h1 id="effusivenapariremote_control"><code>effusive.napari.remote_control</code><a class="headerlink" href="#effusivenapariremote_control" title="Permanent link">&para;</a></h1>
 
 
 <div class="doc doc-object doc-module">
 
 
 
-<h2 id="effusive.napari.udp_control" class="doc doc-heading">
-            <span class="doc doc-object-name doc-module-name">udp_control</span>
+<h2 id="effusive.napari.remote_control" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">remote_control</span>
 
 
-<a href="#effusive.napari.udp_control" class="headerlink" title="Permanent link">&para;</a></h2>
+<a href="#effusive.napari.remote_control" class="headerlink" title="Permanent link">&para;</a></h2>
 
     <div class="doc doc-contents first">
 
-        <p>UDP control server for mpep-compatible experiment commands.</p>
+        <p>Remote control of Effusive over a local TCP port.</p>
+<p>Another program, such as an agent or a script, sends commands as lines of JSON and
+gets one line back for each; <code>effusive.client</code> describes the protocol. The server
+lives on the Qt main thread, so a command acts exactly as the matching control of
+the window does, and the window keeps showing what happens.</p>
+<p>Only the local machine can connect. No command opens a dialog: where the window
+asks for a confirmation, the command needs <code>confirm=true</code>.</p>
 
 
 
@@ -2053,15 +2083,29 @@
 <p><span class="doc-section-title">Classes:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-          <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UdpControlServer&lt;/span&gt;
+          <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Pending&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;effusive.napari.udp_control.UdpControlServer&lt;/code&gt;)" href="../../udp/#effusive.napari.udp_control.UdpControlServer">UdpControlServer</a></code></b>
+  &lt;/span&gt; (&lt;code&gt;effusive.napari.remote_control.Pending&lt;/code&gt;)" href="./#effusive.napari.remote_control.Pending">Pending</a></code></b>
           –
           <div class="doc-md-description">
-            <p>Threaded UDP server state.</p>
+            <p>A reply that is not ready yet.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RemoteControlServer&lt;/span&gt; (&lt;code&gt;effusive.napari.remote_control.RemoteControlServer&lt;/code&gt;)" href="./#effusive.napari.remote_control.RemoteControlServer">RemoteControlServer</a></code></b>
+          –
+          <div class="doc-md-description">
+            <p>TCP server that runs remote commands on the Qt main thread.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RemoteError&lt;/span&gt; (&lt;code&gt;effusive.napari.remote_control.RemoteError&lt;/code&gt;)" href="./#effusive.napari.remote_control.RemoteError">RemoteError</a></code></b>
+          –
+          <div class="doc-md-description">
+            <p>A command was refused; the message goes back to the caller.</p>
           </div>
         </li>
     </ul>
@@ -2072,17 +2116,10 @@
 <p><span class="doc-section-title">Functions:</span></p>
     <ul>
           <li class="doc-section-item field-body">
-            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;start_udp_control_server&lt;/span&gt; (&lt;code&gt;effusive.napari.udp_control.start_udp_control_server&lt;/code&gt;)" href="../../udp/#effusive.napari.udp_control.start_udp_control_server">start_udp_control_server</a></code></b>
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;handle_request&lt;/span&gt; (&lt;code&gt;effusive.napari.remote_control.handle_request&lt;/code&gt;)" href="./#effusive.napari.remote_control.handle_request">handle_request</a></code></b>
             –
             <div class="doc-md-description">
-              <p>Start the napari-side UDP control server for one acquisition run.</p>
-            </div>
-          </li>
-          <li class="doc-section-item field-body">
-            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;stop_udp_control_server&lt;/span&gt; (&lt;code&gt;effusive.napari.udp_control.stop_udp_control_server&lt;/code&gt;)" href="../../udp/#effusive.napari.udp_control.stop_udp_control_server">stop_udp_control_server</a></code></b>
-            –
-            <div class="doc-md-description">
-              <p>Stop the napari-side UDP control server.</p>
+              <p>Run the command of one request line.</p>
             </div>
           </li>
     </ul>
@@ -2105,48 +2142,57 @@
 
 
 
-<h3 id="effusive.napari.udp_control.UdpControlServer" class="doc doc-heading">
-            <span class="doc doc-object-name doc-class-name">UdpControlServer</span>
+<h3 id="effusive.napari.remote_control.Pending" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Pending</span>
 
 
   <span class="doc doc-labels">
       <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
   </span>
 
-<a href="#effusive.napari.udp_control.UdpControlServer" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#effusive.napari.remote_control.Pending" class="headerlink" title="Permanent link">&para;</a></h3>
 
 
     <div class="doc doc-contents ">
 
 
 
-        <p>Threaded UDP server state.</p>
+        <p>A reply that is not ready yet.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-          <b><code><span title="effusive.napari.udp_control.UdpControlServer.thread">thread</span></code></b>
-              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;threading.Thread&lt;/code&gt;" href="https://docs.python.org/3/library/threading.html#threading.Thread">Thread</a></code>)
+          <b><code><span title="effusive.napari.remote_control.Pending.poll">poll</span></code></b>
+              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;collections.abc.Callable&lt;/code&gt;" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable">Callable</a></code>)
           –
           <div class="doc-md-description">
-            <p>Background thread that processes UDP datagrams.</p>
+            <p>Returns the result once it is ready and <code>None</code> before. Raises
+<code>RemoteError</code> when the command can no longer succeed.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
-          <b><code><span title="effusive.napari.udp_control.UdpControlServer.stop_event">stop_event</span></code></b>
-              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;threading.Event&lt;/code&gt;" href="https://docs.python.org/3/library/threading.html#threading.Event">Event</a></code>)
+          <b><code><span title="effusive.napari.remote_control.Pending.deadline">deadline</span></code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>)
           –
           <div class="doc-md-description">
-            <p>Event used to request clean server shutdown.</p>
+            <p><code>time.monotonic()</code> after which the command fails.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
-          <b><code><span title="effusive.napari.udp_control.UdpControlServer.socket_handle">socket_handle</span></code></b>
-              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;socket.socket&lt;/code&gt;" href="https://docs.python.org/3/library/socket.html#socket.socket">socket</a></code>)
+          <b><code><span title="effusive.napari.remote_control.Pending.timeout_error">timeout_error</span></code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>)
           –
           <div class="doc-md-description">
-            <p>Bound UDP socket used for receive and echo responses.</p>
+            <p>Error returned at the deadline.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+          <b><code><span title="effusive.napari.remote_control.Pending.warnings">warnings</span></code></b>
+              (<code>list of str</code>)
+          –
+          <div class="doc-md-description">
+            <p>Warnings the window showed when the command started.</p>
           </div>
         </li>
     </ul>
@@ -2185,43 +2231,114 @@
 
 </div>
 
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="effusive.napari.udp_control.start_udp_control_server" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">start_udp_control_server</span>
+<div class="doc doc-object doc-class">
 
 
-<a href="#effusive.napari.udp_control.start_udp_control_server" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">start_udp_control_server</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;widget&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.napari.udp_control.start_udp_control_server(widget)&lt;/code&gt;)" href="../../udp/#effusive.napari.udp_control.start_udp_control_server(widget)">widget</a></span><span class="p">:</span> <span class="s1">&#39;EffusiveWidget&#39;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
-</span></code></pre></div>
+
+<h3 id="effusive.napari.remote_control.RemoteControlServer" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">RemoteControlServer</span>
+
+
+<a href="#effusive.napari.remote_control.RemoteControlServer" class="headerlink" title="Permanent link">&para;</a></h3>
+
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="qtpy.QtCore.QObject">QObject</span></code></p>
 
-        <p>Start the napari-side UDP control server for one acquisition run.</p>
+
+
+        <p>TCP server that runs remote commands on the Qt main thread.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-<h4 id="effusive.napari.udp_control.start_udp_control_server(widget)" class="doc doc-heading doc-heading-parameter">              <b><code>widget</code></b>
-<a href="#effusive.napari.udp_control.start_udp_control_server(widget)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><span title="effusive.napari.widget.EffusiveWidget">EffusiveWidget</span></code>)
+<h4 id="effusive.napari.remote_control.RemoteControlServer(widget)" class="doc doc-heading doc-heading-parameter">              <b><code>widget</code></b>
+<a href="#effusive.napari.remote_control.RemoteControlServer(widget)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><span title="effusive.napari.widget.EffusiveWidget">EffusiveWidget</span></code>)
           –
           <div class="doc-md-description">
-            <p>Widget instance owning runtime state and shared-memory command access.</p>
+            <p>Widget the commands act on. It also parents the server, so both go
+together.</p>
           </div>
         </li>
     </ul>
 
 
+
+
+
+
+
+
+
+
+
+
+<p><span class="doc-section-title">Methods:</span></p>
+    <ul>
+          <li class="doc-section-item field-body">
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;error&lt;/span&gt; (&lt;code&gt;effusive.napari.remote_control.RemoteControlServer.error&lt;/code&gt;)" href="./#effusive.napari.remote_control.RemoteControlServer.error">error</a></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Return why the server could not listen.</p>
+            </div>
+          </li>
+          <li class="doc-section-item field-body">
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;listen&lt;/span&gt; (&lt;code&gt;effusive.napari.remote_control.RemoteControlServer.listen&lt;/code&gt;)" href="./#effusive.napari.remote_control.RemoteControlServer.listen">listen</a></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Start accepting connections from the local machine.</p>
+            </div>
+          </li>
+          <li class="doc-section-item field-body">
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;port&lt;/span&gt; (&lt;code&gt;effusive.napari.remote_control.RemoteControlServer.port&lt;/code&gt;)" href="./#effusive.napari.remote_control.RemoteControlServer.port">port</a></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Return the port the server listens on.</p>
+            </div>
+          </li>
+    </ul>
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="effusive.napari.remote_control.RemoteControlServer.error" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">error</span>
+
+
+<a href="#effusive.napari.remote_control.RemoteControlServer.error" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">error</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return why the server could not listen.</p>
+
+
 <p><span class="doc-section-title">Returns:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code>None</code>
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>
           –
           <div class="doc-md-description">
-            <p>This helper starts a background thread and stores it on the widget.</p>
+            <p>Message of the last error of the server.</p>
           </div>
         </li>
     </ul>
@@ -2234,27 +2351,27 @@
 <div class="doc doc-object doc-function">
 
 
-<h3 id="effusive.napari.udp_control.stop_udp_control_server" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">stop_udp_control_server</span>
+<h4 id="effusive.napari.remote_control.RemoteControlServer.listen" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">listen</span>
 
 
-<a href="#effusive.napari.udp_control.stop_udp_control_server" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">stop_udp_control_server</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;widget&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.napari.udp_control.stop_udp_control_server(widget)&lt;/code&gt;)" href="../../udp/#effusive.napari.udp_control.stop_udp_control_server(widget)">widget</a></span><span class="p">:</span> <span class="s1">&#39;EffusiveWidget&#39;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<a href="#effusive.napari.remote_control.RemoteControlServer.listen" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">listen</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;port&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.napari.remote_control.RemoteControlServer.listen(port)&lt;/code&gt;)" href="./#effusive.napari.remote_control.RemoteControlServer.listen(port)">port</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Stop the napari-side UDP control server.</p>
+        <p>Start accepting connections from the local machine.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-<h4 id="effusive.napari.udp_control.stop_udp_control_server(widget)" class="doc doc-heading doc-heading-parameter">              <b><code>widget</code></b>
-<a href="#effusive.napari.udp_control.stop_udp_control_server(widget)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><span title="effusive.napari.widget.EffusiveWidget">EffusiveWidget</span></code>)
+<h5 id="effusive.napari.remote_control.RemoteControlServer.listen(port)" class="doc doc-heading doc-heading-parameter">              <b><code>port</code></b>
+<a href="#effusive.napari.remote_control.RemoteControlServer.listen(port)" class="headerlink" title="Permanent link">&para;</a></h5>              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>)
           –
           <div class="doc-md-description">
-            <p>Widget instance owning runtime state and UDP server handle.</p>
+            <p>Port to listen on; 0 lets the system pick one.</p>
           </div>
         </li>
     </ul>
@@ -2263,10 +2380,151 @@
 <p><span class="doc-section-title">Returns:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code>None</code>
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>
           –
           <div class="doc-md-description">
-            <p>This helper requests shutdown and closes socket resources.</p>
+            <p>False when the port cannot be used, for instance because another
+Effusive holds it.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="effusive.napari.remote_control.RemoteControlServer.port" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">port</span>
+
+
+<a href="#effusive.napari.remote_control.RemoteControlServer.port" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">port</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return the port the server listens on.</p>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>
+          –
+          <div class="doc-md-description">
+            <p>The port, or 0 when the server does not listen.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="effusive.napari.remote_control.RemoteError" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">RemoteError</span>
+
+
+<a href="#effusive.napari.remote_control.RemoteError" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#Exception">Exception</a></code></p>
+
+
+
+        <p>A command was refused; the message goes back to the caller.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="effusive.napari.remote_control.handle_request" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">handle_request</span>
+
+
+<a href="#effusive.napari.remote_control.handle_request" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">handle_request</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;widget&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.napari.remote_control.handle_request(widget)&lt;/code&gt;)" href="./#effusive.napari.remote_control.handle_request(widget)">widget</a></span><span class="p">:</span> <span class="s1">&#39;EffusiveWidget&#39;</span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;line&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.napari.remote_control.handle_request(line)&lt;/code&gt;)" href="./#effusive.napari.remote_control.handle_request(line)">line</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes">bytes</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">]</span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Pending&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;effusive.napari.remote_control.Pending&lt;/code&gt;)" href="./#effusive.napari.remote_control.Pending">Pending</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Run the command of one request line.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.napari.remote_control.handle_request(widget)" class="doc doc-heading doc-heading-parameter">              <b><code>widget</code></b>
+<a href="#effusive.napari.remote_control.handle_request(widget)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><span title="effusive.napari.widget.EffusiveWidget">EffusiveWidget</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Widget the command acts on.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.napari.remote_control.handle_request(line)" class="doc doc-heading doc-heading-parameter">              <b><code>line</code></b>
+<a href="#effusive.napari.remote_control.handle_request(line)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes">bytes</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>One line of JSON: <code>{"command": ..., "params": {...}}</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a> or <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Pending&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;effusive.napari.remote_control.Pending&lt;/code&gt;)" href="./#effusive.napari.remote_control.Pending">Pending</a></code>
+          –
+          <div class="doc-md-description">
+            <p>The reply to send, or a <code>Pending</code> for a command that waits.</p>
           </div>
         </li>
     </ul>
