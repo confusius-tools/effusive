@@ -841,6 +841,9 @@ function [Info, zStackState, experimentControlOwner] = cfRunZStackStateMachine( 
             [Info, zStackState] = cfMoveToZStackSlice( ...
                 Info, zStackState, sharedMemoryStack, int32(1) ...
             );
+            % The counts describe the z-stack. Opening the motor and the first move
+            % stall the hardware, which the restart excuses.
+            effusive.rf.restartTimeTagIntegrity(false);
             return;
         catch stackError
             [Info, zStackState] = cfTerminateZStack( ...
@@ -904,6 +907,7 @@ function [Info, zStackState, experimentControlOwner] = cfRunZStackStateMachine( 
             cfWriteStackStatus(sharedMemoryStack, zStackState);
             experimentControlOwner = 'manual';
             effusive.util.logMessage('Z-stack acquisition completed.');
+            effusive.rf.restartTimeTagIntegrity(true);
             effusive.util.logMessage('Z-stack completion latched; viewer will request pause.');
             effusive.util.logMessage('Z-stack PDI NIfTI exported -> %s', outputPaths.pdiPath);
             effusive.util.logMessage('Z-stack B-mode NIfTI exported -> %s', outputPaths.bmodePath);
@@ -1003,6 +1007,7 @@ function [Info, zStackState] = cfTerminateZStack( ...
         cfWriteStackStatus(sharedMemoryStack, zStackState);
         effusive.util.logMessage('Z-stack ownership released after error.');
     end
+    effusive.rf.restartTimeTagIntegrity(true);
 end
 
 
