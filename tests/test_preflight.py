@@ -114,12 +114,12 @@ class DmaConfigTests(unittest.TestCase):
         """Keep a Qt application alive for all tests."""
         cls.app = QApplication.instance() or QApplication([])
 
-    def test_the_shipped_bandwidth_is_six_gibibytes_per_second(self) -> None:
-        self.assertEqual(config.load_default_config().system.dma_bandwidth_gib_s, 6.0)
+    def test_the_shipped_bandwidth_is_the_measured_one(self) -> None:
+        self.assertEqual(config.load_default_config().system.dma_bandwidth_gib_s, 4.9)
 
     def test_a_config_written_before_the_setting_still_builds(self) -> None:
         system = config.SystemConfig(default_probe="L22-14v", storage_path="")
-        self.assertEqual(system.dma_bandwidth_gib_s, 6.0)
+        self.assertEqual(system.dma_bandwidth_gib_s, 4.9)
 
     def _panel(self, resources: budget.SystemResources) -> tuple[MagicMock, SequencePanel]:
         owner = MagicMock()
@@ -140,7 +140,7 @@ class DmaConfigTests(unittest.TestCase):
 
     def test_the_panel_passes_the_configured_bandwidth_to_the_query(self) -> None:
         query, _ = self._panel(ROOMY)
-        query.assert_called_with(6.0)
+        query.assert_called_with(4.9)
 
     def test_the_readout_shows_how_much_of_the_link_is_used(self) -> None:
         with_dma = replace(ROOMY, dma_bandwidth_bytes_s=6 * 2**30)

@@ -2,7 +2,7 @@
 
 There is no automated hardware test suite, so every change that touches acquisition,
 storage or the time tags is checked by hand on a real system. Most of the plan passed
-on 18 to 21 December 2026 ([results](#results)). Step 5 can be done remotely; the
+on 18 to 21 December 2026 ([results](#results)). Step 4 can be done remotely; the
 others need the L22-14v and someone at the machine. For each step, **Send** lists
 what to bring back so the result can be judged without being there.
 
@@ -34,32 +34,7 @@ what to bring back so the result can be judged without being there.
 
 **Send:** the log of both starts.
 
-## 2. Depth against frame rate
-
-The receive window starts at the echo delay and the depth snaps to whole 128-sample
-blocks, so the window VSX acquires is deeper than the depth asked for. The depth is
-also capped so that the RF stays within 95% of the 6 GiB/s DMA link, which binds first
-with 128 channels at BS100BW. Both caps must be checked on hardware.
-
-1. Drag the depth slider: it moves in blocks (3.09 mm at 15.625 MHz, BS100BW and
-   1510 m/s). Type `10` in the box: it shows `12.37`. The tooltip gives the step and
-   the maximum.
-2. Set the ensemble size to 150, so that one ensemble stays under VSX's 2 GiB buffer
-   limit at the deepest setting.
-3. At 15 kHz (67 µs), drag the depth to its **maximum** (37.11 mm) and start. The
-   pre-flight should allow it, with a DMA warning.
-4. Raise the frame rate by a few steps in the box with the arrow keys: the depth
-   should fall by itself, and the log should say `Imaging depth reduced to ...`.
-5. At the maximum depth for the rate you use, run for a few minutes.
-
-**Pass:** at the maximum depth, no `timeToNextAcq` warning in the log, no
-`⚠ timeToNextAcq` in the viewer, no `missedTimeToNextAcq` on the hardware, and no
-`Acquisition delayed`. A delay means the link carries less than 95% of 6 GiB/s, and
-the cap needs a margin.
-
-**Send:** the maximum depth at two rates, and whether a warning or a delay appeared.
-
-## 3. Depth scale
+## 2. Depth scale
 
 Only simulated so far: before the echo delay fix, a point at 5.80 mm was shown at
 6.11 mm. Verasonics' own reconstruction accounts for the lens and the pulse peak, so it
@@ -79,7 +54,7 @@ old window offset is back.
 
 **Send:** both depths and a screenshot of each.
 
-## 4. TGC ramp
+## 3. TGC ramp
 
 Optional. It shows at which gain a strong echo starts to clip.
 
@@ -91,7 +66,7 @@ the peak passes 100% of the clipping level.
 
 **Send:** the peak at each step.
 
-## 5. Time tags under hardware accumulation
+## 4. Time tags under hardware accumulation
 
 Optional, and a Verasonics question: effusive does not support accumulation yet.
 
@@ -145,6 +120,12 @@ angles × 300 repeats) has a 1.18 GB RF ensemble, so its receive ring holds 2.
 - **Clipping level: passed.** Transmit feedthrough in air clipped on 120 of 128 channels,
   marked red, with a peak of 200% of 16384: filters push a clipped signal past the
   documented full scale.
+- **Depth against frame rate: the DMA link limits the depth, at 4.95 GiB/s.** With 128
+  channels at BS100BW, the RF at the window's depth cap fills the TX/RX period, about
+  7.3 GiB/s, so the link binds first at every rate and the window's cap cannot be
+  reached on this probe. At the link's cap for 6 GiB/s (37.11 mm, 150 repeats, 67 µs),
+  every ensemble arrived 31.5 ms late, with `timeToNextAcq` warnings, while MATLAB
+  waited 94 ms for each: the link carries 4.95 GiB/s, now the default.
 - **System test: passed.** With RF: `cannot sustain` (settled at 1.29 GiB/s for 2.07
   GiB/s needed, fell behind after 184 ensembles, would delay 103 of the last 106
   ensembles and lose 22.2 s a minute), as in the long recording. Without RF: `can run`,

@@ -97,11 +97,11 @@ class SystemConfig:
         resolution is not documented, which is why the level is a setting.
     dma_bandwidth_gib_s : float
         Bandwidth of the DMA link that moves the RF from the Verasonics hardware to
-        the host, in GiB/s. The NXT has an 8-lane PCIe Gen 3 link, about 7.1 GB or
-        6.6 GiB/s in theory, so 6 is an effective figure. Halve it for a universal
-        transducer adapter that splits the lanes across two connectors, such as the
-        260-D with a 128-channel array, and lower it for a host slot with fewer
-        lanes or an older generation.
+        the host, in GiB/s. Verasonics advertises 6.6 GB/s (6.15 GiB/s) sustained over
+        8 lanes of PCIe Gen 3; a Vantage 128 measured 4.95 GiB/s on 21 December 2026,
+        hence 4.9. Halve it for a universal transducer adapter that splits the lanes
+        across two connectors, such as the 260-D with a 128-channel array, and lower
+        it for a host slot with fewer lanes or an older generation.
     """
 
     default_probe: str
@@ -112,7 +112,7 @@ class SystemConfig:
     udp_control_enabled: bool = True
     udp_control_port: int = 1025
     rf_clipping_level: int = 16384
-    dma_bandwidth_gib_s: float = 6.0
+    dma_bandwidth_gib_s: float = 4.9
 
 
 @dataclass

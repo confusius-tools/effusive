@@ -37,7 +37,8 @@ layers. Everything on this page is a plan unless it is marked **Done**.
 | 11 | [Reconstruction and clutter-filter parameters](#11-reconstruction-and-clutter-filter-parameters) | Idea |
 
 The hardware results are in the [test plan](hardware-test-plan.md#results). Next:
-page-locking the ring up front, then 5/6 and 8.
+measuring the DMA link automatically ([workstream 7](#dma)), page-locking the ring up
+front, then 5/6 and 8.
 
 ## 1. Receive ring and RF queue depth
 
@@ -620,13 +621,23 @@ the 2.07 GiB/s needed with every stream on. Without RF the sequence needs 249 Mi
 
 ### DMA
 
-The Verasonics host link is a hardware limit that cannot be measured from software, so
-it is modelled:
+The Verasonics host link is a hardware limit, modelled by one setting:
 
 - **Throughput check** (pre-flight, tier 0): RF rate over the link bandwidth
-  (`system.dma_bandwidth_gib_s`, default 6 GiB/s for a Gen3 x8 link). Warn above 70%,
-  error above 95%. A split adapter such as the 260-D halves the effective bandwidth:
-  set the option accordingly.
+  (`system.dma_bandwidth_gib_s`, default 4.9 GiB/s). Warn above 70%, error above 95%.
+  The depth control stops at the error. A split adapter such as the 260-D halves the
+  effective bandwidth: set the option accordingly.
+- **Measured on Zettabyte: 4.95 GiB/s (5.31 GB/s).** Verasonics advertises 6.6 GB/s
+  sustained over PCIe Gen 3 x8; no independent measurement was found. At 37.11 mm, 150
+  repeats and 67 µs, a 1.65 GiB ensemble took 333 ms to arrive instead of 301.5 ms,
+  with MATLAB waiting 94 ms for each one and processing for 240 ms, so the link, not
+  the GPU, was the limit. The Vantage's four channel boards are each PCIe Gen 2 x4.
+- **Next: measure it automatically.** A calibration of about 20 s from the System
+  panel: a VSX sequence with zero transmit apodization asks for more than the link
+  carries, at a realistic transfer size (1 to 2 GiB per ensemble), with processing
+  that only marks each ensemble done. The bandwidth is the bytes per ensemble over the
+  interval between their time tags, and is stored per machine like the system test
+  verdict.
 - **Ring replay**: the DMA time delays the arrival of each ensemble, so it lengthens
   how long a buffer is held. It is not added to the processing time, because the
   transfer overlaps the next acquisition.
