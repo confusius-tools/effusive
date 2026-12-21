@@ -4,8 +4,12 @@ A running Effusive can be driven from another program: a script that runs an
 experiment, an agent that tunes parameters, or a terminal. The window stays open
 and shows everything the program does.
 
-!!! info "Documentation under construction"
-    Validated in simulation. The hardware pass is still to be recorded here.
+!!! info "Validation"
+    Checked on the acquisition machine on 2026-12-21, with Verasonics in simulation
+    mode and the real motor: `run`, `wait`, `pause`, `resume`, live `set` and the
+    refusal of locked parameters, `record_start` and `record_stop`, `stop` refused
+    while recording, `motor_move`, a three-slice `stack_start`, `snapshot` and
+    `stop`. Not yet checked with a probe transmitting.
 
 ## From a terminal
 
