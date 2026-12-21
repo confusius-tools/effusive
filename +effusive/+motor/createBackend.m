@@ -80,8 +80,10 @@ function valueMm = cfParseOptionalMotorLimit(baseVariableName)
     else
         valueMm = double(rawValue);
     end
-    if ~isscalar(valueMm) || ~isfinite(valueMm)
-        error('Invalid motor limit for %s. Expected a finite scalar millimeter value.', ...
+    % Infinity is no limit of ours: the motor then only refuses what is beyond its
+    % own travel.
+    if ~isscalar(valueMm) || isnan(valueMm)
+        error('Invalid motor limit for %s. Expected a scalar millimeter value.', ...
             baseVariableName);
     end
 end

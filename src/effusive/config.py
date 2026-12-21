@@ -180,9 +180,11 @@ class StackConfig:
     settle_ms : int
         Default motor settle time in milliseconds.
     motor_min_mm : float
-        Minimum allowed absolute motor position in millimetres.
+        Lowest position the motor may move to [mm], to keep the probe clear of an
+        obstacle. The motor itself accepts nothing below 0, its home.
     motor_max_mm : float
-        Maximum allowed absolute motor position in millimetres.
+        Highest position the motor may move to [mm]. Infinity leaves the travel
+        the motor reports as the only limit.
     motor_port : str
         Serial port of the stack motor, such as `COM1`. Empty selects the dummy
         motor, which moves nothing.

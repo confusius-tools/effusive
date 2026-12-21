@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import datetime
 from typing import TYPE_CHECKING
 
 import numpy as np
+from qtpy.QtCore import Qt
 from serial.tools import list_ports
+from superqt import QLabeledDoubleRangeSlider
 from qtpy.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
@@ -21,6 +24,7 @@ from qtpy.QtWidgets import (
 
 from effusive import config as cf_config
 from effusive import shared_memory
+from effusive.motor_controller import read_travel_mm
 from effusive.napari import stack as stack_helpers
 from effusive.napari.components import ElidedPathLabel
 from effusive.napari.panels.common import make_lock_hint
@@ -106,6 +110,8 @@ class StackPanel(QWidget):
         self._stack_target_position_um: int = 0
         self._manual_motor_position_um: int | None = None
         self._stack_motor_homed: bool = False
+        # Travel the chosen motor reports [mm], or None when none answered.
+        self._motor_travel_mm: float | None = None
         self._stack_motor_controller: MotorController | None = None
         self._last_stack_status: tuple[int, int, int, int, int, int] | None = None
 
@@ -168,6 +174,18 @@ class StackPanel(QWidget):
         )
         self._stack_motor_combo.currentIndexChanged.connect(self._on_motor_changed)
         form.addRow("Motor:", self._stack_motor_combo)
+
+        self._stack_limits_slider = QLabeledDoubleRangeSlider(Qt.Orientation.Horizontal)
+        self._stack_limits_slider.setDecimals(1)
+        # superqt annotates its double sliders with the integer signatures of Qt.
+        self._stack_limits_slider.setSingleStep(0.1)  # ty: ignore[invalid-argument-type]
+        self._stack_limits_slider.setToolTip(
+            "Positions the motor may move to [mm]. The full range is the travel the "
+            "motor reports; narrow it to keep the probe clear of an obstacle."
+        )
+        self._stack_limits_slider.valueChanged.connect(self._on_limits_changed)
+        form.addRow("Travel limits:", self._stack_limits_slider)
+        self._read_motor_travel()
 
         self._stack_start_mm_spinbox = QDoubleSpinBox()
         self._stack_start_mm_spinbox.setRange(-100.0, 100.0)
@@ -273,7 +291,51 @@ class StackPanel(QWidget):
         widget._config.stack.motor_port = self._stack_motor_combo.port()
         stack_helpers.close_motor_controller(widget)
         self._stack_motor_homed = False
+        self._read_motor_travel()
         stack_helpers.refresh_stack_controls(widget)
+
+    def _read_motor_travel(self) -> None:
+        """Ask the chosen motor for its travel and show the limits within it."""
+        widget = self._widget
+        port = self._stack_motor_combo.port()
+        self._motor_travel_mm = None
+        if port:
+            try:
+                self._motor_travel_mm = read_travel_mm(port)
+            except Exception as exc:  # noqa: BLE001
+                ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
+                widget._log_queue.put(
+                    f"[{ts}] [viewer] The motor on {port} did not report its "
+                    f"travel: {exc}\n"
+                )
+        travel = self._motor_travel_mm
+        if travel is None:
+            return
+        stack = widget._config.stack
+        low = min(max(stack.motor_min_mm, 0.0), travel)
+        high = max(min(stack.motor_max_mm, travel), low)
+        self._stack_limits_slider.blockSignals(True)
+        self._stack_limits_slider.setRange(0.0, travel)  # ty: ignore[invalid-argument-type]
+        self._stack_limits_slider.setValue((low, high))
+        self._stack_limits_slider.blockSignals(False)
+
+    def _on_limits_changed(self, limits: tuple[float, float]) -> None:
+        """Keep the limits chosen on the slider.
+
+        Parameters
+        ----------
+        limits : tuple of float
+            Lowest and highest positions the motor may move to [mm].
+        """
+        widget = self._widget
+        low, high = limits
+        widget._config.stack.motor_min_mm = low
+        # A handle left at the end of the travel is no limit: another motor, with
+        # a longer travel, is then not held to this one's.
+        at_end = self._motor_travel_mm is not None and high >= self._motor_travel_mm
+        widget._config.stack.motor_max_mm = float("inf") if at_end else high
+        # The open controller holds the previous limits.
+        stack_helpers.close_motor_controller(widget)
 
     def set_angio_collision_warning(self, text: str) -> None:
         """Set an inline collision warning for z-stack output.
@@ -322,7 +384,10 @@ class StackPanel(QWidget):
         self._stack_npdi_per_slice_spinbox.setValue(defaults.frames_per_slice)
         self._stack_settle_ms_spinbox.setValue(defaults.settle_ms)
 
-        # The motor port describes the machine, not an acquisition: keep it.
+        # The motor and its limits describe the machine, not an acquisition: keep
+        # them. Resetting must never widen a limit that protects the probe.
         defaults.motor_port = widget._config.stack.motor_port
+        defaults.motor_min_mm = widget._config.stack.motor_min_mm
+        defaults.motor_max_mm = widget._config.stack.motor_max_mm
         widget._config.stack = defaults
         cf_config.save_config(widget._config)

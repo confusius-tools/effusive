@@ -340,8 +340,10 @@ def refresh_stack_controls(widget: "EffusiveWidget") -> None:
     home_available = (
         controls.acquisition_live(widget) and not record_locked and not sp._stack_active
     )
-    # MATLAB opens the motor port when the acquisition starts.
-    sp._stack_motor_combo.setEnabled(widget._run_button_state == "ready")
+    # MATLAB opens the motor port, with its limits, when the acquisition starts.
+    idle = widget._run_button_state == "ready"
+    sp._stack_motor_combo.setEnabled(idle)
+    sp._stack_limits_slider.setEnabled(idle and sp._motor_travel_mm is not None)
     shared_available = stack_available or jog_available
     for w in sp._stack_shared_widgets:
         w.setEnabled(shared_available)

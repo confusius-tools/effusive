@@ -2,7 +2,7 @@ classdef stpMotor < handle
 % Minimal non-GUI motor controller for Effusive z-stack acquisition.
 %
 % This class wraps the subset of the Zaber serial protocol needed by the
-% MATLAB z-stack state machine (`moveTo`, `home`, `stopMotor`, and
+% MATLAB z-stack state machine (`moveTo`, `stopMotor`, and
 % `getCurrentPositionMm`). It uses MATLAB's modern `serialport` transport.
 
     properties (Constant, Access = private)

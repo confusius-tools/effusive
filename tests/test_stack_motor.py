@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import math
+import struct
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from qtpy.QtWidgets import QApplication
 from serial.tools.list_ports_common import ListPortInfo
 
 from effusive import config
-from effusive.motor_controller import create_motor_controller
-from effusive.napari.panels.stack import MotorComboBox
+from effusive import motor_controller
+from effusive.motor_controller import create_motor_controller, read_travel_mm
+from effusive.napari import stack as stack_helpers
+from effusive.napari.panels.stack import MotorComboBox, StackPanel
 
 
 def _port(device: str, description: str) -> ListPortInfo:
@@ -79,6 +83,89 @@ class CreateMotorControllerTests(unittest.TestCase):
             use_dummy_motor=True, motor_port="", min_position_mm=0.0, max_position_mm=50.8
         )
         self.assertEqual(controller.kind, "dummy")
+
+
+class ReadTravelTests(unittest.TestCase):
+    """The motor is asked for its travel with a query that moves nothing."""
+
+    def _serial(self, reply: bytes) -> MagicMock:
+        """Build a serial port that answers `reply`."""
+        transport = MagicMock()
+        transport.__enter__.return_value = transport
+        transport.read.return_value = reply
+        return transport
+
+    def test_the_maximum_position_is_the_travel(self) -> None:
+        transport = self._serial(struct.pack("<BBi", 1, 44, 1066667))
+        with patch.object(motor_controller.serial, "Serial", return_value=transport):
+            self.assertAlmostEqual(read_travel_mm("COM1"), 50.8, places=3)
+        # Return Setting (53) of Maximum Position (44): a query, not a move.
+        transport.write.assert_called_once_with(struct.pack("<BBi", 1, 53, 44))
+
+    def test_a_port_without_a_motor_is_refused(self) -> None:
+        for reply in (b"", struct.pack("<BBi", 1, 255, 64)):
+            transport = self._serial(reply)
+            with (
+                patch.object(motor_controller.serial, "Serial", return_value=transport),
+                self.assertRaises(RuntimeError),
+            ):
+                read_travel_mm("COM3")
+
+
+class TravelLimitsTests(unittest.TestCase):
+    """The limits default to the travel of the motor and can only narrow it."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Keep a Qt application alive for all tests."""
+        cls.app = QApplication.instance() or QApplication([])
+
+    def _panel(self, port: str, travel_mm: float | None) -> StackPanel:
+        """Build the real stack panel for a motor with `travel_mm` of travel."""
+        self.owner = MagicMock()
+        self.owner._config = config.load_default_config()
+        self.owner._config.stack.motor_port = port
+        self.owner._run_button_state = "ready"
+        read = MagicMock(return_value=travel_mm)
+        if travel_mm is None:
+            read.side_effect = RuntimeError("No motor answered.")
+        with (
+            patch("serial.tools.list_ports.comports", return_value=PORTS),
+            patch("effusive.napari.panels.stack.read_travel_mm", read),
+            patch.object(stack_helpers, "refresh_stack_controls"),
+        ):
+            panel = StackPanel(self.owner)
+        self.addCleanup(panel.deleteLater)
+        return panel
+
+    def test_the_default_limits_are_the_travel_of_the_motor(self) -> None:
+        panel = self._panel("COM1", 50.8)
+        self.assertEqual(panel._stack_limits_slider.value(), (0.0, 50.8))
+        self.assertTrue(math.isinf(self.owner._config.stack.motor_max_mm))
+
+    def test_a_narrowed_range_is_kept_and_a_full_one_is_no_limit(self) -> None:
+        panel = self._panel("COM1", 50.8)
+        with patch.object(stack_helpers, "close_motor_controller") as close:
+            panel._stack_limits_slider.setValue((5.0, 20.0))
+            self.assertEqual(self.owner._config.stack.motor_min_mm, 5.0)
+            self.assertEqual(self.owner._config.stack.motor_max_mm, 20.0)
+            close.assert_called_with(self.owner)
+            panel._stack_limits_slider.setValue((5.0, 50.8))
+        self.assertTrue(math.isinf(self.owner._config.stack.motor_max_mm))
+
+    def test_a_motor_that_does_not_answer_is_logged_and_keeps_the_limits(self) -> None:
+        panel = self._panel("COM3", None)
+        self.assertIsNone(panel._motor_travel_mm)
+        self.assertIn("did not report", self.owner._log_queue.put.call_args.args[0])
+        self.assertEqual(self.owner._config.stack.motor_min_mm, 0.0)
+
+    def test_resetting_keeps_the_motor_and_its_limits(self) -> None:
+        panel = self._panel("COM1", 50.8)
+        panel._stack_limits_slider.setValue((5.0, 20.0))
+        with patch.object(config, "save_config"):
+            panel.reset_to_defaults()
+        stack = self.owner._config.stack
+        self.assertEqual((stack.motor_port, stack.motor_min_mm, stack.motor_max_mm), ("COM1", 5.0, 20.0))
 
 
 if __name__ == "__main__":

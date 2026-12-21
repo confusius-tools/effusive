@@ -240,6 +240,45 @@ class MotorController:
         raise RuntimeError("Timed out waiting for motor motion to settle after home.")
 
 
+def read_travel_mm(port_name: str) -> float:
+    """Ask the motor on a serial port for the length of its travel.
+
+    Sends the Zaber binary command "Return Setting" (53) for "Maximum Position"
+    (44), which moves nothing. Home is position 0, so the travel is the range the
+    motor accepts. See <https://www.zaber.com/protocol-manual?protocol=Binary>.
+
+    Parameters
+    ----------
+    port_name : str
+        Serial port of the motor, such as `COM1`.
+
+    Returns
+    -------
+    float
+        Travel of the motor [mm].
+
+    Raises
+    ------
+    RuntimeError
+        If nothing on the port answers as the motor does.
+    serial.SerialException
+        If the port cannot be opened.
+    """
+    # Short timeouts: this runs when a port is chosen, and a port without a motor
+    # must not freeze the viewer for long.
+    with serial.Serial(
+        port_name, baudrate=MotorController.BAUD_RATE, timeout=1, write_timeout=1
+    ) as transport:
+        transport.reset_input_buffer()
+        transport.write(struct.pack("<BBi", 1, 53, 44))
+        reply = transport.read(6)
+    if len(reply) == 6:
+        device_id, command_id, steps = struct.unpack("<BBi", reply)
+        if device_id == 1 and command_id == 44 and steps > 0:
+            return steps * MotorController.MM_PER_STEP
+    raise RuntimeError(f"No motor answered on {port_name}.")
+
+
 def create_motor_controller(
     *,
     use_dummy_motor: bool,
