@@ -1,6 +1,6 @@
 [project]
 name = "effusive"
-version = "0.1.2"
+version = "0.2.0"
 description = "Acquisition and control application for functional ultrasound imaging (fUSI) on Verasonics Vantage systems."
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
