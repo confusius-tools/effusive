@@ -238,6 +238,18 @@ class EnduranceTestPanelTests(unittest.TestCase):
         self.assertIn("did not finish", text)
         self.assertNotIn("MATLAB said no", text)
 
+    def test_the_error_is_only_shown_for_the_settings_it_was_for(self) -> None:
+        def boom(*args: object, **kwargs: object) -> None:
+            raise RuntimeError("cancelled")
+
+        self._run(boom)
+        self.sequence_panel.acquisition_inputs.return_value = INPUTS.__class__(
+            **{**INPUTS.__dict__, "n_repeats": 200}
+        )
+        self.assertIn("not run for these settings", self.test.status(dark=True)[0])
+        self.sequence_panel.acquisition_inputs.return_value = INPUTS
+        self.assertIn("System test failed", self.test.status(dark=True)[0])
+
 
 if __name__ == "__main__":
     unittest.main()

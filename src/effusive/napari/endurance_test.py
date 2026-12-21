@@ -97,6 +97,8 @@ class EnduranceTest(QObject):
         self._process: subprocess.Popen[str] | None = None
         self._cancelled = False
         self._error = ""
+        # The settings `_error` is about: other settings show their own verdict.
+        self._error_for: tuple[dict[str, Any], Path] | None = None
         self._stage = ""
         self.progress: tuple[int, int] | None = None
         self.running = False
@@ -199,7 +201,7 @@ class EnduranceTest(QObject):
         )
         if self.running:
             return f"<b>System test:</b> {html.escape(self._stage)}", ""
-        if self._error:
+        if self._error and self._error_for == self._sequence_and_folder():
             return (
                 f'<span style="color:{colors["error"]}"><b>System test failed:</b> '
                 f"{html.escape(self._error)}</span>",
@@ -225,6 +227,7 @@ class EnduranceTest(QObject):
         reason = self.blocked_reason()
         if reason is not None:
             self._error = reason
+            self._error_for = self._sequence_and_folder()
             self.changed.emit()
             return
         self.start()
@@ -249,6 +252,7 @@ class EnduranceTest(QObject):
         self.running = True
         self._cancelled = False
         self._error = ""
+        self._error_for = described
         self._stage = "Starting…"
         self.progress = None
         self._log("started.")
