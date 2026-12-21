@@ -3209,7 +3209,7 @@ upstream, not made from this repository.</p>
 <tr>
 <td>7</td>
 <td><a href="#7-write-benchmark">Write benchmark</a></td>
-<td><strong>Done</strong>, tested on hardware; its ring model is to be checked</td>
+<td><strong>Done</strong>, tested on hardware</td>
 </tr>
 <tr>
 <td>8</td>
@@ -3233,8 +3233,8 @@ upstream, not made from this repository.</p>
 </tr>
 </tbody>
 </table>
-<p>The hardware results are in the <a href="../hardware-test-plan/#results">test plan</a>. Next: the
-ring model of the write benchmark, page-locking the ring up front, then 5/6 and 8.</p>
+<p>The hardware results are in the <a href="../hardware-test-plan/#results">test plan</a>. Next:
+page-locking the ring up front, then 5/6 and 8.</p>
 <h2 id="1-receive-ring-and-rf-queue-depth">1. Receive ring and RF queue depth<a class="headerlink" href="#1-receive-ring-and-rf-queue-depth" title="Permanent link">&para;</a></h2>
 <h3 id="the-problem">The problem<a class="headerlink" href="#the-problem" title="Permanent link">&para;</a></h3>
 <p>RF is written asynchronously straight out of the Verasonics receive ring. A queued
@@ -3805,38 +3805,32 @@ only the <code>echoframe_mex</code> it already uses.</p>
   sustain.</li>
 <li>Stream sets: RF only, BF only, RF + BF, the effusive default, and all four.</li>
 <li>Reports the settled rate (after the SLC cache is exhausted), the rate needed by the
-  sequence, and a verdict: <code>sustainable</code> (margin at least 1.25 and the ring never
-  overrun), <code>marginal</code>, <code>not_sustainable</code> or <code>does_not_fit</code>. The result is also written
+  sequence, and a verdict: <code>sustainable</code> (margin at least 1.25 and no delay in the
+  ring replay), <code>marginal</code>, <code>not_sustainable</code> or <code>does_not_fit</code>. The result is also written
   as machine-readable JSON.</li>
 </ul>
 <h3 id="receive-ring-replay">Receive ring replay<a class="headerlink" href="#receive-ring-replay" title="Permanent link">&para;</a></h3>
-<p>The measured service and write times are replayed against the receive ring: acquisition
-of ensemble k runs during <code>[kT, (k+1)T]</code>, the data arrive after the DMA delay, are
-processed in order, and the slot is released once the write completes. The replay reports
-the buffers required and the slot lifetime (p50, p99, max). An <strong>overrun</strong> means the
-hardware would have overwritten a frame still held. When the drive is slower than the
-sequence, the backlog grows for as long as the test runs, so the verdict leaves the
-buffer count out.</p>
-<p>The model is probably one period too strict. It holds a slot from the start of the
-acquisition that reuses it, but effusive transfers an ensemble to the host only at its
-last event, so the slot is overwritten one period later. On hardware, with 2 buffers,
-the replay predicted overruns where a recording ran its first 2 minutes with no delay,
-and without RF it calls a drive with 3.6 times the rate needed <code>marginal</code>. Before relaxing
-it, check how VSX decides that a frame of the receive buffer is free: an error the other
-way would hide real overwrites of RF. EchoFrame's <code>ring_replay</code> in
-<a href="https://github.com/BrainEchoLab/EchoFrame/pull/21">EchoFrame#21</a> makes the same
-assumption.</p>
-<p>The Sequence Programming Manual (section 3.6) supports the correction: the Vantage
-acquires an ensemble into its own memory and copies it into the ring at
-<code>transferToHost</code>, at the end of the ensemble. effusive sets <code>waitForProcessing</code>, so the
-copy waits until the buffer is marked processed, but that happens when <code>process</code>
-returns, while the RF write goes on. So nothing protects a buffer during its write, and
-the live time-tag check cannot see an overwrite, because it reads the RF before the
-write. With 2 buffers a write must end before the ensemble two later ends: on the
-default sequence, about 0.85 s after it starts. Writes reached 0.94 s in the long
-recording once the drive slowed down, so some stored RF may have been overwritten. The
-<a href="../hardware-test-plan/#1-rf-writes-against-the-receive-ring">test plan</a> measures it.
-Queueing the RF write before processing rather than after would give an isolated slow
+<p>The measured times are replayed against the receive ring as the hardware runs it. The
+Vantage acquires an ensemble into its own memory and transfers it into a ring buffer at
+the end of its acquisition (<code>transferToHost</code>, Sequence Programming Manual section 3.6).
+effusive sets <code>waitForProcessing</code>, so VSX holds that transfer, and the acquisitions
+after it, until the buffer is free: a slow write delays the acquisition. A buffer is free
+once its RF write ends. EchoFrame keeps at most <code>nBuffers - 1</code> RF writes queued, so the
+processing of ensemble <code>k + nBuffers - 2</code> waits for write <code>k</code>; with 2 buffers, <code>process</code>
+returns only once its own RF is on disk. The replay reports the ensembles it would
+delay and the time lost, as the integrity text does during acquisition.</p>
+<p>On hardware, a slow drive cost time and never RF: with 2 buffers, step F's slow phase
+delayed 154 ensembles and corrupted none. With 4 buffers (250 repeats, up to 3 RF writes
+queued), EchoFrame's write verifier (<code>EF_STORAGE_VERIFY</code>) checked 434 writes of up to
+2.75 s, more than 5 periods, while the drive was behind: none had changed under its
+write (see the <a href="../hardware-test-plan/#results">test plan</a>). That run has no positive
+control, but the GPU time-tag check agreed.</p>
+<p>The replay used to count an <strong>overrun</strong>, a buffer still held when the acquisition that
+reuses it starts, as data loss, and added the write after a processing time that already
+held it. It said "cannot sustain" for recordings that ran without a delay.
+<a href="https://github.com/BrainEchoLab/EchoFrame/pull/21">EchoFrame#21</a>'s <code>ring_replay</code> makes
+the same assumptions.</p>
+<p>Queueing the RF write before processing rather than after would give an isolated slow
 write about 160 ms more, but nothing once the drive has fallen behind, since writes then
 run back to back; not pursued.</p>
 <p>On the Zettabyte drive, a Samsung PM9A1 (2 TB), the RF of the default sequence writes at
@@ -3850,9 +3844,9 @@ it is modelled:</p>
   (<code>system.dma_bandwidth_gib_s</code>, default 6 GiB/s for a Gen3 x8 link). Warn above 70%,
   error above 95%. A split adapter such as the 260-D halves the effective bandwidth:
   set the option accordingly.</li>
-<li><strong>Slot lifetime</strong> (ring replay): the DMA time delays the arrival of each ensemble, so
-  it lengthens how long a slot is held. It is not added to the processing time, because
-  the transfer overlaps the next acquisition.</li>
+<li><strong>Ring replay</strong>: the DMA time delays the arrival of each ensemble, so it lengthens
+  how long a buffer is held. It is not added to the processing time, because the
+  transfer overlaps the next acquisition.</li>
 </ul>
 <h3 id="still-open">Still open<a class="headerlink" href="#still-open" title="Permanent link">&para;</a></h3>
 <ul>
