@@ -646,7 +646,10 @@ The Verasonics host link is a hardware limit, modelled by one setting:
   takes its plane-wave delays from the spacing of the transmitting elements
   (`echoframe_setup_fourier.m`), which is NaN with none, so every image was NaN and
   the clutter filter's eigendecomposition failed. A sequence with fewer than two
-  transmitting elements is now refused before EchoFrame starts.
+  transmitting elements is now refused before EchoFrame starts. The second try ended
+  VSX on the first ensemble: its 1536 x 256 image did not fit the image segments, a
+  fixed 512 x 512 pixels. The viewer now sizes them for the run's image, and setup
+  refuses an image larger than them before VSX starts.
 - **Ring replay**: the DMA time delays the arrival of each ensemble, so it lengthens
   how long a buffer is held. It is not added to the processing time, because the
   transfer overlaps the next acquisition.

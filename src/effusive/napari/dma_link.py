@@ -112,6 +112,7 @@ def start_measurement(
             "nRepeats": inputs.n_repeats,
             "desiredEndDepthMm": inputs.depth_mm,
         },
+        image_pixels=plan.nz * plan.nx,
     )
     if widget._run_button_state != "running":
         widget._dma_measurement = None

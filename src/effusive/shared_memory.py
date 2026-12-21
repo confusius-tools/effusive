@@ -437,6 +437,7 @@ def _unregister_from_resource_tracker(shm: shared_memory.SharedMemory) -> None:
 
 def create_segments(
     names: dict[str, str] | None = None,
+    image_pixels: int = MAX_NZ * MAX_NX,
 ) -> tuple[shared_memory.SharedMemory, ...]:
     """Create all shared-memory segments, replacing any stale ones.
 
@@ -444,6 +445,9 @@ def create_segments(
     ----------
     names : dict[str, str], optional
         Optional per-channel name overrides keyed like `"meta"` or `"cmd"`.
+    image_pixels : int, default: MAX_NZ * MAX_NX
+        Pixels of the run's B-mode and PDI images. Their segments hold at least
+        `MAX_NZ * MAX_NX`.
 
     Returns
     -------
@@ -451,10 +455,11 @@ def create_segments(
         A tuple containing (shm_meta, shm_bmode, shm_pdi, shm_cmd, shm_rf, shm_stack, shm_ack).
     """
     resolved = resolve_segment_names(names)
+    image_size = max(IMAGE_SIZE, image_pixels * np.dtype(np.float32).itemsize)
     for name, size in (
         (resolved["meta"], META_SIZE),
-        (resolved["bmode"], IMAGE_SIZE),
-        (resolved["pdi"], IMAGE_SIZE),
+        (resolved["bmode"], image_size),
+        (resolved["pdi"], image_size),
         (resolved["cmd"], CMD_SIZE),
         (resolved["rf"], RF_SEGMENT_SIZE),
         (resolved["stack"], STACK_SIZE),
@@ -466,10 +471,10 @@ def create_segments(
         name=resolved["meta"], create=True, size=META_SIZE
     )
     shm_bmode = shared_memory.SharedMemory(
-        name=resolved["bmode"], create=True, size=IMAGE_SIZE
+        name=resolved["bmode"], create=True, size=image_size
     )
     shm_pdi = shared_memory.SharedMemory(
-        name=resolved["pdi"], create=True, size=IMAGE_SIZE
+        name=resolved["pdi"], create=True, size=image_size
     )
     shm_cmd = shared_memory.SharedMemory(
         name=resolved["cmd"], create=True, size=CMD_SIZE

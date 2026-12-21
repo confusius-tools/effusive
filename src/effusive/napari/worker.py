@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from qtpy.QtCore import QTimer
 
-from effusive import shared_memory, worker_process
+from effusive import budget, shared_memory, worker_process
 from effusive.napari import controls, dma_link
 from effusive.napari import crop as crop_helpers
 from effusive.napari import runtime as runtime_polling
@@ -87,6 +87,7 @@ def start_acquisition(
     worker_script: str,
     timer_ms: int,
     overrides: dict | None = None,
+    image_pixels: int | None = None,
 ) -> None:
     """Start the MATLAB worker, shared memory, and polling timer.
 
@@ -102,6 +103,9 @@ def start_acquisition(
         Worker settings that replace those of the controls, as for the DMA
         measurement. The caller checks that sequence, so the pre-flight of the
         controls is not.
+    image_pixels : int, optional
+        Pixels of the images of the overridden sequence. Without overrides they
+        come from the controls.
 
     Returns
     -------
@@ -169,7 +173,14 @@ def start_acquisition(
         )
         widget._log_file = None
 
-    widget._shared_memory_segments = shared_memory.create_segments(shm_names)
+    if image_pixels is None:
+        grid = budget.compute_acquisition_budget(
+            widget._sequence_panel.acquisition_inputs()
+        )
+        image_pixels = grid.nz * grid.nx
+    widget._shared_memory_segments = shared_memory.create_segments(
+        shm_names, image_pixels
+    )
     widget._shared_memory_reader = shared_memory.ShmReader(shm_names)
     dp = widget._data_panel
     tissue, noise = widget._processing_panel.svd_cutoffs

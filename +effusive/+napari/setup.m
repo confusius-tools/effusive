@@ -363,6 +363,20 @@ function setup()
     effusive.util.logMessage('cf_meta written: nz=%d nx=%d z=[%.1f, %.1f] x=[%.1f, %.1f] mm', ...
         nz_out, nx_out, z_start_mm, z_end_mm, x_start_mm, x_end_mm);
 
+    % The viewer sized the image segments from its own estimate of the grid: a
+    % larger image would fail the first publish and end VSX.
+    imageSegment = py.multiprocessing.shared_memory.SharedMemory( ...
+        name=evalin('base', 'sharedMemoryNameBmode'), create=false);
+    segmentBytes = double(imageSegment.size);
+    imageSegment.close();
+    imageBytes = 4 * double(nz_out) * double(nx_out);
+    if imageBytes > segmentBytes
+        error('effusive:napari:imageTooLarge', ...
+            ['The %d x %d image needs %.2f MiB of shared memory, but the viewer ' ...
+             'made room for %.2f MiB.'], ...
+            nz_out, nx_out, imageBytes / 2^20, segmentBytes / 2^20);
+    end
+
     %% Assign all base workspace variables required by VSX and callbacks.
     assignin('base', 'StorageSpec',              StorageSpec);
     assignin('base', 'BidsSpec',                 BidsSpec);
