@@ -67,10 +67,11 @@ class MotorController:
             Absolute target motor position in millimeters.
         """
 
-        if (
-            target_position_mm < self.min_position_mm
-            or target_position_mm > self.max_position_mm
-        ):
+        # A motor left outside limits that were narrowed since may still move
+        # back towards them, but no further out.
+        if target_position_mm < min(
+            self.min_position_mm, self.current_position_mm
+        ) or target_position_mm > max(self.max_position_mm, self.current_position_mm):
             raise RuntimeError(
                 "Requested motor position "
                 f"{target_position_mm:.6f} mm outside configured limits "
@@ -96,7 +97,17 @@ class MotorController:
             New absolute motor position in millimeters.
         """
 
-        target_position_mm = self.current_position_mm + delta_mm
+        # Stop at a limit instead of refusing the step: steps of the motor do not
+        # add up to round millimeters, so the last one often overshoots by a hair.
+        low = min(self.min_position_mm, self.current_position_mm)
+        high = max(self.max_position_mm, self.current_position_mm)
+        target_position_mm = min(max(self.current_position_mm + delta_mm, low), high)
+        if abs(target_position_mm - self.current_position_mm) < self.MM_PER_STEP / 2:
+            raise RuntimeError(
+                f"The motor is at {self.current_position_mm:.3f} mm and may not move "
+                "further this way: travel limits "
+                f"[{self.min_position_mm:.3f}, {self.max_position_mm:.3f}] mm"
+            )
         self.move_to(target_position_mm)
         return self.current_position_mm
 

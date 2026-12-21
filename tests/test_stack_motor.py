@@ -85,6 +85,31 @@ class CreateMotorControllerTests(unittest.TestCase):
         self.assertEqual(controller.kind, "dummy")
 
 
+class JogLimitsTests(unittest.TestCase):
+    """A jog stops at a limit, and a motor outside the limits may come back."""
+
+    def _motor(self, position_mm: float) -> motor_controller.MotorController:
+        """Build a dummy motor at `position_mm` with limits of 0 to 4 mm."""
+        motor = create_motor_controller(
+            use_dummy_motor=True, motor_port="", min_position_mm=0.0, max_position_mm=4.0
+        )
+        motor.current_position_mm = position_mm
+        return motor
+
+    def test_a_jog_past_a_limit_stops_at_the_limit(self) -> None:
+        self.assertEqual(self._motor(0.099974).jog_relative(-0.1), 0.0)
+        self.assertEqual(self._motor(3.95).jog_relative(0.1), 4.0)
+
+    def test_a_jog_at_a_limit_is_refused(self) -> None:
+        with self.assertRaises(RuntimeError):
+            self._motor(4.0).jog_relative(0.1)
+
+    def test_a_motor_outside_the_limits_only_moves_back(self) -> None:
+        self.assertAlmostEqual(self._motor(5.0).jog_relative(-0.1), 4.9)
+        with self.assertRaises(RuntimeError):
+            self._motor(5.0).jog_relative(0.1)
+
+
 class ReadTravelTests(unittest.TestCase):
     """The motor is asked for its travel with a query that moves nothing."""
 
