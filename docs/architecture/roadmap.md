@@ -167,8 +167,10 @@ copied at processing time.
    order. It cannot see channel mismatches or the RF write path. If the file was not
    saved, it says so. The plan is to always save timestamps outside simulation.
 3. **RF file read-back**, only when RF was saved: a few events per ensemble across all
-   channels, the one test of the asynchronous write path. Implemented in Python with
-   tests, using the layout logic of EchoFrame's `read_stored_RF.m`.
+   channels, the one test of the asynchronous write path. Dropped: checking past
+   recordings is not needed. For new ones, EchoFrame's write verifier
+   (`EF_STORAGE_VERIFY`) sees a buffer that changes during its write; keeping it on and
+   showing its count is the alternative, if writes turn out to be at risk.
 
 The live check only makes sense on real hardware (in simulation the tags are zeros) or in
 playback of an `RcvData` file that carries tags, so effusive enables it only there, and not
@@ -598,6 +600,17 @@ it, check how VSX decides that a frame of the receive buffer is free: an error t
 way would hide real overwrites of RF. EchoFrame's `ring_replay` in
 [EchoFrame#21](https://github.com/BrainEchoLab/EchoFrame/pull/21) makes the same
 assumption.
+
+The Sequence Programming Manual (section 3.6) supports the correction: the Vantage
+acquires an ensemble into its own memory and copies it into the ring at
+`transferToHost`, at the end of the ensemble. effusive sets `waitForProcessing`, so the
+copy waits until the buffer is marked processed, but that happens when `process`
+returns, while the RF write goes on. So nothing protects a buffer during its write, and
+the live time-tag check cannot see an overwrite, because it reads the RF before the
+write. With 2 buffers a write must end before the ensemble two later ends: on the
+default sequence, about 0.85 s after it starts. Writes reached 0.94 s in the long
+recording once the drive slowed down, so some stored RF may have been overwritten. The
+[test plan](hardware-test-plan.md#1-rf-writes-against-the-receive-ring) measures it.
 
 On the Zettabyte drive, a Samsung PM9A1 (2 TB), the RF of the default sequence writes at
 about 2.1 GiB/s until the cache runs out after about 240 GB, then at 1.19 GiB/s, below
