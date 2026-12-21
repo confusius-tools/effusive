@@ -66,3 +66,17 @@ simulate mode, z-stack defaults, BIDS-like metadata, and the last crop ROI.
 
 See [the configuration guide](https://confusius.tools/effusive/user-guide/configuration/)
 for more about system paths and saved settings.
+
+## License
+
+EffUSIve is released under the [BSD 3-Clause License](LICENSE), from the release
+after 0.2.0. Earlier releases are under the GNU General Public License v3.0.
+
+Five MATLAB files in `+effusive/+echoframe/` are adapted from
+[EchoFrame](https://github.com/BrainEchoLab/EchoFrame) and stay under the GNU Lesser
+General Public License, version 3 or later, as their headers say:
+`configureEchoFrameStorageSpecs.m`, `initializeImageReconstruction.m`,
+`prepareFourierBeamforming.m`, `translateVsxToEchoFrameStructs.m` and
+`validateEchoFrameStructs.m`. The LGPL text is in
+[`LICENSES/LGPL-3.0-or-later.txt`](LICENSES/LGPL-3.0-or-later.txt); it builds on the GPL,
+kept in [`LICENSES/GPL-3.0-or-later.txt`](LICENSES/GPL-3.0-or-later.txt).

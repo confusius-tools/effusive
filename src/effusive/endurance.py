@@ -9,9 +9,8 @@ lives here so that it can be tested without MATLAB or a GPU:
 - `judge` turns the times into a verdict.
 - `EnduranceCache` remembers verdicts per sequence and drive.
 
-The verdict follows EchoFrame's `storage_endurance.m`. The ring replay started from its
-`ring_replay.m`, and models what the hardware does when a buffer is still in use: it
-waits.
+The ring replay models what the hardware does when a buffer is still in use: it waits.
+EchoFrame carries the same replay as `ring_replay.m`, by the same author.
 """
 
 from __future__ import annotations

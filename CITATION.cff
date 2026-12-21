@@ -3,7 +3,9 @@ message: "If you use EffUSIve, please cite it using the metadata from this file.
 type: software
 title: "EffUSIve"
 repository-code: "https://github.com/confusius-tools/effusive"
-license: GPL-3.0-only
+license:
+  - BSD-3-Clause
+  - LGPL-3.0-or-later
 authors:
   - family-names: "Le Meur-Diebolt"
     given-names: "Samuel"

@@ -37,6 +37,13 @@ function [BFStorageSpec, PDIStorageSpec, RFTimeTagStorageSpec, RFStorageSpec] = 
 % RFStorageSpec : struct
 %     Raw RF storage specification.
 
+% SPDX-License-Identifier: LGPL-3.0-or-later
+% Adapted and modified from EchoFrame (https://github.com/BrainEchoLab/EchoFrame),
+% echoframe/matlab/core/storage/init_storage.m.
+% Copyright (c) 2022-2026 EchoFrame Contributors. Unlike the rest of Effusive,
+% this file is under the GNU Lesser General Public License, version 3 or
+% later: see LICENSES/LGPL-3.0-or-later.txt.
+
     if ~isfield(StorageSpec, 'experimentStoragePath') || isempty(StorageSpec.experimentStoragePath)
         StorageSpec.experimentStoragePath = StorageSpec.folderStoragePath;
     end

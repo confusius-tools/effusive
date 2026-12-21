@@ -22,6 +22,13 @@ function [ProbeSpec, ReceiveSpec, ReconSpec] = initializeImageReconstruction( ..
 % ReconSpec : struct
 %     Reconstruction spec with initialized fields.
 
+% SPDX-License-Identifier: LGPL-3.0-or-later
+% Adapted and modified from EchoFrame (https://github.com/BrainEchoLab/EchoFrame),
+% echoframe/matlab/core/imaging/initialize_image_reconstruction.m.
+% Copyright (c) 2022-2026 EchoFrame Contributors. Unlike the rest of Effusive,
+% this file is under the GNU Lesser General Public License, version 3 or
+% later: see LICENSES/LGPL-3.0-or-later.txt.
+
     switch ReconSpec.method
         case 'Fourier'
             nz = double(ReceiveSpec.nSamplesIQ) + double(ReconSpec.extra_voxels_z);
