@@ -24,7 +24,7 @@
         
       
       
-      <link rel="icon" href="../../../shared-assets/023854c43fc4b25b795ee4951c8019e3de0593ffeb6f918b5d1f2a9b47a57cfe.png">
+      <link rel="icon" href="../../assets/images/favicon.png">
       <meta name="generator" content="zensical-0.0.66">
     
     
@@ -3867,7 +3867,10 @@ the 2.07 GiB/s needed with every stream on. Without RF the sequence needs 249 Mi
   takes its plane-wave delays from the spacing of the transmitting elements
   (<code>echoframe_setup_fourier.m</code>), which is NaN with none, so every image was NaN and
   the clutter filter's eigendecomposition failed. A sequence with fewer than two
-  transmitting elements is now refused before EchoFrame starts.</li>
+  transmitting elements is now refused before EchoFrame starts. The second try ended
+  VSX on the first ensemble: its 1536 x 256 image did not fit the image segments, a
+  fixed 512 x 512 pixels. The viewer now sizes them for the run's image, and setup
+  refuses an image larger than them before VSX starts.</li>
 <li><strong>Ring replay</strong>: the DMA time delays the arrival of each ensemble, so it lengthens
   how long a buffer is held. It is not added to the processing time, because the
   transfer overlaps the next acquisition.</li>
