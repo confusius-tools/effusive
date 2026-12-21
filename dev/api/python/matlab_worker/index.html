@@ -2043,6 +2043,8 @@ writes are sent after <code>VSX</code> is called.</p>
   above this file).
 - <code>vantageRoot</code>: Path to Vantage (Verasonics) installation. Required.
 - <code>probeName</code>: Ultrasound probe model name. Default: 'L22-14v'.
+- <code>probeHasIdChip</code>: Whether the connected probe reports the ID of its model.
+  Default: true unless the probe is in <code>system.probes_without_id_chip</code>.
 - <code>transmitFrequency</code>: Transmit frequency [MHz]. Default: probe-specific.
 - <code>storagePath</code>: Root directory for per-session output folders. Required:
   empty by default, and the viewer refuses to start acquisition until it is set.
