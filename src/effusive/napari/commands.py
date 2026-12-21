@@ -2,8 +2,7 @@
 
 This module contains signal handlers for live parameter updates (TGC, voltage,
 aperture, SVD, save options) that write values into the `cf_cmd` shared-memory
-segment. Each handler validates widget state, writes the command, and schedules
-any needed flag resets via `schedule_flag_reset`.
+segment. Each handler validates widget state and writes the command.
 """
 
 from __future__ import annotations
@@ -290,7 +289,9 @@ def handle_transmit_frequency(widget: "EffusiveWidget", value: int) -> None:
     Returns
     -------
     None
-        This helper updates the frequency spin box and writes a shared-memory command.
+        This helper updates the frequency spin box and the probe defaults. The
+        frequency only applies when the sequence is built at startup, so no command
+        is sent to MATLAB.
     """
     freq = value / 1000.0
     widget._sequence_panel._freq_spinbox.blockSignals(True)
@@ -299,13 +300,6 @@ def handle_transmit_frequency(widget: "EffusiveWidget", value: int) -> None:
     probe = _current_probe_cfg(widget)
     if probe is not None:
         probe.transmit_frequency_mhz = freq
-    if widget._shared_memory_segments:
-        widget.write_shared_memory_command(
-            freq_update_flag=1, transmit_frequency_mhz=freq
-        )
-        ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-        widget._log_queue.put(f"[{ts}] [viewer] Frequency → {freq:.3f} MHz.\n")
-        widget.schedule_flag_reset("freq_update_flag", 0)
 
 
 def handle_txrx_period(widget: "EffusiveWidget", period_us: int) -> None:

@@ -92,7 +92,9 @@ class SystemConfig:
     rf_clipping_level : int
         Stored RF sample value at which the A/D converter saturates, at a receive
         apodization of 1. The RF snapshot marks values at or above it as clipped.
-        Verasonics documents 16384 for a 14-bit converter.
+        Verasonics documents 16384 for a 14-bit converter: half of int16 full scale,
+        leaving one bit of headroom. Whether that holds for every converter
+        resolution is not documented, which is why the level is a setting.
     dma_bandwidth_gib_s : float
         Bandwidth of the DMA link that moves the RF from the Verasonics hardware to
         the host, in GiB/s. The NXT has an 8-lane PCIe Gen 3 link, about 7.1 GB or

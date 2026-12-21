@@ -165,7 +165,6 @@ class TxrxRateSpinBox(QDoubleSpinBox):
         self._min_period_us = min_period_us
         self._max_period_us = max_period_us
         self._snap_note = ""
-        self._limit_note = ""
         self._period_us = self._clamp_period(period_us)
         self._update_range()
         self._show_period()
@@ -202,44 +201,6 @@ class TxrxRateSpinBox(QDoubleSpinBox):
         self._snap_note = ""
         self._show_period()
 
-    def set_period_limits(self, min_period_us: int, max_period_us: int) -> None:
-        """Change the allowed periods, keeping the current one inside them.
-
-        Parameters
-        ----------
-        min_period_us : int
-            Shortest allowed period [us].
-        max_period_us : int
-            Longest allowed period [us].
-
-        Returns
-        -------
-        None
-            This method updates the range in place and does not emit.
-        """
-        self._min_period_us = min_period_us
-        self._max_period_us = max_period_us
-        self._period_us = self._clamp_period(self._period_us)
-        self._update_range()
-        self._show_period()
-
-    def set_limit_note(self, note: str) -> None:
-        """Say in the tooltip why the fastest rate is not reachable.
-
-        Parameters
-        ----------
-        note : str
-            Explanation of the limit, or an empty string when nothing limits the
-            rate beyond the range itself.
-
-        Returns
-        -------
-        None
-            This method updates the tooltip in place.
-        """
-        self._limit_note = note
-        self._show_period()
-
     def stepBy(self, steps: int) -> None:
         """Move the period by one microsecond per step, a faster rate going up.
 
@@ -268,9 +229,8 @@ class TxrxRateSpinBox(QDoubleSpinBox):
         self.setValue(txrx_timing.period_to_rate(self._period_us))
         self.blockSignals(False)
         text = self._EXPLANATION
-        for note in (self._limit_note, self._snap_note):
-            if note:
-                text += f"\n\n{note}"
+        if self._snap_note:
+            text += f"\n\n{self._snap_note}"
         self.setToolTip(text)
 
     def _change_period(self, period_us: int, note: str) -> None:
@@ -390,7 +350,6 @@ class LogPeriodSlider(QSlider):
         # the keys and the wheel follow what is on screen.
         self.setInvertedAppearance(True)
         self.setInvertedControls(True)
-        self._min_allowed_us = min_period_us
         self._period_us = min(max(period_us, min_period_us), max_period_us)
         self._show_period()
         self.valueChanged.connect(self._on_position_changed)
@@ -453,27 +412,7 @@ class LogPeriodSlider(QSlider):
         None
             This method moves the handle in place.
         """
-        self._period_us = min(max(period_us, self._min_allowed_us), self._scale_max_us)
-        self._show_period()
-
-    def set_min_period_us(self, min_period_us: int) -> None:
-        """Stop the handle short of the fastest rates, keeping the period inside.
-
-        Parameters
-        ----------
-        min_period_us : int
-            Shortest period the handle may reach [us].
-
-        Returns
-        -------
-        None
-            This method updates the range in place and does not emit.
-        """
-        self._min_allowed_us = max(min_period_us, self._scale_min_us)
-        self.blockSignals(True)
-        self.setMinimum(self.position_of(self._min_allowed_us))
-        self.blockSignals(False)
-        self._period_us = max(self._period_us, self._min_allowed_us)
+        self._period_us = min(max(period_us, self._scale_min_us), self._scale_max_us)
         self._show_period()
 
     def _show_period(self) -> None:
@@ -497,7 +436,7 @@ class LogPeriodSlider(QSlider):
         """
         if position == self.position_of(self._period_us):
             return
-        period_us = max(self.period_at(position), self._min_allowed_us)
+        period_us = max(self.period_at(position), self._scale_min_us)
         if period_us != self._period_us:
             self._period_us = period_us
             self.period_changed.emit(period_us)

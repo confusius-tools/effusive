@@ -97,15 +97,6 @@ class TxrxRateSpinBoxTests(unittest.TestCase):
         self.spinbox.set_period_us(self.spinbox.period_us())
         self.assertIn("→", self.spinbox.toolTip())
 
-    def test_periods_are_kept_inside_the_limits(self) -> None:
-        """Raising the minimum period slows a rate that became too fast."""
-        self.spinbox.set_period_us(20)
-        self.assertEqual(self.spinbox.period_us(), 20)
-        self.spinbox.set_period_limits(65, 1000)
-        self.assertEqual(self.spinbox.period_us(), 65)
-        _type_rate(self.spinbox, "50000")
-        self.assertEqual(self.spinbox.period_us(), 65)
-
 
 class LogPeriodSliderTests(unittest.TestCase):
     """The slider is logarithmic in the period and cannot drift it."""
@@ -159,21 +150,6 @@ class LogPeriodSliderTests(unittest.TestCase):
         self.slider.setValue(position)
         self.assertEqual(self.announced, [self.slider.period_at(position)])
         self.assertEqual(self.slider.period_us(), self.slider.period_at(position))
-
-    def test_the_minimum_stops_the_handle(self) -> None:
-        """A depth limit keeps the handle off the fastest rates."""
-        self.slider.set_min_period_us(65)
-        self.assertEqual(self.slider.period_us(), 67)
-        self.slider.setValue(0)  # as far to the fast end as it goes.
-        self.assertGreaterEqual(self.slider.period_us(), 65)
-        self.slider.set_period_us(10)
-        self.assertEqual(self.slider.period_us(), 65)
-
-    def test_raising_the_minimum_slows_a_rate_that_became_too_fast(self) -> None:
-        """The period moves up to the new limit."""
-        self.slider.set_period_us(20)
-        self.slider.set_min_period_us(65)
-        self.assertEqual(self.slider.period_us(), 65)
 
 
 class SequencePanelFrameRateTests(unittest.TestCase):

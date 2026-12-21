@@ -377,15 +377,6 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
     if image_depth_pixels == 0 or image_width_pixels == 0:
         return
 
-    if widget._pending_resets:
-        still_pending = []
-        for flag_name, reset_value, minimum_frame in widget._pending_resets:
-            if frame_counter >= minimum_frame:
-                widget.write_shared_memory_command(**{flag_name: reset_value})
-            else:
-                still_pending.append((flag_name, reset_value, minimum_frame))
-        widget._pending_resets = still_pending
-
     if frame_counter <= 0:
         return
 

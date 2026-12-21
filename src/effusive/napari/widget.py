@@ -125,8 +125,6 @@ class EffusiveWidget(QWidget):
         self._bmode_layer = None
         self._pdi_layer = None
         self._crop_layer = None
-        self._stack_preview_bmode_layer = None
-        self._stack_preview_pdi_layer = None
 
         # RF snapshot and crop state
         self._crop_roi: tuple | None = None  # (top, bottom, left, right) pixel indices
@@ -136,10 +134,6 @@ class EffusiveWidget(QWidget):
         self._rf_viewer: RfViewer | None = None
         self._waiting_for_snapshot: bool = False  # show_rf stays 1 until MATLAB acks
 
-        # Pending cmd flag resets: list of (field_name, reset_value, min_frame_ctr).
-        # Each entry is cleared once _last_frame >= min_frame_ctr, guaranteeing MATLAB
-        # has processed at least one frame after the flag was written.
-        self._pending_resets: list[tuple[str, int, int]] = []
         self._command_request_ids: dict[str, int] = {
             "freeze": 0,
             "save": 0,
@@ -194,7 +188,6 @@ class EffusiveWidget(QWidget):
         self._sequence_panel.endurance.changed.connect(self._refresh_idle_status)
         self._refresh_idle_status()
         self.viewer.events.theme.connect(self._on_theme_changed)
-        self.viewer.layers.events.removed.connect(self._on_layer_removed)
         self.viewer.layers.selection.events.active.connect(
             self._on_active_layer_changed
         )
@@ -297,13 +290,6 @@ class EffusiveWidget(QWidget):
     # Layer events
     # ------------------------------------------------------------------
 
-    def _on_layer_removed(self, event) -> None:
-        """Handle a napari layer-removed event."""
-        if event.value is self._stack_preview_bmode_layer:
-            self._stack_preview_bmode_layer = None
-        if event.value is self._stack_preview_pdi_layer:
-            self._stack_preview_pdi_layer = None
-
     def get_rf_viewer(self) -> RfViewer:
         """Return the RF snapshot viewer, creating it on first use.
 
@@ -380,7 +366,6 @@ class EffusiveWidget(QWidget):
             "cf_status_stack_aborting": ("Z-stack: Aborting", "#ff5a5a"),
             "cf_status_zstack_preview": ("Z-stack preview", "#f0b04a"),
             "cf_status_stopping": ("Stopping", "#a8a8b5"),
-            "cf_status_stopped": ("Stopped", "#a8a8b5"),
             "cf_status_error": ("Error", "#ff6b6b"),
         }
         self._viewer_status_key = status
@@ -719,18 +704,6 @@ class EffusiveWidget(QWidget):
     # ------------------------------------------------------------------
     # Shared-memory command channel
     # ------------------------------------------------------------------
-
-    def schedule_flag_reset(self, flag: str, value: int = 0) -> None:
-        """Schedule a command flag reset once MATLAB has processed one more frame.
-
-        Parameters
-        ----------
-        flag : str
-            Name of the `cf_cmd` field to reset.
-        value : int, default: 0
-            Value to write when the reset fires.
-        """
-        self._pending_resets.append((flag, value, self._last_frame + 1))
 
     def write_shared_memory_command(self, **kwargs) -> None:
         """Write keyword field values into the `cf_cmd` shared-memory segment.

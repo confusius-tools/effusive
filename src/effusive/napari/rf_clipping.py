@@ -24,14 +24,6 @@ A saturated sample need not land exactly on the nominal level: the A/D range is
 asymmetric by one count, and the apodization division rounds.
 """
 
-DEFAULT_CLIPPING_LEVEL = 16384
-"""Stored value of A/D full scale at unit receive gain, as documented for 14 bit.
-
-Verasonics documents that a full-scale A/D value is stored at half of int16 full
-scale, leaving one bit of headroom. Whether that holds for every converter
-resolution is not documented, which is why the level is a setting.
-"""
-
 
 @dataclass(frozen=True)
 class ClippingSummary:
