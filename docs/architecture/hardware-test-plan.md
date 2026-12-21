@@ -27,8 +27,8 @@ what to bring back so the result can be judged without being there.
 
 ## 1. DMA measurement
 
-With simulation off and the selected probe connected (no phantom needed: nothing is
-transmitted), press **Measure** in the **System** panel.
+With simulation off and the selected probe connected (no phantom needed: it transmits
+at 1.6 V), press **Measure** in the **System** panel.
 
 1. The run stops by itself after about 20 s, and the group shows the rate and today's
    date. On Zettabyte it should be close to 4.95 GiB/s.

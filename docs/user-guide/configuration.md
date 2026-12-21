@@ -43,7 +43,7 @@ what a Vantage 128 carried in December 2026, and the system test of the pre-flig
 says so.
 
 With simulation off and the selected probe connected, press **Measure**. EffUSIve
-acquires for about 20 s without transmitting, with a sequence that asks for more RF
+acquires for about 20 s at the lowest transmit voltage, 1.6 V, with a sequence that asks for more RF
 than the link carries, and saves the rate the hardware sustains with the date. Press
 **Stop** to cancel. If processing, not the link, set the pace, or the link carried
 all the sequence asked for, the result is only a lower bound and the setting is left

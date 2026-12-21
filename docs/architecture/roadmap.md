@@ -634,7 +634,7 @@ The Verasonics host link is a hardware limit, modelled by one setting:
   the GPU, was the limit. The Vantage's four channel boards are each PCIe Gen 2 x4.
 - **Measured from the System panel** (`effusive.dma_calibration`, run by
   `effusive.napari.dma_link`). The Measure button runs the normal acquisition for
-  about 20 s with zero transmit apodization and a sequence that asks for about
+  about 20 s at 1.6 V, the lowest transmit voltage, and a sequence that asks for about
   7.3 GiB/s: the deepest receive window that fits 100 us, with about 1 GiB ensembles
   and nothing recorded. The viewer already reads the frame counter and the time tag of
   each ensemble, so the bandwidth is the RF of the ensembles between two it read over
@@ -642,7 +642,11 @@ The Verasonics host link is a hardware limit, modelled by one setting:
   saved, rounded down, with the date, only when the link set the pace: the period was
   more than 5% above the nominal one, and MATLAB waited for the ensembles for at
   least 10% of it. Otherwise it is reported as a lower bound. Not yet run on
-  hardware.
+  hardware. The first try used a 0% transmit aperture and ended MATLAB: EchoFrame
+  takes its plane-wave delays from the spacing of the transmitting elements
+  (`echoframe_setup_fourier.m`), which is NaN with none, so every image was NaN and
+  the clutter filter's eigendecomposition failed. A sequence with fewer than two
+  transmitting elements is now refused before EchoFrame starts.
 - **Ring replay**: the DMA time delays the arrival of each ensemble, so it lengthens
   how long a buffer is held. It is not added to the processing time, because the
   transfer overlaps the next acquisition.
