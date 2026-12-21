@@ -1,0 +1,4272 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Acquisition and control application for functional ultrasound imaging data.">
+      
+      
+        <meta name="author" content="Samuel Le Meur-Diebolt">
+      
+      
+        <link rel="canonical" href="https://confusius.tools/effusive/0.2.0/architecture/roadmap/">
+      
+      
+        <link rel="prev" href="../runtime-control/">
+      
+      
+        <link rel="next" href="../hardware-test-plan/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.0.66">
+    
+    
+      
+        <title>Acquisition Roadmap - EffUSIve</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.1502b751.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.812a03bb.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-label="Navigation"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#acquisition-roadmap" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="EffUSIve" class="md-header__button md-logo" aria-label="EffUSIve" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer" aria-label="Navigation">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EffUSIve
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Acquisition Roadmap
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="none" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="none" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search" aria-label="Search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/confusius-tools/effusive" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    confusius-tools/effusive
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/getting-started/" class="md-tabs__link">
+          
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../overview/" class="md-tabs__link">
+          
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../api/" class="md-tabs__link">
+          
+  
+  MATLAB API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../api/python/" class="md-tabs__link">
+          
+  
+  Python API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../contributing/" class="md-tabs__link">
+        
+  
+  Community
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../citing/" class="md-tabs__link">
+        
+  
+  Citing
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="EffUSIve" class="md-nav__button md-logo" aria-label="EffUSIve" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    EffUSIve
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/confusius-tools/effusive" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    confusius-tools/effusive
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  User Guide
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  User Guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/first-acquisition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  First Acquisition
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Using the Controls
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/recording/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Recording and Storage
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/experiment-control/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Experiment Control
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/z-stacks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Z-Stacks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/confusius/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  From EffUSIve to ConfUSIus
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Troubleshooting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-network" viewBox="0 0 24 24"><rect width="6" height="6" x="16" y="16" rx="1"/><rect width="6" height="6" x="2" y="16" rx="1"/><rect width="6" height="6" x="9" y="2" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../event-timeline/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-timer" viewBox="0 0 24 24"><path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Event Timeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shared-memory/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-memory-stick" viewBox="0 0 24 24"><path d="M12 12v-2M12 18v-2M16 12v-2M16 18v-2M2 11h1.5M20 18v-2M20.5 11H22M4 18v-2M8 12v-2M8 18v-2"/><rect width="20" height="10" x="2" y="6" rx="2"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Shared Memory Protocol
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../runtime-control/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Runtime Control
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0zM15 5.764v15M9 3.236v15"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Acquisition Roadmap
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0zM15 5.764v15M9 3.236v15"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Acquisition Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#status" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Status
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-receive-ring-and-rf-queue-depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Receive ring and RF queue depth
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Receive ring and RF queue depth">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The problem
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decision
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#costs-and-risks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Costs and risks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gpu-memory-on-small-gpus" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GPU memory on small GPUs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#on-hardware" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        On hardware
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-rf-integrity-checking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. RF integrity checking
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. RF integrity checking">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#terms" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Terms
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#three-layers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Three layers
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        UI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#policy-for-a-corrupt-ensemble" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Policy for a corrupt ensemble
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#testing-without-hardware" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Testing without hardware
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-pre-flight-budget-and-drive-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Pre-flight budget and drive benchmark
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Pre-flight budget and drive benchmark">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#implemented" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Implemented
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-quantized-txrx-period" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Quantized TX/RX period
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Quantized TX&#x2f;RX period">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#decision_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decision
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#controls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Controls
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implemented_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Implemented
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open-record-past-the-image-depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open: record past the image depth
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-storage-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Storage backend
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Storage backend">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#linux-versus-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Linux versus Windows
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decision
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#padding" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Padding
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#is-o_direct-necessary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Is O_DIRECT necessary?
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-zarr-sink" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Zarr sink
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Zarr sink">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-it-fits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why it fits
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Layout
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open-points" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open points
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-write-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Write benchmark
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Write benchmark">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-it-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Where it lives
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-it-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What it does
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#receive-ring-replay" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Receive ring replay
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dma" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DMA
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#still-open" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Still open
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-hardware-accumulation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Hardware accumulation
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Hardware accumulation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Backend
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#python-and-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python and UI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hardware-experiments-before-relying-on-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Hardware experiments (before relying on it)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#staging" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Staging
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-rf-snapshot-clipping-display" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. RF snapshot clipping display
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-echoframe-options-as-specs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        10. EchoFrame options as specs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-reconstruction-and-clutter-filter-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        11. Reconstruction and clutter-filter parameters
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. Reconstruction and clutter-filter parameters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-is-fixed-in-code-and-what-echoframe-supports" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What is fixed in code, and what EchoFrame supports
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#svd-noise-threshold" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        SVD noise threshold
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#grid-size" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Grid size
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#speed-of-sound" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Speed of sound
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-it-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Where it goes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open questions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hardware-test-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Hardware Test Plan
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../api/" class="md-nav__link ">
+              
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  MATLAB API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  MATLAB API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/sequences/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Sequences
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/udp/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478M19.075 4.933a10 10 0 0 1 0 14.134M4.925 19.067a10 10 0 0 1 0-14.134M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  UDP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/vantage/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-cpu" viewBox="0 0 24 24"><path d="M12 20v2M12 2v2M17 20v2M17 2v2M2 12h2M2 17h2M2 7h2M20 12h2M20 17h2M20 7h2M7 20v2M7 2v2"/><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Vantage
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/probes/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-mic-vocal" viewBox="0 0 24 24"><path d="m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12"/><path d="M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2s-2.775-3.369-1.5-4.5"/><circle cx="16" cy="7" r="5"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Probes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rf/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-audio-waveform" viewBox="0 0 24 24"><path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  RF
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/utilities/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Utilities
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/motor/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Motor Control
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/gui/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-app-window" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M10 4v4M2 8h20M6 4v4"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  GUI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../api/python/" class="md-nav__link ">
+              
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Python API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Python API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/python/config/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Configuration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/python/shared_memory/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Shared Memory
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/python/cli/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-terminal" viewBox="0 0 24 24"><path d="M12 19h8M4 17l6-6-6-6"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/python/matlab_worker/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-cpu" viewBox="0 0 24 24"><path d="M12 20v2M12 2v2M17 20v2M17 2v2M2 12h2M2 17h2M2 7h2M20 12h2M20 17h2M20 7h2M7 20v2M7 2v2"/><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  MATLAB Worker
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/python/motor_controller/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-move-3d" viewBox="0 0 24 24"><path d="M5 3v16h16M5 19l6-6"/><path d="m2 6 3-3 3 3M18 16l3 3-3 3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Motor Controller
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/python/udp_control/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478M19.075 4.933a10 10 0 0 1 0 14.134M4.925 19.067a10 10 0 0 1 0-14.134M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  UDP Control
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Community
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Citing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#status" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Status
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-receive-ring-and-rf-queue-depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Receive ring and RF queue depth
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Receive ring and RF queue depth">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The problem
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decision
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#costs-and-risks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Costs and risks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gpu-memory-on-small-gpus" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GPU memory on small GPUs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#on-hardware" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        On hardware
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-rf-integrity-checking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. RF integrity checking
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. RF integrity checking">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#terms" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Terms
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#three-layers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Three layers
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        UI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#policy-for-a-corrupt-ensemble" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Policy for a corrupt ensemble
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#testing-without-hardware" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Testing without hardware
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-pre-flight-budget-and-drive-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Pre-flight budget and drive benchmark
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Pre-flight budget and drive benchmark">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#implemented" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Implemented
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-quantized-txrx-period" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Quantized TX/RX period
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Quantized TX&#x2f;RX period">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#decision_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decision
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#controls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Controls
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#implemented_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Implemented
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open-record-past-the-image-depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open: record past the image depth
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-storage-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Storage backend
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Storage backend">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#linux-versus-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Linux versus Windows
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decision
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#padding" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Padding
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#is-o_direct-necessary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Is O_DIRECT necessary?
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-zarr-sink" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Zarr sink
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Zarr sink">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-it-fits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why it fits
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Layout
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open-points" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open points
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-write-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Write benchmark
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Write benchmark">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-it-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Where it lives
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-it-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What it does
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#receive-ring-replay" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Receive ring replay
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dma" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        DMA
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#still-open" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Still open
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-hardware-accumulation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Hardware accumulation
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Hardware accumulation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Backend
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#python-and-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python and UI
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hardware-experiments-before-relying-on-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Hardware experiments (before relying on it)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#staging" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Staging
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-rf-snapshot-clipping-display" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. RF snapshot clipping display
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-echoframe-options-as-specs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        10. EchoFrame options as specs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-reconstruction-and-clutter-filter-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        11. Reconstruction and clutter-filter parameters
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. Reconstruction and clutter-filter parameters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-is-fixed-in-code-and-what-echoframe-supports" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What is fixed in code, and what EchoFrame supports
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#svd-noise-threshold" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        SVD noise threshold
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#grid-size" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Grid size
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#speed-of-sound" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Speed of sound
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-it-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Where it goes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Open questions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../overview/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Architecture
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+  
+    <a href="https://github.com/confusius-tools/effusive/edit/main/docs/architecture/roadmap.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/confusius-tools/effusive/raw/main/docs/architecture/roadmap.md" title="View source of this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-code-2" viewBox="0 0 24 24"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"/><path d="M14 2v5a1 1 0 0 0 1 1h5M5 16l-3 3 3 3M9 22l3-3-3-3"/></svg>
+    </a>
+  
+
+
+<h1 id="acquisition-roadmap">Acquisition Roadmap<a class="headerlink" href="#acquisition-roadmap" title="Permanent link">&para;</a></h1>
+<p>This page collects the design decisions for making long, high-framerate acquisitions
+robust and cheap to store. It follows the recommendations of Lowerison et al.,
+<em>Programming Continuous, High Framerate, and Long-Duration Data Acquisitions on the
+Verasonics Ultrasound System</em> (bioRxiv, 2026), and builds on what EchoFrame already
+provides.</p>
+<p>EffUSIve is an alpha application: breaking changes are preferred over compatibility
+layers. Everything on this page is a plan unless it is marked <strong>Done</strong>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Hardware-sensitive</p>
+<p>Acquisition, storage and motor changes can lose data or move hardware. Every item
+that touches the event loop, the receive ring or the writers needs the smoke flows
+from <code>AGENTS.md</code> (run/stop, freeze/resume, recording, crop, z-stack) before it is
+considered finished. EchoFrame and VSX are external: changes to them are proposed
+upstream, not made from this repository.</p>
+</div>
+<h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Workstream</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="#1-receive-ring-and-rf-queue-depth">Receive ring and RF queue depth</a></td>
+<td><strong>Done</strong>, tested on hardware; page-locking the ring up front is proposed upstream</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="#2-rf-integrity-checking">RF integrity checking</a></td>
+<td>Layer 1 <strong>done</strong>, tested on hardware; layers 2 and 3 designed</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="#3-pre-flight-budget-and-drive-benchmark">Pre-flight budget and drive benchmark</a></td>
+<td>Tiers 0, 1 and 2 <strong>done</strong>, tested on hardware; the drive rate is not used by tier 1 yet</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="#4-quantized-txrx-period">Quantized TX/RX period</a></td>
+<td><strong>Done</strong>, tested on hardware</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="#5-storage-backend">Storage backend: io_uring, padding, O_DIRECT</a></td>
+<td>Needs a Linux benchmark</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="#6-zarr-sink">Zarr sink</a></td>
+<td>Designed, needs EchoFrame change</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="#7-write-benchmark">Write benchmark</a></td>
+<td><strong>Done</strong>, tested on hardware</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="#8-hardware-accumulation">Hardware accumulation</a></td>
+<td>Designed, needs hardware experiments</td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="#9-rf-snapshot-clipping-display">RF snapshot clipping display</a></td>
+<td><strong>Done</strong>, tested on hardware</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="#10-echoframe-options-as-specs">EchoFrame options as specs, not environment variables</a></td>
+<td>Idea</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="#11-reconstruction-and-clutter-filter-parameters">Reconstruction and clutter-filter parameters</a></td>
+<td>Idea</td>
+</tr>
+</tbody>
+</table>
+<p>The hardware results are in the <a href="../hardware-test-plan/#results">test plan</a>. Next:
+measuring the DMA link automatically (<a href="#dma">workstream 7</a>), page-locking the ring up
+front, then 5/6 and 8.</p>
+<h2 id="1-receive-ring-and-rf-queue-depth">1. Receive ring and RF queue depth<a class="headerlink" href="#1-receive-ring-and-rf-queue-depth" title="Permanent link">&para;</a></h2>
+<h3 id="the-problem">The problem<a class="headerlink" href="#the-problem" title="Permanent link">&para;</a></h3>
+<p>RF is written asynchronously straight out of the Verasonics receive ring. A queued
+write is only safe while the ring has not wrapped onto that buffer. EffUSIve used a
+2-deep ring with a hard-coded 16-deep RF write queue, which breaks EchoFrame's own rule
+(<code>init_storage.m</code>): the queue depth must not exceed the ring depth. This is the DMA race
+of the paper, and it corrupts stored RF without any other sign.</p>
+<h3 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>nBuffers</code> is the ring depth and the RF queue depth: up to <strong>4</strong>, as many as fit in
+  4 GiB, rounded down to an even number. The Vantage stalls on a frame that crosses
+  4 GiB of receive buffer, and VSX refuses an odd number of frames other than 1. The
+  default ensemble (1.18 GB) therefore gets 2 buffers, and 105 repeats get 4.</li>
+<li><code>configureEchoFrameStorageSpecs</code> raises <code>effusive:rfQueueExceedsRing</code> if
+  <code>numberOfBuffers - 1 &gt;= nBuffers</code>. <code>EF_RF_STORAGE_BUFFERS</code>, an environment variable
+  read by <code>echoframe_mex</code> on every <code>init</code> and <code>re-init</code> that replaces the queue depth,
+  is applied to that check too.</li>
+<li><code>ReceiveSpec.nBuffers</code> is no longer overwritten in <code>validateEchoFrameStructs</code>.</li>
+<li>RF is written straight from the receive ring, with no slot ring of its own, and
+  <code>storeBuffer</code> waits for the previous RF write, so one RF write is in flight at most.</li>
+</ul>
+<h3 id="costs-and-risks">Costs and risks<a class="headerlink" href="#costs-and-risks" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Host RAM: up to 4 GiB of ring, page-locked.</li>
+<li>The Event array grows with <code>nBuffers</code>; VSX accepted it at 4 buffers.</li>
+<li><code>simulateMode=2</code> playback needs at least <code>nBuffers</code> frames in <code>RcvData</code>.</li>
+</ul>
+<h3 id="gpu-memory-on-small-gpus">GPU memory on small GPUs<a class="headerlink" href="#gpu-memory-on-small-gpus" title="Permanent link">&para;</a></h3>
+<p><code>nBuffers</code> does not change GPU memory: in the current EchoFrame source it only sizes the
+storage write queues. The default ensemble (30 angles × 300 repeats) needs about 8.1 GiB
+of GPU memory for its buffers, and about 9.0 GiB with the CUDA context and an allowance
+for transient workspace. EchoFrame's own
+<code>check_gpu_memory_fit</code> gives only 6.2 GiB for it, because it leaves out the raw and the
+formatted RF (3.3 GiB), which is why it did not predict the out-of-memory failures. On a
+12 GiB GPU that also drives a desktop, <code>echoframe_mex('init')</code> fails with a CUDA
+out-of-memory error; use a smaller ensemble there (for example 114 repeats, or 250 with
+7.7 GiB). The pre-flight budget (<a href="#3-pre-flight-budget-and-drive-benchmark">workstream 3</a>)
+counts the real buffers.</p>
+<p>This is the failure the tier-0 GPU-fit check of
+<a href="#3-pre-flight-budget-and-drive-benchmark">workstream 3</a> is meant to catch before
+starting.</p>
+<h3 id="on-hardware">On hardware<a class="headerlink" href="#on-hardware" title="Permanent link">&para;</a></h3>
+<p>Effusive sets <code>EF_STORAGE_SLOT_RINGS_{BF,PDI,TIMETAG}=1</code> and <code>EF_PIN_RF=1</code> before
+EchoFrame initializes. A 5-minute recording with every stream on kept every ensemble
+intact, and the time tags step evenly (see the <a href="../hardware-test-plan/#results">test plan</a>).</p>
+<p>Page-locking cuts the host-to-GPU copy of a 1.18 GB ensemble from 202 to 161 ms, but
+<code>EF_PIN_RF</code> locks each buffer on its first use, which costs about 53 ms and shows as a
+short delay at the start. <a href="https://github.com/BrainEchoLab/EchoFrame/issues/36">EchoFrame#36</a>
+proposes a <code>pinRF</code> command, called once from a Process with <code>srcframenum = 0</code> (the whole
+receive buffer), so the ring is locked before the first ensemble.</p>
+<h2 id="2-rf-integrity-checking">2. RF integrity checking<a class="headerlink" href="#2-rf-integrity-checking" title="Permanent link">&para;</a></h2>
+<p>The hardware writes a 32-bit time tag (25 µs ticks) into the first two samples of every
+channel of every TX/RX event. EffUSIve enables tags and shows the first one, but never
+validates them. The only channel read is channel 1 of the first event, so a
+channel-wise race (the paper's Fig. 1c) is invisible.</p>
+<h3 id="terms">Terms<a class="headerlink" href="#terms" title="Permanent link">&para;</a></h3>
+<p>Everything is counted in <strong>ensembles</strong>: one ensemble is one RF super-frame, which is also
+one power Doppler image.</p>
+<ul>
+<li><strong>Corrupted ensemble:</strong> the tags of an ensemble disagree across channels, or are not
+  monotonic. In a healthy run every channel carries the same tag for an event, so a
+  spread above zero means the buffer mixes data from two moments: a DMA race.</li>
+<li><strong>Gap:</strong> the time since the previous ensemble is longer than
+  <code>nTx × nRepeats × period</code>. A stall is legitimate (a slow write pauses the hardware),
+  but it should be visible. It is reported with the total time lost.</li>
+</ul>
+<h3 id="three-layers">Three layers<a class="headerlink" href="#three-layers" title="Permanent link">&para;</a></h3>
+<p>What each layer can see depends on what is stored. EchoFrame's saved timestamp stream
+(<code>*_rftimestamps.dat</code>) holds <strong>channel 0 only</strong>, one value per TX/RX event, in seconds,
+copied at processing time.</p>
+<ol>
+<li><strong>Live check, on the GPU in EchoFrame</strong>, on the RF in device memory. It reads the tag
+   of <strong>every event on every channel</strong> and reports (EchoFrame, <code>time_tag_check_gpu</code> and
+   <code>time_tag_check</code>, described by the optional <code>ReceiveSpec.hasTimeTags</code> field and read
+   with <code>echoframe_mex('time_tag_report')</code>):<ul>
+<li><strong>Corruption</strong> is a part of the buffer that comes from another ensemble, so its tags
+  are whole ensembles away from the rest: channels that disagree on the tag of an
+  event, spans that differ between channels, or time stepping backwards. Every event
+  is checked, so a block inside the time series of some channels, whole-channel
+  blocks, a prefix or a suffix of memory, and a single bad tag are all found, with the
+  first bad event and how many there were.</li>
+<li><strong>Delays</strong> are a stall of the sequencer: one step longer than the event period, with
+  the event it happened at and its size (<code>maxStepEvent</code>, <code>maxStepErrorSeconds</code>), a
+  span longer than expected, or a gap since the previous ensemble longer than one
+  period. The shortest step (<code>minStepEvent</code>) locates a backward step the same way.</li>
+<li><strong>Why the GPU.</strong> What a race does to the buffer is not known: the transfer is a
+  single DMA with precomputed scatter-gather lists and per-channel rates, so channels
+  may be streamed in parallel or in groups, and the paper's real example (Fig. 1c)
+  shows channel data mixed from two sets of events, which its synthetic model
+  approximates with random blocks of 8 contiguous channels. A check that reads every
+  event does not need to guess the shape. On the CPU that costs 10 to 25 ms on the
+  clinic protocol, too much for the loop. On the GPU it takes <strong>about 0.23 ms</strong> on
+  1.18 GB with 128 channels and <strong>0.29 ms</strong> on 1.7 GB with 1024 channels (RTX 5070,
+  caches cold), against 28 to 36 ms for the host-to-device copy, and enabling it was
+  not measurable in the full <code>process()</code> call.</li>
+<li><strong>The right data.</strong> It reads the device copy, which is what the beamformer uses, so a
+  corruption that happens <em>during</em> the host-to-device copy shows too. A check on the
+  host buffer before the copy would miss it. The result is collected after the PDI
+  transfer, which already waits for the GPU, so it adds no wait.</li>
+<li><strong>Verified</strong> against a plain CPU reading of the same tags: 728 patterns, shapes and
+  random-tag cases agree exactly in every field, and the MATLAB harness
+  <code>verify_time_tag_check</code> passes through the MEX on the GPU.</li>
+<li><strong>Settings are facts about the data, not a switch.</strong> <code>ReceiveSpec</code> gains the optional
+  fields <code>hasTimeTags</code> (default false), <code>transmitReceiveTimeMus</code> (the expected step,
+  which effusive already sets as the integer passed to <code>timeToNextAcq</code>, see
+  <a href="#4-quantized-txrx-period">workstream 4</a>) and <code>timeTagTickSeconds</code> (default 25 µs, from
+  the Verasonics manual, shared with the stored timestamps). There is no enable flag:
+  the check runs whenever <code>hasTimeTags</code> is true.</li>
+<li>This is the only layer that sees cross-channel corruption, and it works whether or
+  not RF or timestamps are saved.</li>
+</ul>
+</li>
+<li><strong>Timestamp-file check after a recording</strong>, from <code>*_rftimestamps.dat</code> alone, so no RF
+   is needed: event-to-event spacing, gaps between ensembles, lost time, monotonic
+   order. It cannot see channel mismatches or the RF write path. If the file was not
+   saved, it says so. The plan is to always save timestamps outside simulation.</li>
+<li><strong>RF file read-back</strong>, only when RF was saved: a few events per ensemble across all
+   channels, the one test of the asynchronous write path. Dropped: checking past
+   recordings is not needed. For new ones, EchoFrame's write verifier
+   (<code>EF_STORAGE_VERIFY</code>) sees a buffer that changes during its write; keeping it on and
+   showing its count is the alternative, if writes turn out to be at risk.</li>
+</ol>
+<p>The live check only makes sense on real hardware (in simulation the tags are zeros) or in
+playback of an <code>RcvData</code> file that carries tags, so effusive enables it only there, and not
+under accumulation until the tags there are understood.</p>
+<h3 id="ui">UI<a class="headerlink" href="#ui" title="Permanent link">&para;</a></h3>
+<p>Implemented. The text is added to the frame and time line at the <strong>bottom left of the
+viewer</strong>, after a dot, like the other parts of that line: <code>Live view  •  Frame 120  •
+t = 12.300 s  •  RF corrupted in 3 ensembles (last: #118)</code>. It is absent while everything
+is healthy, and when it appears the whole frame line takes its colour:</p>
+<ul>
+<li>Amber: <code>Acquisition delayed: 2 gaps, 1.2 s lost</code> (milliseconds below one second).</li>
+<li>Red: <code>RF corrupted in 3 ensembles (last: #118)</code>. Corruption outranks delay, and when
+  both happened the text shows both, in red.</li>
+</ul>
+<p>It appears on hardware only (<code>ReceiveSpec.hasTimeTags</code>), because simulation carries no
+tags.</p>
+<p>A pause makes the next ensemble late by design: after a freeze/resume, or a storage
+re-initialization (a recording starting or ending, crop, new experiment), effusive ignores
+one <code>delayed</code> verdict. The report carries <code>hasPreviousEnsemble</code> and the gap, so EchoFrame
+needs no special handling. <code>corrupted</code> is never ignored, and a stall inside that one
+ensemble is lost with the gap, which is rare enough not to matter.</p>
+<p>The counts restart when a recording or a z-stack starts and when it ends, as well as
+when acquisition starts, so the text describes the recording or z-stack in progress, or
+the live view otherwise. Each
+corrupted or delayed ensemble is written to the log with what was wrong (the events with
+disagreeing channels and the first of them, a step backwards, or the time lost before and
+inside the ensemble). The first 20 of each kind are logged, then every 100th, so a
+persistent fault does not flood the log, and all of them are counted. The end of a
+recording logs one summary line, for example
+<code>RF time tags: 300 ensembles checked, 1 corrupted, 2 delayed (0.20 s lost).</code></p>
+<p>Ensembles are numbered by the checked ensembles since the last restart, not by the
+displayed frame number: an ensemble that has no frame to show, such as the one that
+applies an <abbr title="Singular Value Decomposition">SVD</abbr> threshold update, is counted and numbered but never displayed.</p>
+<p>How it works: <code>effusive.rf.updateTimeTagIntegrity</code> reads <code>echoframe_mex('time_tag_report')</code>
+after every processed ensemble, and the pure <code>effusive.rf.nextTimeTagIntegrity</code> folds it
+into the counts. <code>publishProcessedFrame</code> writes the counts to <code>cf_meta</code> (bytes 45 to 60,
+and bit 2 of the runtime flags), and the viewer formats them (<code>effusive.napari.integrity</code>) and appends them to the frame line.
+The MATLAB logic has <code>matlab.unittest</code> tests in <code>tests/matlab</code>.</p>
+<p>On hardware, freezing, resuming and recording showed nothing, and a 2.5 s stall of the
+worker showed <code>Acquisition delayed: 1 gap, 1.9 s lost</code>. It needs the time-tag check of
+<a href="https://github.com/BrainEchoLab/EchoFrame/pull/18">EchoFrame#18</a>, which is not merged yet.</p>
+<h3 id="policy-for-a-corrupt-ensemble">Policy for a corrupt ensemble<a class="headerlink" href="#policy-for-a-corrupt-ensemble" title="Permanent link">&para;</a></h3>
+<p>Process, display and save it anyway. Skipping <code>process</code> would misalign the PDI/BF/RF file
+indices, and the raw RF is the evidence. <strong>Nothing is flagged in the saved data for now</strong>:
+there is no per-recording sidecar for <abbr title="Functional Ultrasound Imaging">fUSI</abbr> recordings yet (only <code>_seq.mat</code> and the
+session-level <code>scans.tsv</code> rows). Once the <a href="#6-zarr-sink">Zarr sink</a> exists, the per-ensemble
+result goes into its <code>integrity</code> array and attributes. Z-stack slice averaging should skip
+corrupted frames and re-acquire them.</p>
+<h3 id="testing-without-hardware">Testing without hardware<a class="headerlink" href="#testing-without-hardware" title="Permanent link">&para;</a></h3>
+<p>The checks are pure functions of a tag array, so they are tested with synthetic tags:
+a healthy run, a gap, a corrupted block in the middle, a block on the first or last event,
+and a mismatch on a single channel. The whole pipeline can be exercised in playback with
+an <code>RcvData</code> file generated with planted tags, which shows the overlay and the log lines.
+Simulation itself cannot record real tags.</p>
+<h3 id="open">Open<a class="headerlink" href="#open" title="Permanent link">&para;</a></h3>
+<p>How accumulation affects the tags (see <a href="#8-hardware-accumulation">Hardware accumulation</a>).
+Accumulation adds raw words in the hardware's memory, so the tag words may be summed;
+the manual does not say. To be measured on the system. The notes in
+<code>vantage/reverse_notes</code> contain nothing about it.</p>
+<h2 id="3-pre-flight-budget-and-drive-benchmark">3. Pre-flight budget and drive benchmark<a class="headerlink" href="#3-pre-flight-budget-and-drive-benchmark" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>When</th>
+<th>Cost</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0: budget</td>
+<td>Live as controls change, and at sequence build</td>
+<td>Instant</td>
+<td>GB/s, ensemble bytes against the 2 GiB super-frame limit, ring RAM against host RAM, queue ≤ ring, TX/RX period against depth round-trip, GPU fit</td>
+</tr>
+<tr>
+<td>1: record</td>
+<td>On Record with RF saving</td>
+<td>Seconds</td>
+<td>Free space ≥ duration × rate × 1.1, drive fullness, cached drive rate against required rate</td>
+</tr>
+<tr>
+<td>2: drive benchmark</td>
+<td>Explicit button</td>
+<td>Minutes</td>
+<td>Sustained write rate after the SLC cache is exhausted, cached per path</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Tier 0 is a pure Python <code>compute_acquisition_budget(config)</code> with pytest tests, shown
+  as a green/amber/red readout above the console. MATLAB re-asserts the hard limits
+  at startup against shared test fixtures. Errors (data-loss conditions) block;
+  warnings do not.</li>
+<li><strong>DMA throughput belongs in tier 0.</strong> RF rate against <code>system.dma_bandwidth_gib_s</code>:
+  warn above 70%, error above 95%.</li>
+<li><strong>GPU fit belongs in tier 0.</strong> The out-of-memory failure above would have been
+  caught by it. Port the arithmetic of EchoFrame's <code>check_gpu_memory_fit</code>, and query
+  free VRAM with <code>nvidia-smi</code>.</li>
+<li>Tier 2 is the <strong>system test</strong> button of the pre-flight group
+  (<a href="#7-write-benchmark">Write benchmark</a>), the real end-to-end path. Results are cached
+  with a timestamp and invalidated when free space changes a lot.</li>
+</ul>
+<h3 id="implemented">Implemented<a class="headerlink" href="#implemented" title="Permanent link">&para;</a></h3>
+<p><strong>Tier 0, the budget.</strong> <code>effusive.budget.compute_acquisition_budget</code> is a pure function of
+the controls and of what it could read about the machine. The Pre-flight checks group,
+above the console, sums it up in one line with the system test while idle, and opens
+on its details. The viewer shows Ready in green, Pre-flight
+warnings in amber, or Pre-flight errors in red. These update as controls change and the
+resource checks run again after the worker stops, not during acquisition. The budget checks:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Error when</th>
+<th>Warning when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Receive buffer limit</td>
+<td>one RF ensemble is above 2 GiB</td>
+<td>above 90% of it</td>
+</tr>
+<tr>
+<td>Pinned host memory (receive ring and BF slots)</td>
+<td>above 80% of the host RAM</td>
+<td>above 50%</td>
+</tr>
+<tr>
+<td>GPU memory (EchoFrame Fourier and covariance-PDI buffers, plus the CUDA context and an allowance for transient workspace)</td>
+<td>the estimate exceeds the free VRAM</td>
+<td>above 85% of it</td>
+</tr>
+<tr>
+<td>RF write queue against the receive ring</td>
+<td><code>EF_RF_STORAGE_BUFFERS</code> is deeper than the ring</td>
+<td></td>
+</tr>
+<tr>
+<td>TX/RX period against the round trip to the end of the receive window (VSX acquires a deeper window than the depth requested)</td>
+<td>the period is shorter</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The Pre-flight checks group includes RF ensemble duration, size, and throughput.
+Data to save shows only the estimated write rate for the checked streams, including
+while acquisition is running. Free VRAM comes from <code>nvidia-smi</code>, as
+in EchoFrame, and a reading is reused for 3 s, so dragging a slider does not call it at
+every step. Pressing Run reads it again. <strong>An error disables Run</strong> with the reason in its
+tooltip, and the start is refused with the reason in the log. Warnings do not block.</p>
+<p>The thresholds of the host memory (50% and 80%) and of the GPU warning (85%) are
+judgement calls, not measurements. Everything else is a limit of the hardware or of
+EchoFrame.</p>
+<p>The arithmetic is tested against <code>tests/fixtures/budget_from_matlab.json</code>. The receive
+samples come from <code>configureReceiveSpec</code> (48 cases); MATLAB also asserts the 2 GiB
+limit when the sequence is built. The fixture contains five reference sizes from
+EchoFrame's <code>check_gpu_memory_fit</code> for the GPU buffers it covers. Effusive also counts
+raw and formatted RF and covariance PDI scratch buffers, which that estimate missed.
+GPU workspace and CUDA context overhead are covered by a heuristic margin, not measured.</p>
+<p><strong>Tier 1, recording.</strong> When a recording starts, the free space of the drive that holds the
+storage folder is compared with the write rate of the streams chosen, with a 10% margin:
+less than a minute of recording is refused, less than ten minutes draws a warning, and the
+log is not touched otherwise. A folder that does not exist yet is judged by its nearest
+existing parent.</p>
+<p><strong>Tier 2</strong> is the system test of <a href="#7-write-benchmark">workstream 7</a>.</p>
+<p><strong>Not implemented.</strong> Tier 1 does not use the system test's settled rate to predict how
+long a recording can run before the drive falls behind, and EchoFrame's
+<code>check_storage_headroom</code> summary is not shown after a recording.</p>
+<p><strong>Checking the memory estimate.</strong> It was measured, not assumed. On an RTX 5070, with the
+MEX of the EchoFrame branch and the effusive default of 256 <abbr title="In-phase and Quadrature">IQ</abbr> samples, 128 channels and a
+256 × 256 grid, the memory the MATLAB worker held after <code>init</code> (per process, from
+<code>nvidia-smi</code>) was:</p>
+<table>
+<thead>
+<tr>
+<th>Angles × repeats</th>
+<th>Measured</th>
+<th>Buffers + 0.45 GiB context</th>
+<th>EchoFrame's <code>check_gpu_memory_fit</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 × 16</td>
+<td>0.43 GiB</td>
+<td>0.48 GiB</td>
+<td>0.02 GiB</td>
+</tr>
+<tr>
+<td>5 × 100</td>
+<td>0.97 GiB</td>
+<td>1.00 GiB</td>
+<td>0.31 GiB</td>
+</tr>
+<tr>
+<td>10 × 100</td>
+<td>1.40 GiB</td>
+<td>1.43 GiB</td>
+<td>0.57 GiB</td>
+</tr>
+<tr>
+<td>15 × 150</td>
+<td>2.55 GiB</td>
+<td>2.56 GiB</td>
+<td>1.23 GiB</td>
+</tr>
+<tr>
+<td>20 × 200</td>
+<td>4.11 GiB</td>
+<td>4.12 GiB</td>
+<td>2.16 GiB</td>
+</tr>
+<tr>
+<td>30 × 200</td>
+<td>5.82 GiB</td>
+<td>5.83 GiB</td>
+<td>3.19 GiB</td>
+</tr>
+<tr>
+<td>30 × 250</td>
+<td>7.19 GiB</td>
+<td>7.13 GiB</td>
+<td>3.98 GiB</td>
+</tr>
+<tr>
+<td>30 × 300</td>
+<td>out of memory with 8.1 GiB free</td>
+<td>needs 8.5 GiB</td>
+<td>4.8 GiB</td>
+</tr>
+</tbody>
+</table>
+<p>The buffers of the model plus a fixed CUDA context of about 0.45 GiB reproduce what the
+worker held to within 64 MiB at every size. The old estimate was about 55% of it, which is
+why it passed what then ran out of memory. The earlier 30% multiplier asked for about
+2 GiB more than the default needs, and it would have refused 250 repeats on a GPU with
+8 GiB free, where it runs, so it was replaced by the measured fixed overhead: the context
+(0.45 GiB) and 0.5 GiB for workspace that is allocated and freed during <code>init</code>, which
+raised the memory in use on the GPU by up to 0.36 GiB above what the worker kept. The
+measurements are in <code>tests/test_budget.py</code>.</p>
+<p>To check it on any machine, with the GPU otherwise idle:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>effusive.gpu_probe<span class="w">            </span><span class="c1"># uses the saved settings</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>effusive.gpu_probe<span class="w"> </span>--repeats<span class="w"> </span><span class="m">200</span><span class="w"> </span>--angles<span class="w"> </span><span class="m">30</span><span class="w">   </span><span class="c1"># or name them</span>
+</span></code></pre></div>
+<p>then press Run in Effusive. It watches <code>nvidia-smi</code>, counts only the processes that
+appear, and reports what the worker took next to the estimate for the same settings. It
+says so when the estimate is too low. What it cannot see is memory that other programs
+take later, which is why the check also warns above 85% of the free memory.</p>
+<p><strong>Units.</strong> Every size and rate in the readouts is in binary units (GiB, MiB, KiB), as
+<code>nvidia-smi</code> and the 2 GiB receive limit are, so no message mixes GB with GiB. The storage
+panel follows the same convention.</p>
+<p><strong>What the first numbers say.</strong> On a 12 GiB GPU that also drives a desktop, the GPU, not
+the 2 GiB receive limit, is what binds. For the L22-14v at 15.625 MHz, 12 mm and 30
+angles, the estimate is about 9.0 GiB at 300 repeats, 7.7 GiB at 250 and 6.3 GiB at 200.
+Simulation uses the same EchoFrame reconstruction path.</p>
+<h2 id="4-quantized-txrx-period">4. Quantized TX/RX period<a class="headerlink" href="#4-quantized-txrx-period" title="Permanent link">&para;</a></h2>
+<p><code>timeToNextAcq</code> takes integer microseconds (10 to 4,190,000). EffUSIve rounds
+<code>1e6 / txrxFrameRate</code> itself and then keeps the nominal rate in <code>TransmitSpec</code>,
+<code>dopplerSamplingFrequency</code> and the metadata.</p>
+<h3 id="decision_1">Decision<a class="headerlink" href="#decision_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Round the period <strong>up</strong>, so the realized rate never exceeds the requested one (the
+  safe direction for acoustic output). 12 kHz becomes 84 µs (11,905 Hz) rather than the
+  current 83 µs (12,048 Hz).</li>
+<li>MATLAB always receives the integer period. <code>TransmitSpec.txrxFrameRate</code> and
+  <code>dopplerSamplingFrequency</code> carry the realized rate, and so does the saved metadata.</li>
+</ul>
+<h3 id="controls">Controls<a class="headerlink" href="#controls" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Pure function <code>quantize_txrx_rate(rate_hz) -&gt; (period_us, rate_hz)</code> with pytest tests.</li>
+<li>The slider runs over integer periods (inverted so right is faster).</li>
+<li>The spinbox is a <code>QDoubleSpinBox</code> subclass showing Hz. Arrow steps move one
+  microsecond of period. Typed values snap when editing finishes, not while typing.</li>
+<li>The tooltip always explains that the sequencer takes whole microseconds. After a snap
+  it adds the typed and realized values, for example "15,000 Hz → 14,925.4 Hz (67 µs)".</li>
+<li>The frame rate wins over the imaging depth: the maximum depth follows the selected
+  period, and raising the rate lowers a depth that no longer fits, with a log line. The
+  rate is never changed for the depth, because it is the acoustic safety parameter.</li>
+</ul>
+<h3 id="implemented_1">Implemented<a class="headerlink" href="#implemented_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>effusive.txrx_timing</code>: <code>quantize_txrx_rate</code>, <code>period_to_rate</code> and
+  <code>min_txrx_period_us</code>, with tests. A request within 0.05 Hz above a realizable rate
+  snaps to it, so that the rate shown to 0.1 Hz can be typed back without drifting a
+  microsecond down.</li>
+<li><code>TxrxRateSpinBox</code> and <code>LogPeriodSlider</code> in the Sequence panel. Both run from 10 µs, the
+  sequencer's absolute minimum, to 1000 µs (1 kHz). The slider is logarithmic in the
+  period with the fast end at the right, so the 5 to 15 kHz in use takes 24% of the track
+  instead of 14%. It keeps the period as its source of truth, so rounding to a position
+  cannot drift it.</li>
+<li>The real fast limit is the event duration plus overhead (transmit, the receive window,
+  TPC and receive-profile transitions, TGC settling), which VSX checks and reports with
+  a <code>missedTimeToNextAcq</code> warning. The depth cap is the round trip to the end of the
+  receive window at the sequence's speed of sound, plus the echo delay below. VSX takes
+  samples in blocks of 128, so the depth control only offers whole blocks: the slider
+  counts blocks and the spin box shows their depth (3.09 mm each for the L22-14v at
+  15.625 MHz, BS100BW and 1510 m/s, so the default 12 mm is 12.37 mm). A typed depth
+  snaps up to the next block. The block depends on the transmit frequency, the sampling
+  mode and the speed of sound, and the requested depth is kept apart so that changing
+  them and back does not move it. The cap is the most blocks whose window fits and whose RF
+  the DMA link carries, below the pre-flight's error threshold. With 128 channels at
+  BS100BW the link binds first at every rate: 12 blocks (37.11 mm) at 67 µs, where the
+  window alone would allow 15 (46.39 mm for the L22-14v at 1510 m/s). VSX still adds
+  transmit and overhead time, so the window's cap remains a lower bound on the
+  period.</li>
+<li>An echo peaks later than its time of flight: it crosses the lens twice, and the pulse
+  envelope peaks <code>TW.peak</code> after the transmit starts. MATLAB starts the receive window
+  that much later (<code>computeEchoDelay</code>: the lens in wavelengths plus half <code>TW.peak</code>), so
+  that the first sample is depth 0 for the reconstruction. A VSX simulation of a point
+  scatterer, beamformed by EchoFrame, puts it within one grid step (0.05 mm) of its true
+  depth; the window offset used before put it 0.3 mm too deep. The lens correction is
+  rescaled to the sequence's speed of sound, because <code>computeTrans</code> takes it from the
+  base workspace or 1540 m/s. Python uses the lens delay of each probe and an upper
+  bound of 0.7 µs on <code>TW.peak</code> (<code>budget.echo_delay_us</code>), so the cap can be one block
+  short of what fits exactly.</li>
+<li>Increasing the rate reduces the maximum depth. If the current depth exceeds that
+  maximum, the controls reduce it and log the change. Slowing down allows deeper
+  settings without changing the current depth.</li>
+<li>The speed of sound is <code>[sequence] sound_speed_m_s</code> in the config (default 1510) and is
+  passed to MATLAB as <code>c0</code>, so the sequence and the depth limit use one value.</li>
+<li>MATLAB receives <code>txrxPeriodUs</code>. <code>configurePowerDopplerSequence</code> derives the realized
+  rate from it, so <code>TransmitSpec.txrxFrameRate</code>, <code>dopplerSamplingFrequency</code> and
+  <code>acquisitionTime</code> follow the integer period. The saved probe default is the realized
+  rate.</li>
+<li>The frame rate is startup-only, so no runtime command was needed. The old
+  <code>frame_rate_hz</code> command was not read by MATLAB and was not a <code>cf_cmd</code> field, so it was
+  removed.</li>
+<li>On hardware, 12 kHz runs at 84 µs, and the stored time tags step by 84.000 µs on
+  average. The depth cap is still to test on hardware.</li>
+</ul>
+<h3 id="open-record-past-the-image-depth">Open: record past the image depth<a class="headerlink" href="#open-record-past-the-image-depth" title="Permanent link">&para;</a></h3>
+<p>The receive window ends at the image depth, so echoes from deep pixels to far elements
+arrive after it closes: the bottom of the image is formed with a narrower aperture. At
+12.37 mm with the full 12.7 mm L22-14v aperture and a flat transmit, a pixel at depth
+<code>z</code> hears an element at lateral distance <code>D</code> only if <code>z + √(z² + D²) ≤ 2 × 12.37 mm</code>, so
+the full aperture holds down to about 9.1 mm at the image edges and 11.6 mm at the
+centre. Steered transmits make it worse; receive apodization makes it milder.</p>
+<p>The fix records to the depth where the farthest element still hears the deepest
+corner (about 16 mm for 12.37 mm; for a steered transmit add <code>W |sin θ|</code>), and crops
+the image back to the requested depth right after beamforming. Fourier beamforming
+reconstructs the whole recording, so the crop has to happen in EchoFrame
+(<a href="https://github.com/BrainEchoLab/EchoFrame/issues/34">EchoFrame#34</a>) before effusive
+can use it. The depth control keeps meaning the image depth; the longer window then
+counts against the TX/RX period cap. EchoFrame's demos do the same, so there is no
+reference implementation to follow.</p>
+<h2 id="5-storage-backend">5. Storage backend<a class="headerlink" href="#5-storage-backend" title="Permanent link">&para;</a></h2>
+<h3 id="linux-versus-windows">Linux versus Windows<a class="headerlink" href="#linux-versus-windows" title="Permanent link">&para;</a></h3>
+<p>On Windows, overlapped unbuffered I/O is genuinely asynchronous: <code>WriteFile</code> returns
+immediately and the driver keeps several writes outstanding at the device. EchoFrame's
+README benchmark (<code>diskspd -o3</code>) keeps three writes outstanding.</p>
+<p>On Linux, EchoFrame uses <code>aio_write</code> with <code>O_DIRECT | O_DSYNC</code>. glibc implements
+<code>aio_write</code> in user space with helper threads doing blocking <code>pwrite</code>. As far as we
+know, requests for one file descriptor are served by one worker, so the device may see a
+queue depth of 1, with <code>O_DSYNC</code> making each write wait for durability. <strong>This is
+unmeasured.</strong> If it holds, the Linux writer is slower than the Windows benchmark
+suggests.</p>
+<h3 id="decision_2">Decision<a class="headerlink" href="#decision_2" title="Permanent link">&para;</a></h3>
+<p>Use <strong>io_uring</strong> (with libaio or POSIX AIO as fallback when <code>io_uring_setup</code> is refused,
+for example by container seccomp or <code>kernel.io_uring_disabled</code>) to give Linux what
+overlapped I/O gives Windows. The change belongs in EchoFrame's <code>Storage</code> library.
+Measure first (<a href="#7-write-benchmark">Write benchmark</a>).</p>
+<ul>
+<li>Keep <code>O_DSYNC</code> for an apples-to-apples comparison, then try plain <code>O_DIRECT</code> with a
+  periodic <code>fdatasync</code>.</li>
+<li>No registered buffers: the Verasonics receive memory is not ours to pin.</li>
+</ul>
+<h3 id="padding">Padding<a class="headerlink" href="#padding" title="Permanent link">&para;</a></h3>
+<p><code>O_DIRECT</code> needs offset, length and buffer address aligned to the logical block size.
+For RF the ensemble is already a multiple of 32 KiB (VSX forces <code>nSamples</code> to a
+multiple of 128, times 128 channels, times 2 bytes), so RF needs no padding. BF, PDI and
+time tags are padded when their size is not sector-aligned (a non-power-of-two grid, or
+cropping).</p>
+<p>Remove the padding <strong>from the file</strong> rather than from the write: write the padded
+length with <code>O_DIRECT</code>, then <code>ftruncate</code> to the exact size. Buffers EchoFrame owns
+(<code>cudaMallocHost</code>) are allocated padded, so the extra read is safe. RF is never padded.</p>
+<h3 id="is-o_direct-necessary">Is O_DIRECT necessary?<a class="headerlink" href="#is-o_direct-necessary" title="Permanent link">&para;</a></h3>
+<p>Keep it for RF for now, as the safe choice. With buffered I/O the kernel copies the
+data, so the receive buffer is free at once and the ring-lifetime hazard of
+<a href="#1-receive-ring-and-rf-queue-depth">workstream 1</a> disappears. The cost is one extra
+copy and writeback throttling that can stall <code>write()</code> in bursts once the dirty-page
+limit is reached. Whether that matters is a measurement
+(<a href="#7-write-benchmark">Write benchmark</a>). With one file per ensemble, switching is cheap.
+BF, PDI and time tags can use buffered writes if the benchmark shows no interference
+with the RF stream.</p>
+<h2 id="6-zarr-sink">6. Zarr sink<a class="headerlink" href="#6-zarr-sink" title="Permanent link">&para;</a></h2>
+<p>Replace the current sink with <strong>Zarr</strong>, one ensemble per chunk, no compression.</p>
+<h3 id="why-it-fits">Why it fits<a class="headerlink" href="#why-it-fits" title="Permanent link">&para;</a></h3>
+<p>An uncompressed Zarr chunk is raw bytes with no header and no padding. A chunk file is
+exactly one ensemble. Declared in Fortran order (Zarr v2 <code>order: "F"</code>, or a v3
+<code>transpose</code> codec), it matches MATLAB's column-major buffer with no copy. xarray, dask,
+napari and ConfUSIus read it directly. A crash keeps everything already written, and
+missing chunks read as the fill value.</p>
+<h3 id="layout">Layout<a class="headerlink" href="#layout" title="Permanent link">&para;</a></h3>
+<p>Zarr v3 with the <code>bytes</code> codec, flat chunk keys (<code>"separator": "."</code>):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>sub-01_ses-01_task-awake_run-01.zarr/
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>├── zarr.json                      # group attributes: sequence, probe, BIDS entities
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>├── rf/                            # int16   [nSamples, nTx, nRepeats, nChannels, nEns]
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>├── bf/                            # complex64 [nz, nx, nRepeats, nEns]
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>├── pdi/                           # float32 [nz, nx, nPDIPerEns, nEns]
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>├── rf_timetag/                    # float64 [nTx * nRepeats, nEns]
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>└── integrity/                     # uint8   [nEns], see workstream 2
+</span></code></pre></div>
+<p>Group attributes record <code>nTransmissions</code>, <code>nRepeats</code>, <code>nAccumulations</code>, the integer TX/RX
+period, realized rates, and the <abbr title="Brain Imaging Data Structure">BIDS</abbr> entities.</p>
+<h3 id="open-points">Open points<a class="headerlink" href="#open-points" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The array shape grows during a recording. Rewrite the metadata atomically (temporary
+  file, then rename) every few seconds and at the end. A repair command can rebuild it
+  from the chunk files after a crash.</li>
+<li>Division of work: the EchoFrame writer gains a "file per record, no header" mode and
+  writes chunk files; EffUSIve writes the metadata (<code>jsonencode</code> in MATLAB). This is an
+  upstream EchoFrame proposal.</li>
+<li>Whether the <abbr title="Brain Imaging Data Structure">BIDS</abbr> directory layout in <code>+effusive/+bids</code> still applies unchanged, and
+  whether a <code>.zarr</code> directory is acceptable for the data type.</li>
+<li>Whether to ship a small reader helper in the Python package.</li>
+</ul>
+<h2 id="7-write-benchmark">7. Write benchmark<a class="headerlink" href="#7-write-benchmark" title="Permanent link">&para;</a></h2>
+<p><strong>Redefined:</strong> the question is not "how fast can the drive write" but "can this machine
+run the sequence end to end": beamforming, PDI and saving together. A write-only harness
+would miss the GPU and the interference between stages, so it is dropped.</p>
+<h3 id="where-it-lives">Where it lives<a class="headerlink" href="#where-it-lives" title="Permanent link">&para;</a></h3>
+<p>Users get EchoFrame as compiled binaries, so the benchmark is part of effusive and needs
+only the <code>echoframe_mex</code> it already uses.</p>
+<ul>
+<li><code>+effusive/+benchmark/measureEndurance.m</code> builds the sequence and the EchoFrame
+  structs as <code>effusive.napari.setup</code> does (no VSX, no hardware), initializes
+  <code>echoframe_mex</code> with the same storage specifications and environment, and returns the
+  time of each <code>process()</code> call.</li>
+<li><code>effusive.endurance</code> replays those times against the receive ring, judges them, and
+  remembers the verdict per sequence and storage folder (30 days, invalidated when
+  the drive changes or free space changes by more than 25%). It is pure Python with
+  pytest tests.</li>
+<li><code>effusive.endurance_worker</code> runs MATLAB in a subprocess, <code>effusive.endurance_run</code>
+  starts it, and the <strong>Test this machine</strong> button of the Pre-flight group shows the
+  verdict beside the pre-flight checks.</li>
+</ul>
+<p>EchoFrame's <code>storage_endurance</code> stays the reference this was adapted from, and is what
+<code>benchmark_storage</code> endurance mode runs.</p>
+<h3 id="what-it-does">What it does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Builds random-looking RF of the exact size of the configured sequence, so neither the
+  page cache nor compression flatter the drive. A small pool of distinct buffers is
+  cycled; valid continuous time tags are planted in place.</li>
+<li>Runs the production writer of the current OS through the MEX (Linux or Windows), in a
+  closed loop with the real <code>process(RF, true)</code>, for up to 400 GiB or 5 minutes of
+  acquisition, whichever comes first. Drives often write fast into a cache of a few
+  hundred GB, then slow down, so a shorter test can pass a sequence the drive cannot
+  sustain.</li>
+<li>Stream sets: RF only, BF only, RF + BF, the effusive default, and all four.</li>
+<li>Reports the settled rate (after the SLC cache is exhausted), the rate needed by the
+  sequence, and a verdict: <code>sustainable</code> (margin at least 1.25 and no delay in the
+  ring replay), <code>marginal</code>, <code>not_sustainable</code> or <code>does_not_fit</code>. The result is also written
+  as machine-readable JSON.</li>
+</ul>
+<h3 id="receive-ring-replay">Receive ring replay<a class="headerlink" href="#receive-ring-replay" title="Permanent link">&para;</a></h3>
+<p>The measured times are replayed against the receive ring as the hardware runs it. The
+Vantage acquires an ensemble into its own memory and transfers it into a ring buffer at
+the end of its acquisition (<code>transferToHost</code>, Sequence Programming Manual section 3.6).
+effusive sets <code>waitForProcessing</code>, so VSX holds that transfer, and the acquisitions
+after it, until the buffer is free: a slow write delays the acquisition. A buffer is free
+once its RF write ends. EchoFrame keeps at most <code>nBuffers - 1</code> RF writes queued, so the
+processing of ensemble <code>k + nBuffers - 2</code> waits for write <code>k</code>; with 2 buffers, <code>process</code>
+returns only once its own RF is on disk. The replay reports the ensembles it would
+delay and the time lost, as the integrity text does during acquisition.</p>
+<p>On hardware, a slow drive cost time and never RF: with 2 buffers, step F's slow phase
+delayed 154 ensembles and corrupted none. With 4 buffers (250 repeats, up to 3 RF writes
+queued), EchoFrame's write verifier (<code>EF_STORAGE_VERIFY</code>) checked 434 writes of up to
+2.75 s, more than 5 periods, while the drive was behind: none had changed under its
+write (see the <a href="../hardware-test-plan/#results">test plan</a>). That run has no positive
+control, but the GPU time-tag check agreed.</p>
+<p>The replay used to count an <strong>overrun</strong>, a buffer still held when the acquisition that
+reuses it starts, as data loss, and added the write after a processing time that already
+held it. It said "cannot sustain" for recordings that ran without a delay.
+<a href="https://github.com/BrainEchoLab/EchoFrame/pull/21">EchoFrame#21</a>'s <code>ring_replay</code> makes
+the same assumptions.</p>
+<p>Queueing the RF write before processing rather than after would give an isolated slow
+write about 160 ms more, but nothing once the drive has fallen behind, since writes then
+run back to back; not pursued.</p>
+<p>On the Zettabyte drive, a Samsung PM9A1 (2 TB), the RF of the default sequence writes at
+about 2.1 GiB/s until the cache runs out after about 240 GB, then at 1.19 GiB/s, below
+the 2.07 GiB/s needed with every stream on. Without RF the sequence needs 249 MiB/s.</p>
+<h3 id="dma">DMA<a class="headerlink" href="#dma" title="Permanent link">&para;</a></h3>
+<p>The Verasonics host link is a hardware limit, modelled by one setting:</p>
+<ul>
+<li><strong>Throughput check</strong> (pre-flight, tier 0): RF rate over the link bandwidth
+  (<code>system.dma_bandwidth_gib_s</code>, default 4.9 GiB/s). Warn above 70%, error above 95%.
+  The depth control stops at the error. A split adapter such as the 260-D halves the
+  effective bandwidth: set the option accordingly.</li>
+<li><strong>Measured on Zettabyte: 4.95 GiB/s (5.31 GB/s).</strong> Verasonics advertises 6.6 GB/s
+  sustained over PCIe Gen 3 x8; no independent measurement was found. At 37.11 mm, 150
+  repeats and 67 µs, a 1.65 GiB ensemble took 333 ms to arrive instead of 301.5 ms,
+  with MATLAB waiting 94 ms for each one and processing for 240 ms, so the link, not
+  the GPU, was the limit. The Vantage's four channel boards are each PCIe Gen 2 x4.</li>
+<li><strong>Next: measure it automatically.</strong> A calibration of about 20 s from the System
+  panel: a VSX sequence with zero transmit apodization asks for more than the link
+  carries, at a realistic transfer size (1 to 2 GiB per ensemble), with processing
+  that only marks each ensemble done. The bandwidth is the bytes per ensemble over the
+  interval between their time tags, and is stored per machine like the system test
+  verdict.</li>
+<li><strong>Ring replay</strong>: the DMA time delays the arrival of each ensemble, so it lengthens
+  how long a buffer is held. It is not added to the processing time, because the
+  transfer overlaps the next acquisition.</li>
+</ul>
+<h3 id="still-open">Still open<a class="headerlink" href="#still-open" title="Permanent link">&para;</a></h3>
+<ul>
+<li>io_uring and Zarr backends wait for the measurements this benchmark produces.</li>
+<li>Whether a verdict should gate starting or recording, or stay informational.</li>
+</ul>
+<h2 id="8-hardware-accumulation">8. Hardware accumulation<a class="headerlink" href="#8-hardware-accumulation" title="Permanent link">&para;</a></h2>
+<h3 id="why">Why<a class="headerlink" href="#why" title="Permanent link">&para;</a></h3>
+<p>The RF data rate is <code>txrxFrameRate × bytes per TX/RX</code>, so it does not depend on the
+number of angles. Accumulating A repeats of each angle in the hardware's local memory
+(<code>Receive.mode = 1</code>) divides data volume, storage rate and GPU load by A. At equal TX/RX
+count per frame (for example 30 angles against 15 angles × 2), acquisition time, Doppler
+sampling rate and acoustic output are identical.</p>
+<h3 id="backend">Backend<a class="headerlink" href="#backend" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>nAccumulations</code> (A ≥ 1, default 1) in <code>configurePowerDopplerSequence</code>.</li>
+<li>A second set of <code>Receive</code> structs with <code>mode=1</code> and matching <code>bufnum</code>, <code>framenum</code> and
+  <code>acqNum</code>. That is 2× the structs, not A×.</li>
+<li>Per repeat and angle: one <code>mode=0</code> TX/RX, then A−1 <code>mode=1</code> TX/RX of the same angle.
+  Unrolled this is <code>nBuffers × (nRepeats × nTx × A + 4)</code> events. If VSX cannot take that,
+  use <code>loopCnt</code> and <code>loopTst</code> loops (the loop overhead against the TX/RX period must be
+  checked). Note that the stock Verasonics example re-runs the whole frame A times,
+  which is not what is wanted here.</li>
+<li><code>rowsPerFrame</code> is unchanged, so EchoFrame still sees
+  <code>[nSamples × nTx × nRepeats, nChannels]</code> int16.</li>
+<li><code>dopplerSamplingFrequency = txrx / (nTx × A)</code>, and ensemble time scales by A.
+  <code>TransmitSpec.txrxFrameRate = txrx / A</code>, because EchoFrame's MATLAB-side
+  storage-demand arithmetic assumes one TX/RX per slot.</li>
+<li>A cheap <code>max|RF|</code> check on subsampled rows in Process 2. The A/D converter is 14 bit
+  and, at the nominal <code>Receive.Apod = 1</code>, a full-scale A/D value is stored as 16384 in
+  the 16-bit data (half of int16 full scale, one bit left for word growth). Summing two
+  acquisitions of a full-scale signal therefore already reaches the int16 limit, and the
+  accumulator clips there (Vantage Product Specification section 4.3, Sequence
+  Programming Manual <code>Receive.Apod</code>). Warn against 32767 / A. Verasonics' own
+  accumulation example (<code>SetUpL7_4FlashAccum</code>, 5 accumulations) keeps <code>Receive.Apod = 1</code>
+  and does not rescale, relying on signals well below full scale. Scaling <code>Receive.Apod</code>
+  by 1 / A is possible (the range is -4 to 3.9997) but it is our own idea, not
+  something the examples do.</li>
+<li>Data are sums, so PDI power scales by A². Save <code>nAccumulations</code> so offline code can
+  normalize.</li>
+</ul>
+<h3 id="python-and-ui">Python and UI<a class="headerlink" href="#python-and-ui" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>n_accumulations</code> per probe in <code>default_config.toml</code>, <code>config.py</code>, <code>matlab_worker.py</code>,
+  <code>worker.py</code> and <code>commands.py</code>, mirroring <code>n_repeats</code>.</li>
+<li>An "Accumulations" spinbox (1 to 16) in the startup-only group of the Sequence panel,
+  with a tooltip on noise averaging and saturation.</li>
+<li>A read-only readout beside it: TX/RX per ensemble, ensemble duration, Doppler
+  sampling rate, RF GiB per ensemble, GiB/s. This is the tier-0 readout of
+  <a href="#3-pre-flight-budget-and-drive-benchmark">workstream 3</a>.</li>
+</ul>
+<h3 id="hardware-experiments-before-relying-on-it">Hardware experiments (before relying on it)<a class="headerlink" href="#hardware-experiments-before-relying-on-it" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Time tags.</strong> Inspect <code>RF(1:2, :)</code> with A = 1, 2, 4. The tag words may be summed
+   into saturated garbage. If so, the integrity check of
+   <a href="#2-rf-integrity-checking">workstream 2</a> needs another source of timing.</li>
+<li><strong>Saturation.</strong> Measure <code>max|RF|</code> on tissue and skull at A = 1, 2, 4, 8, against the
+   16384 × <code>Receive.Apod</code> A/D limit and the 32767 accumulator limit.</li>
+<li><strong>Event count.</strong> Does VSX accept the unrolled Event array?</li>
+<li><strong>Timing.</strong> VSX warnings for missed <code>timeToNextAcq</code>.</li>
+</ol>
+<h3 id="staging">Staging<a class="headerlink" href="#staging" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Refactor with A = 1, with the Event and Receive arrays checked identical to today's.</li>
+<li>Add A in simulate mode.</li>
+<li>Run the hardware experiments.</li>
+<li>Compare 30 angles against 15 angles × 2 in A/B/A/B blocks in one animal, same
+   voltage. Metrics: PDI <abbr title="Signal-to-Noise Ratio">SNR</abbr> and <abbr title="Contrast-to-Noise Ratio">CNR</abbr>, temporal <abbr title="Signal-to-Noise Ratio">SNR</abbr>, noise floor, speckle contrast, PSF,
+   vessel FWHM. It cannot be emulated offline, because summing different angles is not
+   the same as accumulating one angle.</li>
+</ol>
+<h2 id="9-rf-snapshot-clipping-display">9. RF snapshot clipping display<a class="headerlink" href="#9-rf-snapshot-clipping-display" title="Permanent link">&para;</a></h2>
+<p>The RF snapshot is meant for checking gain and TGC, so it shows where the A/D converter
+clipped.</p>
+<ul>
+<li>MATLAB (<code>effusive.rf.rfPeakProjection</code>) computes the peak absolute sample per depth and
+  channel over <strong>every acquisition of the ensemble</strong>, not one angle, so clipping anywhere
+  shows up. It is an int16 <code>max</code>/<code>min</code> reduction with no envelope computation and no
+  copy of the ensemble, about 0.05 s for a 1.18 GB ensemble in a test with random data.</li>
+<li>The display geometry comes from MATLAB, not from the image: the depth step from the
+  stored sample rate and the speed of sound, the depth origin from the start depth, and the
+  lateral axis from the transducer element positions (<code>effusive.rf.rfSnapshotGeometry</code>).
+  It travels in the header of the <code>cf_rf</code> segment, so it follows the probe, depth and
+  sampling mode.</li>
+<li>Each channel is divided by its receive apodization, because the A/D converter saturates
+  at <code>Receive.Apod × full scale</code> in the stored data. Apodization is tapered and changes
+  with the RX aperture, so this is what lets one clipping level apply to every channel.
+  Elements with zero apodization show zero.</li>
+<li>The viewer divides by the <strong>clipping level</strong> (Acquisition panel, default 16384, saved in
+  the user config) and uses a colormap that is gray up to 99% of it and red above, with the
+  contrast limits fixed at <code>(0, 1)</code> and restored on every snapshot. Each snapshot reports
+  the clipped positions and the peak as a percentage of full scale in the log and in a
+  notification (a warning when anything clipped), not over the canvas.</li>
+<li>The clipping level and the Snapshot button sit in the Acquisition panel, with the TGC
+  controls, because that is where the display is used.</li>
+<li>The snapshot is shown in its <strong>own napari viewer</strong> beside the main canvas, not as a
+  layer of the main viewer: it is a depth-by-channel image at a different scale from the
+  B-mode and power Doppler images. The viewer shares the central area through a splitter
+  (the pattern of ConfUSIus's video viewer) and is created once on first use and then
+  only hidden and shown. The <strong>RF viewer: Show</strong> checkbox in the Acquisition panel toggles it, and taking a snapshot shows it.</li>
+<li>The snapshot is disabled while recording, so the scan never delays a recording.</li>
+<li>If the projection fails, MATLAB falls back to the envelope of one acquisition.</li>
+<li>On hardware, transmit feedthrough in air clipped on 120 of 128 channels and showed
+  in red, with a peak of 200% of the clipping level.</li>
+</ul>
+<p>The clipping level is a setting rather than a derived value because the stored full-scale
+count of a given converter is not documented beyond the 14-bit case (16384, half of the
+int16 range). If the NXT stores its 16-bit converter differently, change the level to the
+measured plateau (see the open questions).</p>
+<h2 id="10-echoframe-options-as-specs">10. EchoFrame options as specs<a class="headerlink" href="#10-echoframe-options-as-specs" title="Permanent link">&para;</a></h2>
+<p>EchoFrame configures some behaviour with environment variables (slot rings, RF queue
+depth, RF pinning) and the rest with MATLAB structs. Effusive now sets three of them
+on purpose (<code>EF_STORAGE_SLOT_RINGS_*</code>, <code>EF_PIN_RF</code>), so they are settings, not
+diagnostics. The idea:</p>
+<ul>
+<li>Move the slot rings, the RF queue depth and RF pinning into <code>StorageSpec</code>.</li>
+<li>Move the diagnostics (log level, write verification, write delay, statistics) into a
+  separate options spec.</li>
+<li>Keep the variables as an override for developers, if at all.</li>
+</ul>
+<p>Each new spec changes the positional <code>echoframe_mex('init', ...)</code> signature and needs
+binding in C++, the MEX, Python and MATLAB, so this is its own piece of EchoFrame
+work.</p>
+<h2 id="11-reconstruction-and-clutter-filter-parameters">11. Reconstruction and clutter-filter parameters<a class="headerlink" href="#11-reconstruction-and-clutter-filter-parameters" title="Permanent link">&para;</a></h2>
+<p>Effusive builds the reconstruction and PDI specs in <code>setup.m</code> with fixed values. Only
+four things reach the UI today: the imaging depth and ensemble size (Sequence, startup
+only), and the <abbr title="Singular Value Decomposition">SVD</abbr> upper threshold and TGC (Processing, live). The speed of sound is a
+config value (<code>[sequence] sound_speed_m_s</code>, workstream 4) with no control.</p>
+<p>Overlapping PDIs (an ensemble shift below the ensemble size) are out of scope.</p>
+<h3 id="what-is-fixed-in-code-and-what-echoframe-supports">What is fixed in code, and what EchoFrame supports<a class="headerlink" href="#what-is-fixed-in-code-and-what-echoframe-supports" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Today</th>
+<th>EchoFrame</th>
+<th>Kind</th>
+<th>Worth exposing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Speed of sound <code>c0</code></td>
+<td><strong>implemented</strong>: a control in the Sequence panel, saved in the config, default 1510 m/s</td>
+<td><code>TransmitSpec.c0</code>, <code>ReconSpec.c0</code>, VSX <code>speedOfSound</code></td>
+<td>Startup</td>
+<td>Done, see below</td>
+</tr>
+<tr>
+<td><abbr title="Singular Value Decomposition">SVD</abbr> lower (noise) threshold</td>
+<td><strong>implemented</strong>: a second slider, default 0</td>
+<td><code>PDISpec.lowerThreshold</code>, runtime <code>updatePDInoiseThreshold&amp;process</code></td>
+<td>Live</td>
+<td>Done, see below</td>
+</tr>
+<tr>
+<td>Lateral grid <code>extraVoxelsX</code></td>
+<td>128, so 256 pixels across the 128-element aperture</td>
+<td><code>ReconSpec.extraVoxelsX</code></td>
+<td>Startup</td>
+<td>Not for now. If it is exposed later, as an <strong>interpolation factor</strong>, not a field of view (see below)</td>
+</tr>
+<tr>
+<td>Axial grid <code>extraVoxelsZ</code></td>
+<td>0, so one pixel per <abbr title="In-phase and Quadrature">IQ</abbr> sample</td>
+<td>same</td>
+<td>Startup</td>
+<td>With the lateral grid</td>
+</tr>
+<tr>
+<td><abbr title="Singular Value Decomposition">SVD</abbr> method</td>
+<td><code>Covariance</code></td>
+<td><code>Covariance</code> or <code>Full</code></td>
+<td>Startup</td>
+<td>No: a developer option</td>
+</tr>
+<tr>
+<td>Frequency filter</td>
+<td>off</td>
+<td><code>ReconSpec.filterFrequencies</code></td>
+<td>Startup</td>
+<td>No, until its effect is understood</td>
+</tr>
+<tr>
+<td>Apodization tapers</td>
+<td>0.1 transmit, 0.2 receive</td>
+<td>per-element vectors</td>
+<td>Startup</td>
+<td>No</td>
+</tr>
+<tr>
+<td>TGC kernel and margins</td>
+<td>fixed in <code>initializeImageReconstruction</code></td>
+<td>derived <code>tgcVector</code></td>
+<td>Startup</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<h3 id="svd-noise-threshold"><abbr title="Singular Value Decomposition">SVD</abbr> noise threshold<a class="headerlink" href="#svd-noise-threshold" title="Permanent link">&para;</a></h3>
+<p>Implemented. The Processing panel has two rows: <strong><abbr title="Singular Value Decomposition">SVD</abbr> tissue threshold</strong> (the existing one,
+the share of the strongest components rejected as tissue) and <strong><abbr title="Singular Value Decomposition">SVD</abbr> noise threshold</strong> (the
+share of the weakest components rejected as noise, default 0, so nothing changes unless it
+is used). They reject from opposite ends of the <abbr title="Singular Value Decomposition">SVD</abbr>, so the noise slider cannot go above
+<code>100 - tissue</code>: raising the tissue threshold lowers the noise threshold with it, and the
+lowered value is sent. EchoFrame also keeps at least one component. It is a separate row,
+not a two-handle slider, because the tissue slider already means "share rejected" and a
+range slider would have flipped it to "share kept".</p>
+<p>The command is new fields at the end of <code>cf_cmd</code> (now 124 bytes). EchoFrame takes one
+threshold per processed ensemble, so when both change the noise threshold is applied on the
+ensemble after the tissue one. Each update drops the displayed frame, as the tissue update
+already did.</p>
+<h3 id="grid-size">Grid size<a class="headerlink" href="#grid-size" title="Permanent link">&para;</a></h3>
+<p><code>extraVoxelsX</code> and <code>extraVoxelsZ</code> zero-pad the spatial-frequency data before the inverse
+FFT, so the reconstruction interpolates (EchoFrame's kernel says so: "the zero-padding
+at the wrap point ... so the IFFT interpolates"). They do <strong>not</strong> widen the field of
+view: <code>xAxis</code> spans the same aperture width whatever the grid, and with the default 128
+extra voxels the 256 lateral pixels are half a pitch apart. The image gets smoother, with
+no new information, and the BF and PDI frames double in size (150 MiB per ensemble of BF at
+the default size, against 75 MiB with no padding). If it is exposed later, make it a lateral interpolation
+factor (1×, 2×, 4×) rather than a voxel count, and show the resulting size, since it is a
+cost to the drive and the GPU as much as a display choice. Whether 2× is wanted for
+registration or display is a decision for the users of the images.</p>
+<h3 id="speed-of-sound">Speed of sound<a class="headerlink" href="#speed-of-sound" title="Permanent link">&para;</a></h3>
+<ul>
+<li>It is one value shared by VSX (<code>Resource.Parameters.speedOfSound</code>, which sets how many
+  samples a given depth needs), <code>TransmitSpec.c0</code> and <code>ReconSpec.c0</code>. A requested 12 mm
+  comes out as 12.1, 12.4 and 12.6 mm at 1480, 1510 and 1540 m/s.</li>
+<li><strong>Startup only.</strong> Changing it changes the receive window and the Fourier tables
+  (<code>delayIndices</code>, <code>interpolationWeights</code>, <code>frequencyAxis</code>), and EchoFrame can re-initialize
+  only storage and cropping at runtime. So the control goes in the Sequence panel, by the
+  imaging depth, and locks while running like the rest. The depth cap set by the frame
+  rate already follows it (workstream 4).</li>
+<li><strong>One value.</strong> The control feeds one setting. VSX (<code>speedOfSound</code>), <code>TransmitSpec.c0</code>
+  and <code>ReconSpec.c0</code> each carry a copy because each struct belongs to a different
+  system, and <code>setup.m</code> fails with <code>effusive:soundSpeedMismatch</code> if they disagree
+  (<code>effusive.echoframe.assertSoundSpeedConsistent</code>). Different speeds for transmit
+  and reconstruction have no use here: steering uses the speed to set the delays, and the
+  reconstruction must assume the same one to compound the angles consistently.</li>
+<li><strong>Implemented</strong> as a spin box, 1300 to 1800 m/s in steps of 10, under the imaging depth,
+  locked while running. Changing it moves the depth cap, and the tooltip of the depth names
+  the speed it used. The default of 1510 m/s is unchanged
+  from before, so nothing changes until it is used.</li>
+</ul>
+<h3 id="where-it-goes">Where it goes<a class="headerlink" href="#where-it-goes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Sequence panel</strong> (startup): speed of sound (done). The interpolation factor is not
+  exposed for now.</li>
+<li><strong>Processing panel</strong> (live): the <abbr title="Singular Value Decomposition">SVD</abbr> range, with the lower (noise) threshold.</li>
+<li>A separate "Beamforming" group is not worth it with so few controls.</li>
+</ul>
+<h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<p>Who holds the motor's serial port. Windows gives a port to one program. Python holds
+  it to home and jog, and closes it when a z-stack starts; MATLAB then opens it inside
+  the acquisition callback, which took 754 ms on 2026-12-21 and delayed the hardware by
+  55 ms, before the first slice settles. MATLAB keeps it until VSX exits, so a jog
+  after a z-stack in the same run probably fails (not yet checked). The stall is
+  accepted for now. For multi-plane functional recordings, where the motor moves many
+  times within a recording:</p>
+<ul>
+<li>MATLAB holding the port for the whole run is ruled out: a jog during the run
+  would go through the callback and wait up to an ensemble, about 1 s for long
+  ensembles.</li>
+<li>Python holding it always is the starting point. MATLAB writes the target plane to
+  shared memory at the end of a plane's ensemble and waits for Python to report the
+  motor there; Python adds only its polling interval. A plane change has to wait
+  for the callback whoever holds the port, unless a Vantage trigger output drives
+  the motor controller directly.</li>
+</ul>
+</li>
+<li>
+<p>Writes on a nearly full drive. Saving to a nearly full drive delayed the acquisition.
+  The likely cause is the drive's write cache, which consumer drives carve out of free
+  space, so it shrinks as the drive fills: on an empty PM9A1 it lasted about 240 GB. The
+  system test runs on the drive as it is, so it sees this. Benchmark preallocation
+  (effusive records with <code>preallocateFullFile = false</code>) only if delays appear on a drive
+  that the system test passes.</p>
+</li>
+<li>
+<p>A/D full scale of the Vantage NXT. The NXT has a 16-bit converter, and at
+  <code>Receive.Apod = 1</code> its full scale fills the int16 sample (NXT Sequence Programming
+  Manual, <code>Receive.Apod</code>), so its clipping level should be 32768. The Vantage running
+  Vantage 5.x software stores its 14-bit full scale at 16384, the default. Filtering
+  a clipped signal can still reach 32767 there: on 2026-12-18 transmit feedthrough in
+  air peaked at 200% of 16384, so a peak above 100% means the converter clipped, not
+  that the level is wrong.</p>
+</li>
+<li>
+<p>Is the glibc-AIO queue-depth-1 behaviour real? Answered by running the system test on
+  Linux.</p>
+</li>
+<li>Zarr version and <abbr title="Brain Imaging Data Structure">BIDS</abbr> compatibility (workstream 6).</li>
+<li>Whether Windows hosts need the same treatment: overlapped I/O is already asynchronous
+  there, so only the Zarr layout and unpadded files apply.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 The EffUSIve developers
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/confusius-tools/effusive" target="_blank" rel="noopener" title="EffUSIve on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/effusive/" target="_blank" rel="noopener" title="EffUSIve on PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://discord.gg/mZd87tgmy2" target="_blank" rel="noopener" title="Functional Ultrasound Imaging on Discord" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M492.5 69.8c-.2-.3-.4-.6-.8-.7-38.1-17.5-78.4-30-119.7-37.1-.4-.1-.8 0-1.1.1s-.6.4-.8.8c-5.5 9.9-10.5 20.2-14.9 30.6-44.6-6.8-89.9-6.8-134.4 0-4.5-10.5-9.5-20.7-15.1-30.6-.2-.3-.5-.6-.8-.8s-.7-.2-1.1-.2C162.5 39 122.2 51.5 84.1 69c-.3.1-.6.4-.8.7C7.1 183.5-13.8 294.6-3.6 404.2c0 .3.1.5.2.8s.3.4.5.6c44.4 32.9 94 58 146.8 74.2.4.1.8.1 1.1 0s.7-.4.9-.7c11.3-15.4 21.4-31.8 30-48.8.1-.2.2-.5.2-.8s0-.5-.1-.8-.2-.5-.4-.6-.4-.3-.7-.4c-15.8-6.1-31.2-13.4-45.9-21.9-.3-.2-.5-.4-.7-.6s-.3-.6-.3-.9 0-.6.2-.9.3-.5.6-.7c3.1-2.3 6.2-4.7 9.1-7.1.3-.2.6-.4.9-.4s.7 0 1 .1c96.2 43.9 200.4 43.9 295.5 0 .3-.1.7-.2 1-.2s.7.2.9.4c2.9 2.4 6 4.9 9.1 7.2.2.2.4.4.6.7s.2.6.2.9-.1.6-.3.9-.4.5-.6.6c-14.7 8.6-30 15.9-45.9 21.8-.2.1-.5.2-.7.4s-.3.4-.4.7-.1.5-.1.8.1.5.2.8c8.8 17 18.8 33.3 30 48.8.2.3.6.6.9.7s.8.1 1.1 0c52.9-16.2 102.6-41.3 147.1-74.2.2-.2.4-.4.5-.6s.2-.5.2-.8c12.3-126.8-20.5-236.9-86.9-334.5zm-302 267.7c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.4 59.2-52.8 59.2m195.4 0c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.2 59.2-52.8 59.2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.sections","navigation.expand","navigation.path","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.instant.progress","navigation.tracking","toc.follow","search.highlight","content.code.copy","content.code.annotate","content.action.edit","content.action.view","content.tooltips","content.footnote.tooltips"],"redirect":null,"search":"../../assets/javascripts/workers/search.7d14d953.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"default":"latest","provider":"mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.b7d3f789.min.js"></script>
+      
+        <script src="../../javascripts/theme.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+        <script src="../../javascripts/mermaid.mjs" type="module"></script>
+      
+        <script src="../../javascripts/mermaid-zoom.js"></script>
+      
+    
+  </body>
+</html>
