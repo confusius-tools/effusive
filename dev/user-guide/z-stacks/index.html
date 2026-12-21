@@ -771,6 +771,23 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Z-Stacks
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="././" class="md-nav__link md-nav__link--active">
         
   
@@ -786,6 +803,81 @@
   
 
       </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#choosing-the-motor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Choosing the motor
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#homing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Homing
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#travel-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Travel limits
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moving-by-hand" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Moving by hand
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recording-a-z-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Recording a z-stack
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -1760,6 +1852,11 @@
                       
                     
                     
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
                   
                   <div class="md-sidebar__inner">
                     
@@ -1771,6 +1868,69 @@
   
     
   
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#choosing-the-motor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Choosing the motor
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#homing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Homing
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#travel-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Travel limits
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moving-by-hand" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Moving by hand
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#recording-a-z-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Recording a z-stack
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
   
 </nav>
                   </div>
@@ -1877,11 +2037,94 @@
 
 
 <h1 id="z-stacks">Z-Stacks<a class="headerlink" href="#z-stacks" title="Permanent link">&para;</a></h1>
+<p>A z-stack moves the probe with a motorized stage and records one power Doppler
+image per position. Everything is set in the <strong>Z-stack</strong> panel.</p>
 <div class="admonition info">
 <p class="admonition-title">Documentation under construction</p>
-<p>This documentation is currently being built. This guide will cover motor setup,
-movement limits, z-stack acquisition, and export. Hardware instructions still need validation.</p>
+<p>The motor controls below are validated on a Zaber stage. The sections on the
+exported files are still to be written.</p>
 </div>
+<h2 id="choosing-the-motor">Choosing the motor<a class="headerlink" href="#choosing-the-motor" title="Permanent link">&para;</a></h2>
+<p>The <strong>Motor</strong> list offers the serial ports of the computer and
+<strong>Dummy (no motion)</strong>, which runs a z-stack without moving anything. The choice is
+remembered between sessions. A remembered port that is no longer present is kept
+in the list and marked "not found".</p>
+<p>When a port is chosen, Effusive asks the motor for three things, none of which
+moves it: the length of its travel, whether it is homed, and its position. If
+nothing answers as a motor does, the log says so and the travel limits stay
+greyed out.</p>
+<h2 id="homing">Homing<a class="headerlink" href="#homing" title="Permanent link">&para;</a></h2>
+<p>The motor knows where it is only after it has found its home sensor, at 0 mm.
+It loses that reference when its power is switched off.</p>
+<ul>
+<li>A motor that reports it is homed can be used straight away, and its position
+  is shown.</li>
+<li>Otherwise the panel shows <strong>Motor position: not homed</strong> and jogging and
+  z-stacks are refused until you press <strong>Home</strong>.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Homing drives the motor to 0 mm whatever the travel limits are. Check that
+the path to 0 mm is clear before confirming.</p>
+</div>
+<h2 id="travel-limits">Travel limits<a class="headerlink" href="#travel-limits" title="Permanent link">&para;</a></h2>
+<p>The <strong>Travel limits</strong> slider sets the positions the motor may move to. It spans
+the travel the motor reports, and both handles start at its ends. Narrow it to
+keep the probe clear of an obstacle. Limits are kept to 0.1 mm, the value shown
+next to each handle.</p>
+<ul>
+<li>The limits can be changed while the live view runs, which is usually when you
+  can see what the probe might hit. They are locked during a z-stack.</li>
+<li>A jog stops at a limit. A z-stack whose range goes past a limit is refused
+  before the motor moves.</li>
+<li>If the motor is outside limits you have just narrowed, it may only move back
+  towards them.</li>
+</ul>
+<h2 id="moving-by-hand">Moving by hand<a class="headerlink" href="#moving-by-hand" title="Permanent link">&para;</a></h2>
+<p><strong>&lt;- Back</strong> and <strong>Front -&gt;</strong> move the motor by the <strong>Step size</strong>. Homing and
+jogging work with or without a running acquisition, but not during a z-stack, a
+recording, or while the acquisition starts or stops.</p>
+<p>The knob on the stage also moves the motor. Effusive cannot see that happen, and
+the knob ignores the travel limits. After turning it:</p>
+<ul>
+<li>press <strong>Read</strong> to show the new position, or</li>
+<li>press a jog button: Effusive notices the motor is not where it left it, shows
+  the new position with a warning and moves nothing. Check the position, then
+  jog again.</li>
+</ul>
+<h2 id="recording-a-z-stack">Recording a z-stack<a class="headerlink" href="#recording-a-z-stack" title="Permanent link">&para;</a></h2>
+<p>Start the acquisition with the play button, then set:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start position</td>
+<td>Position of the first slice [mm].</td>
+</tr>
+<tr>
+<td>Step size</td>
+<td>Distance between slices [mm].</td>
+</tr>
+<tr>
+<td>Slices</td>
+<td>Number of positions.</td>
+</tr>
+<tr>
+<td>Frames / slice</td>
+<td>Power Doppler frames recorded at each position.</td>
+</tr>
+<tr>
+<td>Settle time</td>
+<td>Wait after each move before recording [ms].</td>
+</tr>
+</tbody>
+</table>
+<p>The stack is written as a NIfTI image with a JSON sidecar.</p>
 
 
 
