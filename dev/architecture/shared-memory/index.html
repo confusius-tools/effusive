@@ -2309,52 +2309,48 @@ callback chain; it runs on napari's decoupled polling tick instead, which cannot
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>[0]      uint8    vsExit                  0=run, 1=stop VSX
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>[1]      uint8    freeze                  0=run, 1=freeze acquisition
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>[2]      uint8    save_to_disk            master save switch (1=enabled)
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>[3]      uint8    svd_update_flag         1=apply new SVD threshold
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>[3]               pad
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>[4:6]    int16    svd_threshold           Number of strongest SVD components to drop; MATLAB divides by ensemble size
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>[6]      uint8    voltage_update_flag     1=apply new transmit voltage
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>[7]               pad
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>[8:12]   float32  voltage_v               transmit voltage (V)
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>[12]     uint8    tx_aperture_update_flag 1=apply TX aperture
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>[13]     uint8    rx_aperture_update_flag 1=apply RX aperture
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>[14:16]  int16    tx_aperture             TX aperture (0-100 %)
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>[16:18]  int16    rx_aperture             RX aperture (0-100 %)
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>[18]     uint8    show_rf                 rising edge triggers RF snapshot
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>[19]     uint8    crop_update_flag        1=apply new ROI crop
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>[20]     uint8    crop_reset_flag         1=reset crop to full FOV
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>[21]              pad
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>[22:24]  int16    roi_top                 crop top row (0-based)
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>[24:26]  int16    roi_bottom              crop bottom row (0-based)
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>[26:28]  int16    roi_left                crop left column (0-based)
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>[28:30]  int16    roi_right               crop right column (0-based)
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>[30]     uint8    save_rf                 1=save raw RF data
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>[31]     uint8    save_rf_time_tag        1=save RF hardware timestamps
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>[32]     uint8    save_bf                 1=save beamformed IQ data
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>[33]     uint8    save_pdi                1=save power Doppler data
-</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>[34]     uint8    tgc_update_flag         1=apply new TGC control points
-</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>[35]              pad
-</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>[36:52]  int16×8  tgc_point_1..8          Verasonics TGC control points (0-1023 each)
-</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>[52]     uint8    stack_start_flag        one-shot: 1=start z-stack
-</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>[53]     uint8    stack_abort_flag        one-shot: 1=abort active z-stack
-</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>[54]     uint8    stack_use_dummy_motor   0=real Zaber motor, 1=dummy backend
-</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>[55]              pad
-</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>[56:60]  int32    stack_start_um          elevation start position (μm)
-</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>[60:64]  int32    stack_step_um           step size between slices (μm)
-</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>[64:68]  int32    stack_n_slices          number of slices
-</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>[68:72]  int32    stack_npdi_per_slice    PDI frames to average per slice
-</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>[72:76]  int32    stack_settle_ms         motor settle time (ms)
-</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>[76:80]  int32    stack_jog_um            one-shot relative jog (μm)
-</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>[80:84]  uint32   freeze_req_id           request counter for freeze/unfreeze
-</span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a>[84:88]  uint32   save_req_id             request counter for save toggle
-</span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a>[88:92]  uint32   svd_req_id              request counter for SVD update
-</span><span id="__span-1-41"><a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a>[92:96]  uint32   voltage_req_id          request counter for voltage update
-</span><span id="__span-1-42"><a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a>[96:100] uint32   tx_aperture_req_id      request counter for TX aperture update
-</span><span id="__span-1-43"><a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a>[100:104] uint32  rx_aperture_req_id      request counter for RX aperture update
-</span><span id="__span-1-44"><a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a>[104:108] uint32  tgc_req_id              request counter for TGC update
-</span><span id="__span-1-45"><a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a>[108:112] uint32  crop_req_id             request counter for crop update
-</span><span id="__span-1-46"><a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a>[112:116] uint32  stack_req_id            request counter for z-stack command
-</span><span id="__span-1-47"><a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a>[116:118] int16    svd_lower_threshold     Number of weakest SVD components to drop; MATLAB divides by ensemble size
-</span><span id="__span-1-48"><a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a>[118:120]          pad
-</span><span id="__span-1-49"><a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a>[120:124] uint32  svd_lower_req_id        request counter for SVD noise threshold update
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>[6:8]             pad
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>[8:12]   float32  voltage_v               transmit voltage (V)
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>[12:14]  int16    tx_aperture             TX aperture (0-100 %)
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>[14:16]  int16    rx_aperture             RX aperture (0-100 %)
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>[16]     uint8    show_rf                 rising edge triggers RF snapshot
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>[17]     uint8    crop_update_flag        1=apply new ROI crop
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>[18]     uint8    crop_reset_flag         1=reset crop to full FOV
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>[19]              pad
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>[20:22]  int16    roi_top                 crop top row (0-based)
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>[22:24]  int16    roi_bottom              crop bottom row (0-based)
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>[24:26]  int16    roi_left                crop left column (0-based)
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>[26:28]  int16    roi_right               crop right column (0-based)
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>[28]     uint8    save_rf                 1=save raw RF data
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>[29]     uint8    save_rf_time_tag        1=save RF hardware timestamps
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>[30]     uint8    save_bf                 1=save beamformed IQ data
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>[31]     uint8    save_pdi                1=save power Doppler data
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>[32:48]  int16×8  tgc_point_1..8          Verasonics TGC control points (0-1023 each)
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>[48]     uint8    stack_start_flag        one-shot: 1=start z-stack
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>[49]     uint8    stack_abort_flag        one-shot: 1=abort active z-stack
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>[50]     uint8    stack_use_dummy_motor   0=real Zaber motor, 1=dummy backend
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>[51]              pad
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>[52:56]  int32    stack_start_um          elevation start position (μm)
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>[56:60]  int32    stack_step_um           step size between slices (μm)
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>[60:64]  int32    stack_n_slices          number of slices
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>[64:68]  int32    stack_npdi_per_slice    PDI frames to average per slice
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>[68:72]  int32    stack_settle_ms         motor settle time (ms)
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>[72:76]  int32    stack_min_um            lowest position a z-stack may reach (μm)
+</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>[76:80]  uint32   freeze_req_id           request counter for freeze/unfreeze
+</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>[80:84]  uint32   save_req_id             request counter for save toggle
+</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>[84:88]  uint32   svd_req_id              request counter for SVD update
+</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>[88:92]  uint32   voltage_req_id          request counter for voltage update
+</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>[92:96]  uint32   tx_aperture_req_id      request counter for TX aperture update
+</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>[96:100] uint32   rx_aperture_req_id      request counter for RX aperture update
+</span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a>[100:104] uint32  tgc_req_id              request counter for TGC update
+</span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a>[104:108] uint32  crop_req_id             request counter for crop update
+</span><span id="__span-1-41"><a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a>[108:112] uint32  stack_req_id            request counter for z-stack command
+</span><span id="__span-1-42"><a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a>[112:114] int16   svd_lower_threshold     Number of weakest SVD components to drop; MATLAB divides by ensemble size
+</span><span id="__span-1-43"><a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a>[114:116]         pad
+</span><span id="__span-1-44"><a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a>[116:120] uint32  svd_lower_req_id        request counter for SVD noise threshold update
+</span><span id="__span-1-45"><a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a>[120:124] int32   stack_max_um            highest position a z-stack may reach (μm)
 </span></code></pre></div>
 <h3 id="cf_rf-cf_rf_-1-mb"><code>cf_rf</code> / <code>cf_rf_*</code> (~1 MB)<a class="headerlink" href="#cf_rf-cf_rf_-1-mb" title="Permanent link">&para;</a></h3>
 <p>Written by <code>publishProcessedFrame</code> when an RF snapshot is requested (rising edge of <code>show_rf</code>). Format: a 32-byte header followed by raw RF int16 data.</p>

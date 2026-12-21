@@ -2702,7 +2702,7 @@ update, crop re-init, experiment re-init, and normal processing) and writes the 
 <code>FrameRuntimeState</code> base workspace struct for downstream callbacks.</p>
 <p>Base workspace variables (read):</p>
 <ul>
-<li><code>ExperimentSpec</code> (struct): updateExperiment flag checked every frame.</li>
+<li><code>ExperimentSpec</code> (struct): experiment spec; read in re-init branches.</li>
 <li><code>storeEchoFrameOutput</code> (logical): controls whether echoframe_mex saves.</li>
 <li><code>svdThreshold</code> (single): current <abbr title="Singular Value Decomposition">SVD</abbr> rejection threshold.</li>
 <li><code>svdUpdateFlag</code> (logical): set by processRuntimeControl; reset here.</li>
@@ -2723,7 +2723,6 @@ update, crop re-init, experiment re-init, and normal processing) and writes the 
 <li><code>svdUpdateFlag</code>: reset to 0 after <abbr title="Singular Value Decomposition">SVD</abbr> branch.</li>
 <li><code>svdNoiseUpdateFlag</code>: reset to 0 after the <abbr title="Singular Value Decomposition">SVD</abbr> noise threshold branch.</li>
 <li><code>updateCropping</code>: reset to 0 after crop branch.</li>
-<li><code>ExperimentSpec</code>: updateExperiment reset to false after experiment branch.</li>
 <li><code>FrameRuntimeState</code>: updated every frame with processing results and
   timing fields.</li>
 </ul>
