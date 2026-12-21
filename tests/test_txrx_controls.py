@@ -362,6 +362,19 @@ class SoundSpeedControlTests(unittest.TestCase):
         self.assertEqual(self.panel._sound_speed_spinbox.value(), 1510.0)
 
 
+    def test_the_reset_checks_the_depth_it_restores(self) -> None:
+        """A deep, short ensemble reset to 300 repeats is judged at the shipped depth."""
+        self.panel._ensemble_slider.setValue(150)
+        self.panel._depth_spinbox.setValue(30.0)
+        with patch.object(config, "save_config"):
+            self.panel.reset_to_defaults()
+        assert self.panel.budget is not None
+        self.assertEqual(self.panel.budget.n_samples, 512)
+        self.assertNotIn(
+            "super_frame", [f.key for f in self.panel.budget.findings]
+        )
+
+
 class SoundSpeedConfigTests(unittest.TestCase):
     """The sound speed is one setting for the sequence and for the depth limit."""
 

@@ -676,3 +676,6 @@ class SequencePanel(QWidget):
         widget._config.probe_defaults[probe_name] = probe
         widget._config.sequence = seq
         cf_config.save_config(widget._config)
+        # The depth changed with the slider's signals blocked, after the last control
+        # that refreshed the budget.
+        self.refresh_budget()
