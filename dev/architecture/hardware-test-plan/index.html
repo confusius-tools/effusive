@@ -1177,21 +1177,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-system-test-other-settings-and-cancel" class="md-nav__link">
+  <a href="#5-time-tags-under-hardware-accumulation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. System test, other settings and cancel
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#6-time-tags-under-hardware-accumulation" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        6. Time tags under hardware accumulation
+        5. Time tags under hardware accumulation
       </span>
     </span>
   </a>
@@ -1975,21 +1964,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-system-test-other-settings-and-cancel" class="md-nav__link">
+  <a href="#5-time-tags-under-hardware-accumulation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        5. System test, other settings and cancel
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#6-time-tags-under-hardware-accumulation" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        6. Time tags under hardware accumulation
+        5. Time tags under hardware accumulation
       </span>
     </span>
   </a>
@@ -2119,8 +2097,8 @@
 <h1 id="hardware-test-plan">Hardware test plan<a class="headerlink" href="#hardware-test-plan" title="Permanent link">&para;</a></h1>
 <p>There is no automated hardware test suite, so every change that touches acquisition,
 storage or the time tags is checked by hand on a real system. Most of the plan passed
-on 18 to 21 December 2026 (<a href="#results">results</a>). Steps 5 and 6 can be done remotely;
-the others need the L22-14v and someone at the machine. For each step, <strong>Send</strong> lists
+on 18 to 21 December 2026 (<a href="#results">results</a>). Step 5 can be done remotely; the
+others need the L22-14v and someone at the machine. For each step, <strong>Send</strong> lists
 what to bring back so the result can be judged without being there.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2194,16 +2172,7 @@ old window offset is back.</p>
 <p><strong>Pass:</strong> the snapshot's peak rises with the gain, and the clipped region turns red once
 the peak passes 100% of the clipping level.</p>
 <p><strong>Send:</strong> the peak at each step.</p>
-<h2 id="5-system-test-other-settings-and-cancel">5. System test, other settings and cancel<a class="headerlink" href="#5-system-test-other-settings-and-cancel" title="Permanent link">&para;</a></h2>
-<ol>
-<li>Change the ensemble size or select a different storage folder on the same drive:
-   if that combination hasn't been tested, the verdict should go back to
-   <code>not run for these settings</code>. Change it back: the verdict returns.</li>
-<li>Press <strong>Test this machine</strong> and cancel it after a few seconds. It should say
-   <code>cancelled</code>, and <code>effusive_benchmark</code> should be gone from the storage folder.</li>
-</ol>
-<p><strong>Send:</strong> the verdict text after each change.</p>
-<h2 id="6-time-tags-under-hardware-accumulation">6. Time tags under hardware accumulation<a class="headerlink" href="#6-time-tags-under-hardware-accumulation" title="Permanent link">&para;</a></h2>
+<h2 id="5-time-tags-under-hardware-accumulation">5. Time tags under hardware accumulation<a class="headerlink" href="#5-time-tags-under-hardware-accumulation" title="Permanent link">&para;</a></h2>
 <p>Optional, and a Verasonics question: effusive does not support accumulation yet.</p>
 <ol>
 <li>Take an acquisition from a Vantage example that uses <code>Receive.mode = 1</code> (accumulate),
@@ -2251,10 +2220,13 @@ angles × 300 repeats) has a 1.18 GB RF ensemble, so its receive ring holds 2.</
 <li><strong>Clipping level: passed.</strong> Transmit feedthrough in air clipped on 120 of 128 channels,
   marked red, with a peak of 200% of 16384: filters push a clipped signal past the
   documented full scale.</li>
-<li><strong>System test: passed.</strong> With RF: <code>cannot sustain</code> (settled at 1.19 GiB/s for 2.07
-  GiB/s needed, fell behind after 176 ensembles), as in the long recording. Without RF:
-  <code>can run</code>, at 3.59 times the 249 MiB/s needed. It writes up to 400 GiB, for at most 5
-  minutes, to get past the drive's cache.</li>
+<li><strong>System test: passed.</strong> With RF: <code>cannot sustain</code> (settled at 1.29 GiB/s for 2.07
+  GiB/s needed, fell behind after 184 ensembles, would delay 103 of the last 106
+  ensembles and lose 22.2 s a minute), as in the long recording. Without RF: <code>can run</code>,
+  at 3.51 times the 249 MiB/s needed. It writes up to 400 GiB, for at most 5 minutes,
+  to get past the drive's cache. A verdict shows only for the settings it was measured
+  with, and so does <code>cancelled</code>; a cancelled test leaves no <code>effusive_benchmark</code>
+  folder.</li>
 <li><strong>RF writes against the receive ring: RF is safe, a slow drive costs time.</strong> With
   EchoFrame's write verifier on (<code>EF_STORAGE_VERIFY=1</code>), a recording at 250 repeats,
   whose RF fits a 4-buffer ring with up to 3 writes queued, wrote 434 ensembles for 5
