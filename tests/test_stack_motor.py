@@ -127,15 +127,22 @@ class ReadTravelTests(unittest.TestCase):
             transport.read.side_effect = [
                 struct.pack("<BBi", 1, 44, 1066667),
                 struct.pack("<BBi", 1, 40, mode),
+                struct.pack("<BBi", 1, 60, 18898),
             ]
             with patch.object(motor_controller.serial, "Serial", return_value=transport):
-                travel_mm, is_homed = read_motor_state("COM1")
+                travel_mm, is_homed, position_mm = read_motor_state("COM1")
+            self.assertAlmostEqual(position_mm, 0.900, places=3)
             self.assertAlmostEqual(travel_mm, 50.8, places=3)
             self.assertEqual(is_homed, homed)
-            # Return Setting (53) of Maximum Position (44) and Device Mode (40).
+            # Return Setting (53) of Maximum Position (44) and Device Mode (40), then
+            # Return Current Position (60).
             self.assertEqual(
                 [call.args[0] for call in transport.write.call_args_list],
-                [struct.pack("<BBi", 1, 53, 44), struct.pack("<BBi", 1, 53, 40)],
+                [
+                    struct.pack("<BBi", 1, 53, 44),
+                    struct.pack("<BBi", 1, 53, 40),
+                    struct.pack("<BBi", 1, 60, 0),
+                ],
             )
 
     def test_a_port_without_a_motor_is_refused(self) -> None:
@@ -162,7 +169,7 @@ class TravelLimitsTests(unittest.TestCase):
         self.owner._config = config.load_default_config()
         self.owner._config.stack.motor_port = port
         self.owner._run_button_state = "ready"
-        read = MagicMock(return_value=(travel_mm, homed))
+        read = MagicMock(return_value=(travel_mm, homed, 0.9))
         if travel_mm is None:
             read.side_effect = RuntimeError("No motor answered.")
         with (
@@ -180,8 +187,12 @@ class TravelLimitsTests(unittest.TestCase):
         self.assertTrue(math.isinf(self.owner._config.stack.motor_max_mm))
 
     def test_a_motor_that_reports_it_is_homed_needs_no_homing(self) -> None:
-        self.assertTrue(self._panel("COM1", 50.8, homed=True)._stack_motor_homed)
-        self.assertFalse(self._panel("COM1", 50.8)._stack_motor_homed)
+        panel = self._panel("COM1", 50.8, homed=True)
+        self.assertTrue(panel._stack_motor_homed)
+        self.assertEqual(panel._stack_target_label.text(), "Motor position: 0.900 mm")
+        panel = self._panel("COM1", 50.8)
+        self.assertFalse(panel._stack_motor_homed)
+        self.assertEqual(panel._stack_target_label.text(), "Motor position: -")
         self.assertFalse(self._panel("COM1", None)._stack_motor_homed)
 
     def test_a_narrowed_range_is_kept_and_a_full_one_is_no_limit(self) -> None:

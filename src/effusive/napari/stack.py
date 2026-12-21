@@ -511,7 +511,12 @@ def apply_stack_status(
     else:
         target_um_for_display = 0
 
-    if sp._stack_active or target_um_for_display != 0:
+    # A motor homed and left at 0 mm has a position to show too.
+    if (
+        sp._stack_active
+        or target_um_for_display != 0
+        or sp._manual_motor_position_um is not None
+    ):
         sp._stack_target_label.setText(
             f"Motor position: {target_um_for_display / 1000.0:.3f} mm"
         )

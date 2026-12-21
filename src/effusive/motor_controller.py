@@ -251,11 +251,12 @@ class MotorController:
         raise RuntimeError("Timed out waiting for motor motion to settle after home.")
 
 
-def read_motor_state(port_name: str) -> tuple[float, bool]:
-    """Ask the motor on a serial port for its travel and whether it is homed.
+def read_motor_state(port_name: str) -> tuple[float, bool, float | None]:
+    """Ask the motor on a serial port for its travel, home status and position.
 
     Sends the Zaber binary command "Return Setting" (53) for "Maximum Position"
-    (44) and for "Device Mode" (40), which move nothing. Home is position 0, so
+    (44) and for "Device Mode" (40), then "Return Current Position" (60); none
+    moves the motor. Home is position 0, so
     the travel is the range the motor accepts. Bit 7 of the device mode is the
     home status: cleared at power-up, set once the motor has found its home
     sensor. See <https://www.zaber.com/protocol-manual?protocol=Binary>.
@@ -272,6 +273,8 @@ def read_motor_state(port_name: str) -> tuple[float, bool]:
     homed : bool
         Whether the motor reports a valid home reference. `False` when it does
         not answer that question, so that homing is asked for.
+    position_mm : float or None
+        Position of the motor [mm], or `None` when it does not report it.
 
     Raises
     ------
@@ -294,12 +297,19 @@ def read_motor_state(port_name: str) -> tuple[float, bool]:
         if device_id != 1 or command_id != 44 or steps <= 0:
             raise RuntimeError(f"No motor answered on {port_name}.")
         transport.write(struct.pack("<BBi", 1, 53, 40))
-        reply = transport.read(6)
+        mode_reply = transport.read(6)
+        transport.write(struct.pack("<BBi", 1, 60, 0))
+        position_reply = transport.read(6)
     homed = False
-    if len(reply) == 6:
-        device_id, command_id, mode = struct.unpack("<BBi", reply)
+    if len(mode_reply) == 6:
+        device_id, command_id, mode = struct.unpack("<BBi", mode_reply)
         homed = device_id == 1 and command_id == 40 and bool(mode & 0x80)
-    return steps * MotorController.MM_PER_STEP, homed
+    position_mm = None
+    if len(position_reply) == 6:
+        device_id, command_id, position = struct.unpack("<BBi", position_reply)
+        if device_id == 1 and command_id == 60:
+            position_mm = position * MotorController.MM_PER_STEP
+    return steps * MotorController.MM_PER_STEP, homed, position_mm
 
 
 def create_motor_controller(

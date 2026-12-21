@@ -258,7 +258,8 @@ class StackPanel(QWidget):
         stack_runtime_layout.setSpacing(4)
         stack_runtime_layout.setContentsMargins(8, 12, 8, 8)
 
-        self._stack_target_label = QLabel("Motor position: -")
+        self._stack_target_label = QLabel()
+        self._show_motor_position()
         stack_runtime_layout.addWidget(self._stack_target_label)
         layout.addWidget(stack_runtime_group)
 
@@ -291,7 +292,14 @@ class StackPanel(QWidget):
         widget._config.stack.motor_port = self._stack_motor_combo.port()
         stack_helpers.close_motor_controller(widget)
         self._read_motor_travel()
+        self._show_motor_position()
         stack_helpers.refresh_stack_controls(widget)
+
+    def _show_motor_position(self) -> None:
+        """Show the position the motor last reported, if it is homed."""
+        position_um = self._manual_motor_position_um
+        text = "-" if position_um is None else f"{position_um / 1000.0:.3f} mm"
+        self._stack_target_label.setText(f"Motor position: {text}")
 
     def _read_motor_travel(self) -> None:
         """Ask the chosen motor for its state and show the limits within its travel.
@@ -302,9 +310,15 @@ class StackPanel(QWidget):
         port = self._stack_motor_combo.port()
         self._motor_travel_mm = None
         self._stack_motor_homed = False
+        self._manual_motor_position_um = None
         if port:
             try:
-                self._motor_travel_mm, self._stack_motor_homed = read_motor_state(port)
+                travel_mm, homed, position_mm = read_motor_state(port)
+                self._motor_travel_mm = travel_mm
+                self._stack_motor_homed = homed
+                # A position means nothing before the motor has found its home.
+                if homed and position_mm is not None:
+                    self._manual_motor_position_um = round(position_mm * 1000.0)
             except Exception as exc:  # noqa: BLE001
                 ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
                 widget._log_queue.put(
