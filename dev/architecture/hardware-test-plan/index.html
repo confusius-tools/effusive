@@ -2129,23 +2129,26 @@ what to bring back so the result can be judged without being there.</p>
 <p><strong>Send:</strong> the log of both starts.</p>
 <h2 id="2-depth-against-frame-rate">2. Depth against frame rate<a class="headerlink" href="#2-depth-against-frame-rate" title="Permanent link">&para;</a></h2>
 <p>The receive window starts at the echo delay and the depth snaps to whole 128-sample
-blocks, so the window VSX acquires is deeper than the depth asked for, and the cap must
-be checked on hardware.</p>
+blocks, so the window VSX acquires is deeper than the depth asked for. The depth is
+also capped so that the RF stays within 95% of the 6 GiB/s DMA link, which binds first
+with 128 channels at BS100BW. Both caps must be checked on hardware.</p>
 <ol>
-<li>Drag the depth slider: it moves in blocks (3.09 mm for the L22-14v at 15.625 MHz,
-   BS100BW and 1510 m/s). Type <code>10</code> in the box: it shows <code>12.37</code>. The tooltip gives the
-   step and the maximum.</li>
-<li>At 15 kHz (67 µs), drag the depth to its <strong>maximum</strong> (46.39 mm for the setting
-   above) and start. Note the maximum.</li>
+<li>Drag the depth slider: it moves in blocks (3.09 mm at 15.625 MHz, BS100BW and
+   1510 m/s). Type <code>10</code> in the box: it shows <code>12.37</code>. The tooltip gives the step and
+   the maximum.</li>
+<li>Set the ensemble size to 150, so that one ensemble stays under VSX's 2 GiB buffer
+   limit at the deepest setting.</li>
+<li>At 15 kHz (67 µs), drag the depth to its <strong>maximum</strong> (37.11 mm) and start. The
+   pre-flight should allow it, with a DMA warning.</li>
 <li>Raise the frame rate by a few steps in the box with the arrow keys: the depth
    should fall by itself, and the log should say <code>Imaging depth reduced to ...</code>.</li>
 <li>At the maximum depth for the rate you use, run for a few minutes.</li>
 </ol>
-<p><strong>Pass:</strong> no <code>timeToNextAcq</code> warning in the log, no <code>⚠ timeToNextAcq</code> in the viewer
-and no <code>missedTimeToNextAcq</code> on the hardware, at the maximum depth. VSX also adds
-transmit and overhead time, so the cap is only a lower bound: if the warning appears
-at the maximum, the cap needs a margin.</p>
-<p><strong>Send:</strong> the maximum depth at two rates, and whether the warning appeared.</p>
+<p><strong>Pass:</strong> at the maximum depth, no <code>timeToNextAcq</code> warning in the log, no
+<code>⚠ timeToNextAcq</code> in the viewer, no <code>missedTimeToNextAcq</code> on the hardware, and no
+<code>Acquisition delayed</code>. A delay means the link carries less than 95% of 6 GiB/s, and
+the cap needs a margin.</p>
+<p><strong>Send:</strong> the maximum depth at two rates, and whether a warning or a delay appeared.</p>
 <h2 id="3-depth-scale">3. Depth scale<a class="headerlink" href="#3-depth-scale" title="Permanent link">&para;</a></h2>
 <p>Only simulated so far: before the echo delay fix, a point at 5.80 mm was shown at
 6.11 mm. Verasonics' own reconstruction accounts for the lens and the pulse peak, so it
