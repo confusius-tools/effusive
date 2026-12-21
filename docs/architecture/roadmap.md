@@ -611,6 +611,9 @@ write. With 2 buffers a write must end before the ensemble two later ends: on th
 default sequence, about 0.85 s after it starts. Writes reached 0.94 s in the long
 recording once the drive slowed down, so some stored RF may have been overwritten. The
 [test plan](hardware-test-plan.md#1-rf-writes-against-the-receive-ring) measures it.
+Queueing the RF write before processing rather than after would give an isolated slow
+write about 160 ms more, but nothing once the drive has fallen behind, since writes then
+run back to back; not pursued.
 
 On the Zettabyte drive, a Samsung PM9A1 (2 TB), the RF of the default sequence writes at
 about 2.1 GiB/s until the cache runs out after about 240 GB, then at 1.19 GiB/s, below
