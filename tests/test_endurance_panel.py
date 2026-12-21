@@ -71,6 +71,7 @@ class EnduranceTestPanelTests(unittest.TestCase):
                     echoframe_mex_root="/ef",
                     vantage_root="/vantage",
                     dma_bandwidth_gib_s=6.0,
+                    dma_bandwidth_measured_on="2026-12-21",
                 )
             ),
             _metadata_panel=SimpleNamespace(
@@ -111,6 +112,28 @@ class EnduranceTestPanelTests(unittest.TestCase):
         self.sequence_panel.acquisition_inputs.return_value = INPUTS.__class__(
             **{**INPUTS.__dict__, "n_repeats": 200}
         )
+        self.assertIn("not run for these settings", self.test.status(dark=True)[0])
+
+    def test_an_unmeasured_dma_link_is_pointed_out(self) -> None:
+        self.widget._config.system.dma_bandwidth_measured_on = ""
+        text, details = self.test.status(dark=True)
+        self.assertIn("DMA link not measured", text)
+        self.assertIn("6.00 GiB/s", details)
+        times = EnduranceTimes((0.3,) * 24, 0.6, 1_000_000_000, 0.6, 0.0, 4)
+        self._store(endurance.judge(times))
+        text, details = self.test.status(dark=True)
+        self.assertIn("DMA link not measured", text)
+        self.assertIn("measure it in System", details)
+
+    def test_a_measured_dma_link_is_not_mentioned(self) -> None:
+        text, details = self.test.status(dark=True)
+        self.assertNotIn("DMA", text)
+        self.assertEqual(details, "")
+
+    def test_a_new_dma_rate_voids_the_verdict(self) -> None:
+        times = EnduranceTimes((0.3,) * 24, 0.6, 1_000_000_000, 0.6, 0.0, 4)
+        self._store(endurance.judge(times))
+        self.widget._config.system.dma_bandwidth_gib_s = 4.9
         self.assertIn("not run for these settings", self.test.status(dark=True)[0])
 
     def test_the_text_names_the_failure_to_keep_up(self) -> None:

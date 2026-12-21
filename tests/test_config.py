@@ -59,7 +59,7 @@ class ConfigStartupTests(unittest.TestCase):
                     edit = widget._metadata_panel._storage_edit
                     edit.setText(str(other_folder))
                     self.assertIn("not run", group._summary.text())
-                    self.assertEqual(group._summary.toolTip(), "")
+                    self.assertNotIn("Measured", group._summary.toolTip())
                     edit.setText(str(folder))
                     self.assertIn("can run this sequence", group._summary.text())
                 finally:

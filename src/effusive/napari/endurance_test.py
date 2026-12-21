@@ -123,6 +123,10 @@ class EnduranceTest(QObject):
             return None
         sequence = dataclasses.asdict(self._sequence_panel.acquisition_inputs())
         sequence["probe"] = self._sequence_panel._probe_combo.currentText()
+        # The verdict replays the transfers at this rate: a new measurement voids it.
+        sequence["dma_bandwidth_gib_s"] = (
+            self._widget._config.system.dma_bandwidth_gib_s
+        )
         return sequence, Path(folder_text).expanduser()
 
     def cached(self) -> endurance.CachedVerdict | None:
@@ -198,16 +202,31 @@ class EnduranceTest(QObject):
                 f"{html.escape(self._error)}</span>",
                 "",
             )
+        system = self._widget._config.system
+        unmeasured, assumption = (
+            ("", "")
+            if system.dma_bandwidth_measured_on
+            else (
+                " (DMA link not measured)",
+                f"Assumes the DMA link carries the default "
+                f"{system.dma_bandwidth_gib_s:.2f} GiB/s: measure it in System.",
+            )
+        )
         cached = self.cached()
         if cached is None:
-            return "<b>System test:</b> not run for these settings", ""
+            return (
+                f"<b>System test:</b> not run for these settings{unmeasured}",
+                assumption,
+            )
         severity, summary = _VERDICT_TEXT[cached.verdict.verdict]
         age = datetime.datetime.fromtimestamp(cached.measured_at).strftime(
             "%Y-%m-%d %H:%M"
         )
+        details = f"{describe(cached.verdict)}\nMeasured {age}"
         return (
-            f'<span style="color:{colors[severity]}"><b>System test:</b> {summary}</span>',
-            f"{describe(cached.verdict)}\nMeasured {age}",
+            f'<span style="color:{colors[severity]}"><b>System test:</b> {summary}'
+            f"</span>{unmeasured}",
+            f"{details}\n{assumption}" if assumption else details,
         )
 
     def toggle(self) -> None:

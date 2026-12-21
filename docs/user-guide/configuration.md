@@ -39,7 +39,8 @@ also detects its own repository root automatically.
 The **DMA link** group of the **System** panel shows how fast the link from the
 Verasonics hardware to the host carries the RF. It caps the depth, and the pre-flight
 checks every sequence against it. Until it is measured, EffUSIve assumes 4.9 GiB/s,
-what a Vantage 128 carried in December 2026.
+what a Vantage 128 carried in December 2026, and the system test of the pre-flight
+says so.
 
 With simulation off and the selected probe connected, press **Measure**. EffUSIve
 acquires for about 20 s without transmitting, with a sequence that asks for more RF
