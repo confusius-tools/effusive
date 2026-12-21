@@ -9,6 +9,10 @@ import time
 import serial
 
 
+class MotorMovedError(RuntimeError):
+    """The motor is not where it was left, so it was moved by other means."""
+
+
 class MotorController:
     """Manual motor controller used by the napari widget.
 
@@ -95,7 +99,36 @@ class MotorController:
         -------
         float
             New absolute motor position in millimeters.
+
+        Raises
+        ------
+        MotorMovedError
+            If the motor is not where it was left. Nothing moves; the position
+            of the controller is updated.
+        RuntimeError
+            If the motor is at a travel limit and may not move further.
         """
+
+        # The knob on the stage moves the motor without telling anyone. A jog from
+        # a position the user has not seen could go the wrong way, so show them
+        # the real position first and let them jog again.
+        if self.kind == "real":
+            with self._lock:
+                position_mm = self._read_current_position_mm()
+                if abs(position_mm - self.current_position_mm) > self.MM_PER_STEP:
+                    # The previous jog may still be on its way: moves are not
+                    # waited for.
+                    self._wait_for_motion_settle()
+                    position_mm = self._read_current_position_mm()
+            if abs(position_mm - self.current_position_mm) > self.MM_PER_STEP:
+                previous_mm, self.current_position_mm = (
+                    self.current_position_mm,
+                    position_mm,
+                )
+                raise MotorMovedError(
+                    f"The motor is at {position_mm:.3f} mm, not {previous_mm:.3f} mm: "
+                    "it was moved by hand. Check the new position, then jog again"
+                )
 
         # Stop at a limit instead of refusing the step: steps of the motor do not
         # add up to round millimeters, so the last one often overshoots by a hair.
@@ -248,7 +281,7 @@ class MotorController:
             last_position_mm = position_mm
             time.sleep(0.05)
 
-        raise RuntimeError("Timed out waiting for motor motion to settle after home.")
+        raise RuntimeError("Timed out waiting for motor motion to settle.")
 
 
 def read_motor_state(port_name: str) -> tuple[float, bool, float | None]:

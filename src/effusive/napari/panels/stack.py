@@ -260,7 +260,15 @@ class StackPanel(QWidget):
 
         self._stack_target_label = QLabel()
         self._show_motor_position()
-        stack_runtime_layout.addWidget(self._stack_target_label)
+        self._stack_position_button = QPushButton("Read")
+        self._stack_position_button.setToolTip(
+            "Ask the motor where it is, for example after turning its knob."
+        )
+        self._stack_position_button.clicked.connect(self._on_motor_changed)
+        position_row = QHBoxLayout()
+        position_row.addWidget(self._stack_target_label, 1)
+        position_row.addWidget(self._stack_position_button)
+        stack_runtime_layout.addLayout(position_row)
         layout.addWidget(stack_runtime_group)
 
         self._stack_action_button = QPushButton()
@@ -287,7 +295,7 @@ class StackPanel(QWidget):
         layout.addStretch()
 
     def _on_motor_changed(self) -> None:
-        """Forget the previous motor and ask the new one for its state."""
+        """Drop the connection to the motor and ask the chosen one for its state."""
         widget = self._widget
         widget._config.stack.motor_port = self._stack_motor_combo.port()
         stack_helpers.close_motor_controller(widget)

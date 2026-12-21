@@ -110,6 +110,23 @@ class JogLimitsTests(unittest.TestCase):
             self._motor(5.0).jog_relative(0.1)
 
 
+class MovedByHandTests(unittest.TestCase):
+    """A jog is refused when the knob of the stage moved the motor."""
+
+    def test_a_jog_after_a_move_by_hand_shows_the_position_instead(self) -> None:
+        with patch.object(motor_controller.serial, "Serial"):
+            with patch.object(
+                motor_controller.MotorController, "_read_current_position_mm", return_value=1.0
+            ):
+                motor = motor_controller.MotorController("real", port_name="COM1")
+            with patch.object(motor, "_read_current_position_mm", return_value=3.0):
+                with self.assertRaises(motor_controller.MotorMovedError):
+                    motor.jog_relative(0.5)
+                self.assertEqual(motor.current_position_mm, 3.0)
+                # The position is known now: the same jog goes through.
+                self.assertEqual(motor.jog_relative(0.5), 3.5)
+
+
 class ReadTravelTests(unittest.TestCase):
     """The motor is asked for its travel with a query that moves nothing."""
 

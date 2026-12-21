@@ -7,12 +7,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import numpy as np
-from napari.utils.notifications import show_error
+from napari.utils.notifications import show_error, show_warning
 from qtpy.QtGui import QColor
 from qtpy.QtWidgets import QMessageBox
 
 from effusive import bids, shared_memory
-from effusive.motor_controller import MotorController, create_motor_controller
+from effusive.motor_controller import (
+    MotorController,
+    MotorMovedError,
+    create_motor_controller,
+)
 from effusive.napari import commands, controls, theme
 
 if TYPE_CHECKING:
@@ -371,6 +375,9 @@ def refresh_stack_controls(widget: "EffusiveWidget") -> None:
     sp._stack_jog_back_button.setEnabled(jog_available)
     sp._stack_jog_front_button.setEnabled(jog_available)
     sp._stack_home_button.setEnabled(home_available)
+    sp._stack_position_button.setEnabled(
+        home_available and bool(sp._stack_motor_combo.port())
+    )
     stack_abort_available = widget._run_button_state == "running" and sp._stack_active
     sp._stack_action_button.setEnabled(stack_available or stack_abort_available)
     if stack_abort_available:
@@ -999,6 +1006,14 @@ def jog_stack(widget: "EffusiveWidget", direction: int) -> None:
     try:
         controller = open_motor_controller(widget)
         target_position_mm = controller.jog_relative(jog_mm)
+    except MotorMovedError as exc:
+        sp._manual_motor_position_um = convert_mm_to_um(controller.current_position_mm)
+        sp._stack_target_label.setText(
+            f"Motor position: {controller.current_position_mm:.3f} mm"
+        )
+        show_warning(f"{exc}.")
+        widget._log_queue.put(f"[{ts}] [viewer] Stack jog refused: {exc}.\n")
+        return
     except Exception as exc:
         widget._log_queue.put(f"[{ts}] [viewer] Stack jog error: {exc}.\n")
         return
