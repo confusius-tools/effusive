@@ -14,6 +14,7 @@ from effusive.endurance import EnduranceCache, EnduranceTimes
 PERIOD_S = 0.6
 BYTES = 1_000_000_000
 NEED = BYTES / PERIOD_S
+MARGIN_FAST = 1.5
 
 
 def _times(service: list[float], **overrides: object) -> EnduranceTimes:
@@ -29,49 +30,45 @@ def _times(service: list[float], **overrides: object) -> EnduranceTimes:
 
 
 class TestRingReplay:
-    def test_a_fast_writer_needs_two_slots_and_never_overruns(self) -> None:
-        # One slot is being filled while the previous ensemble is still processed.
+    def test_a_fast_writer_never_delays(self) -> None:
         replay = endurance.replay_ring([0.1] * 20, 0.0, PERIOD_S, 0.0, 4)
-        assert replay.overruns == 0
-        assert replay.required_buffers == 2
-        assert replay.stable
+        assert (replay.delayed, replay.lost_s) == (0, 0.0)
+        assert replay.duration_s == pytest.approx(20 * PERIOD_S)
 
-    def test_the_dma_and_the_write_lengthen_how_long_a_slot_is_held(self) -> None:
-        replay = endurance.replay_ring([0.1] * 20, 0.2, PERIOD_S, 0.15, 4)
-        # Acquisition, then the DMA, the processing and the write.
-        assert replay.lifetime_max_s == pytest.approx(PERIOD_S + 0.15 + 0.1 + 0.2)
-
-    def test_a_long_write_holds_several_slots(self) -> None:
-        # Held for 2.2 s, which is 3.7 periods: three older slots and the new one.
-        replay = endurance.replay_ring([0.1] * 20, 1.5, PERIOD_S, 0.0, 8)
-        assert replay.required_buffers == 4
-
-    def test_a_ring_too_shallow_for_the_write_overruns(self) -> None:
-        # Held for 2.4 s, exactly four periods, so a fifth slot is needed.
-        replay = endurance.replay_ring([0.3] * 20, 1.5, PERIOD_S, 0.0, 4)
-        assert replay.overruns > 0
-
-    def test_a_processing_time_above_the_period_is_not_stable(self) -> None:
-        replay = endurance.replay_ring([0.9] * 40, 0.0, PERIOD_S, 0.0, 4)
-        assert not replay.stable
-        assert replay.lateness_max_s > 5
-
-    def test_a_single_stall_is_absorbed_by_the_ring(self) -> None:
+    def test_two_buffers_absorb_an_ensemble_shorter_than_two_periods(self) -> None:
+        # Ensemble 5 arrives at 3.6 s and is done at 4.6 s; its buffer is needed again
+        # when ensemble 7 is acquired, at 4.8 s.
         service = [0.1] * 20
         service[5] = 1.0
-        replay = endurance.replay_ring(service, 0.0, PERIOD_S, 0.0, 4)
-        assert replay.overruns == 0
-        assert replay.stable
+        assert endurance.replay_ring(service, 0.0, PERIOD_S, 0.0, 2).delayed == 0
 
-    def test_a_stall_longer_than_the_ring_can_hide_overruns(self) -> None:
+    def test_an_ensemble_longer_than_two_periods_delays_the_acquisition(self) -> None:
+        # Done at 4.9 s, so the transfer of ensemble 7 waits 0.1 s.
         service = [0.1] * 20
-        service[5] = 4.0
-        replay = endurance.replay_ring(service, 0.0, PERIOD_S, 0.0, 4)
-        assert replay.overruns > 0
+        service[5] = 1.3
+        replay = endurance.replay_ring(service, 0.0, PERIOD_S, 0.0, 2)
+        assert replay.delayed == 1
+        assert replay.lost_s == pytest.approx(0.1)
+
+    def test_the_write_queue_bounds_how_long_a_write_holds_its_buffer(self) -> None:
+        # Processing ensemble k + 2 waits for write k, so a 1.5 s write cannot hold its
+        # buffer past the 2.4 s the 4-buffer ring allows.
+        replay = endurance.replay_ring([0.1] * 20, 1.5, PERIOD_S, 0.0, 4)
+        assert replay.delayed == 0
+
+    def test_processing_slower_than_acquisition_delays_every_ensemble(self) -> None:
+        # The acquisition waits 0.3 s for each 0.9 s of processing: 20 s a minute.
+        replay = endurance.replay_ring([0.9] * 200, 0.0, PERIOD_S, 0.0, 2)
+        assert replay.delayed > 190
+        assert 60 * replay.lost_s / replay.duration_s == pytest.approx(20, abs=0.5)
 
     def test_nothing_to_replay_is_an_error(self) -> None:
         with pytest.raises(ValueError, match="no service times"):
             endurance.replay_ring([], 0.0, PERIOD_S, 0.0, 4)
+
+    def test_a_ring_of_one_is_an_error(self) -> None:
+        with pytest.raises(ValueError, match="at least 2 buffers"):
+            endurance.replay_ring([0.1], 0.0, PERIOD_S, 0.0, 1)
 
 
 class TestVerdict:
@@ -84,11 +81,6 @@ class TestVerdict:
     def test_less_than_a_quarter_to_spare_is_marginal(self) -> None:
         result = endurance.judge(_times([0.52] * 40))
         assert 1 < result.margin < 1.25
-        assert result.verdict == "marginal"
-
-    def test_a_full_ring_is_marginal(self) -> None:
-        result = endurance.judge(_times([0.3] * 40, write_latency_s=1.2))
-        assert result.replay.required_buffers == 4
         assert result.verdict == "marginal"
 
     def test_below_the_need_after_keeping_up_is_not_sustainable_and_says_when(
@@ -104,9 +96,13 @@ class TestVerdict:
         assert result.verdict == "does_not_fit"
         assert result.turned_at is None
 
-    def test_an_overrun_in_the_settled_part_is_not_sustainable(self) -> None:
-        result = endurance.judge(_times([0.3] * 40, write_latency_s=1.5))
-        assert result.replay.overruns > 0
+    def test_a_delay_in_the_settled_part_is_not_sustainable(self) -> None:
+        # Fast on average, but one ensemble outlasts the 2-buffer ring.
+        service = [0.2] * 40
+        service[-5] = 1.5
+        result = endurance.judge(_times(service, n_buffers=2))
+        assert result.margin > MARGIN_FAST
+        assert result.replay.delayed > 0
         assert result.verdict == "not_sustainable"
 
     def test_the_settled_rate_ignores_the_burst_at_the_start(self) -> None:

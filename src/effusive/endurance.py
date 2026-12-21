@@ -9,8 +9,9 @@ lives here so that it can be tested without MATLAB or a GPU:
 - `judge` turns the times into a verdict.
 - `EnduranceCache` remembers verdicts per sequence and drive.
 
-The ring replay and the verdict follow EchoFrame's `ring_replay.m` and
-`storage_endurance.m`.
+The verdict follows EchoFrame's `storage_endurance.m`. The ring replay started from its
+`ring_replay.m`, and models what the hardware does when a buffer is still in use: it
+waits.
 """
 
 from __future__ import annotations
@@ -53,33 +54,24 @@ class RingReplay:
 
     Attributes
     ----------
-    overruns : int
-        Acquisitions that would have started while every ring slot was still held.
-    required_buffers : int
-        Ring depth the run needed.
+    delayed : int
+        Ensembles whose transfer to the host waited for a ring buffer, which delays
+        the acquisition.
+    lost_s : float
+        Acquisition time lost to those waits.
+    ensembles : int
+        Ensembles replayed.
+    duration_s : float
+        Acquisition time of the replayed ensembles, the time lost included.
     buffers : int
         Ring depth the sequence has.
-    lifetime_p50_s, lifetime_p99_s, lifetime_max_s : float
-        How long a slot is held, from the start of its acquisition to the end of its
-        write.
-    lateness_max_s, lateness_mean_s : float
-        How long an ensemble waits for the processing of the previous one.
-    mean_service_s : float
-        Mean processing time of one ensemble.
-    stable : bool
-        Whether the lateness stops growing at the end of the run.
     """
 
-    overruns: int
-    required_buffers: int
+    delayed: int
+    lost_s: float
+    ensembles: int
+    duration_s: float
     buffers: int
-    lifetime_p50_s: float
-    lifetime_p99_s: float
-    lifetime_max_s: float
-    lateness_max_s: float
-    lateness_mean_s: float
-    mean_service_s: float
-    stable: bool
 
 
 @dataclass(frozen=True)
@@ -117,9 +109,9 @@ class EnduranceVerdict:
     Attributes
     ----------
     verdict : {"sustainable", "marginal", "not_sustainable", "does_not_fit"}
-        `sustainable` keeps up with room to spare and never overruns the ring.
-        `marginal` keeps up with less than 25% to spare or fills the ring.
-        `not_sustainable` settles below the rate needed or overruns the ring.
+        `sustainable` keeps up with room to spare and never delays the acquisition.
+        `marginal` keeps up with less than 25% to spare.
+        `not_sustainable` settles below the rate needed or delays the acquisition.
         `does_not_fit` never kept up, not even at the start.
     settled_bytes_s : float
         Write rate over the last part of the run.
@@ -158,10 +150,14 @@ def replay_ring(
 ) -> RingReplay:
     """Replay measured processing times against the receive ring.
 
-    Acquisition of ensemble `k` runs during `[k T, (k + 1) T]`. Its data reach the host
-    one DMA later, are processed in order, and its ring slot is released once the write
-    completes. An overrun is an acquisition that starts while every slot is held: the
-    hardware would overwrite a frame that is still in use.
+    The Vantage acquires an ensemble into its own memory and transfers it into a ring
+    buffer when its acquisition ends (`transferToHost`). VSX holds that transfer, and
+    the acquisitions after it, until the buffer is free (`waitForProcessing`), so a
+    slow write delays the acquisition rather than overwriting RF. Ensembles are
+    processed in order. A buffer is free once its RF write ends: `write_s` after its
+    processing, and at the latest when the processing `n_buffers - 2` ensembles later
+    returns, because EchoFrame keeps at most `n_buffers - 1` RF writes queued. With 2
+    buffers the processing waits for its own write, so `service_s` already holds it.
 
     Parameters
     ----------
@@ -179,56 +175,46 @@ def replay_ring(
     Returns
     -------
     RingReplay
-        Overruns, the ring depth needed, slot lifetimes and lateness.
+        The ensembles delayed and the time lost.
 
     Raises
     ------
     ValueError
-        If there are no processing times, or the period is not positive.
+        If there are no processing times, the period is not positive, or the ring has
+        fewer than 2 buffers.
     """
     service = np.asarray(service_s, dtype=np.float64).ravel()
     if service.size == 0:
         raise ValueError("There are no service times to replay.")
     if period_s <= 0:
         raise ValueError("The period must be positive.")
+    if n_buffers < 2:
+        raise ValueError("The ring needs at least 2 buffers.")
 
     n = service.size
-    start_acquisition = np.arange(n) * period_s
-    arrival = start_acquisition + period_s + dma_s
     release = np.zeros(n)
-    lateness = np.zeros(n)
-    busy = np.zeros(n, dtype=int)
+    wait = np.zeros(n)
+    acquired = period_s  # End of the acquisition of the first ensemble.
     finish = -np.inf
-    released = 0
-    overruns = 0
-
     for k in range(n):
-        # Releases only grow with `k`, so one pointer is enough.
-        while released < k and release[released] <= start_acquisition[k]:
-            released += 1
-        busy[k] = k - released
-        if busy[k] >= n_buffers:
-            overruns += 1
-        start = max(arrival[k], finish)
-        lateness[k] = start - arrival[k]
-        finish = start + service[k]
+        free_at = release[k - n_buffers] if k >= n_buffers else -np.inf
+        transfer = max(acquired, free_at)
+        wait[k] = transfer - acquired
+        finish = max(transfer + dma_s, finish) + service[k]
         release[k] = finish + write_s
+        # This processing waited for the write queued n_buffers - 2 ensembles before.
+        waited_for = k - (n_buffers - 2)
+        if waited_for >= 0:
+            release[waited_for] = min(release[waited_for], finish)
+        # The next acquisition follows the transfer in the sequence.
+        acquired = transfer + period_s
 
-    lifetime = release - start_acquisition
-    quarter = max(1, n // 4)
     return RingReplay(
-        overruns=overruns,
-        required_buffers=int(busy.max()) + 1,
+        delayed=int(np.count_nonzero(wait > 1e-9)),
+        lost_s=float(wait.sum()),
+        ensembles=n,
+        duration_s=float(n * period_s + wait.sum()),
         buffers=int(n_buffers),
-        lifetime_p50_s=_percentile(lifetime, 50),
-        lifetime_p99_s=_percentile(lifetime, 99),
-        lifetime_max_s=float(lifetime.max()),
-        lateness_max_s=float(lateness.max()),
-        lateness_mean_s=float(lateness.mean()),
-        mean_service_s=float(service.mean()),
-        stable=bool(
-            lateness[-quarter:].mean() <= lateness[:quarter].mean() + 0.5 * period_s
-        ),
     )
 
 
@@ -295,9 +281,9 @@ def judge(times: EnduranceTimes) -> EnduranceVerdict:
     verdict: Verdict
     if not kept_up:
         verdict = "does_not_fit"
-    elif margin < 1 or replay.overruns > 0 or not replay.stable:
+    elif margin < 1 or replay.delayed > 0:
         verdict = "not_sustainable"
-    elif margin < MARGIN_SUSTAINABLE or replay.required_buffers >= times.n_buffers:
+    elif margin < MARGIN_SUSTAINABLE:
         verdict = "marginal"
     else:
         verdict = "sustainable"

@@ -51,17 +51,12 @@ def describe(verdict: endurance.EnduranceVerdict) -> str:
     rate = budget.format_bytes(verdict.settled_bytes_s)
     need = budget.format_bytes(verdict.need_bytes_s)
     detail = f"settled at {rate}/s for {need}/s needed ({verdict.margin:.2f}×)"
-    # Slower than the sequence, the replayed backlog grows for as long as the test
-    # runs: its buffer count and overruns say nothing about the ring then.
-    if verdict.margin >= 1:
+    replay = verdict.replay
+    if replay.delayed:
         detail += (
-            f", needs {verdict.replay.required_buffers} receive buffers, "
-            f"has {verdict.replay.buffers}"
+            f", would delay {replay.delayed} of {replay.ensembles} ensembles, "
+            f"losing {60 * replay.lost_s / replay.duration_s:.1f} s a minute"
         )
-        if verdict.replay.overruns:
-            detail += f", {verdict.replay.overruns} ring overruns"
-    if verdict.verdict == "marginal" and verdict.margin >= endurance.MARGIN_SUSTAINABLE:
-        detail += ", none spare: a slow ensemble delays the next one"
     if verdict.turned_at is not None:
         detail += f", fell behind after {verdict.turned_at} ensembles"
     return f"{text} ({detail})"
