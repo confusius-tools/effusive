@@ -2077,7 +2077,7 @@
             <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;read_motor_state&lt;/span&gt; (&lt;code&gt;effusive.motor_controller.read_motor_state&lt;/code&gt;)" href="./#effusive.motor_controller.read_motor_state">read_motor_state</a></code></b>
             –
             <div class="doc-md-description">
-              <p>Ask the motor on a serial port for its travel and whether it is homed.</p>
+              <p>Ask the motor on a serial port for its travel, home status and position.</p>
             </div>
           </li>
     </ul>
@@ -2465,14 +2465,15 @@ backend.</p>
 
 
 <a href="#effusive.motor_controller.read_motor_state" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">read_motor_state</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;port_name&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.motor_controller.read_motor_state(port_name)&lt;/code&gt;)" href="./#effusive.motor_controller.read_motor_state(port_name)">port_name</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple">tuple</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">read_motor_state</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;port_name&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.motor_controller.read_motor_state(port_name)&lt;/code&gt;)" href="./#effusive.motor_controller.read_motor_state(port_name)">port_name</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple">tuple</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Ask the motor on a serial port for its travel and whether it is homed.</p>
+        <p>Ask the motor on a serial port for its travel, home status and position.</p>
 <p>Sends the Zaber binary command "Return Setting" (53) for "Maximum Position"
-(44) and for "Device Mode" (40), which move nothing. Home is position 0, so
+(44) and for "Device Mode" (40), then "Return Current Position" (60); none
+moves the motor. Home is position 0, so
 the travel is the range the motor accepts. Bit 7 of the device mode is the
 home status: cleared at power-up, set once the motor has found its home
 sensor. See <a href="https://www.zaber.com/protocol-manual?protocol=Binary">https://www.zaber.com/protocol-manual?protocol=Binary</a>.</p>
@@ -2506,6 +2507,13 @@ sensor. See <a href="https://www.zaber.com/protocol-manual?protocol=Binary">http
           <div class="doc-md-description">
             <p>Whether the motor reports a valid home reference. <code>False</code> when it does
 not answer that question, so that homing is asked for.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<b><code>position_mm</code></b> (              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a> or None</code>
+)          –
+          <div class="doc-md-description">
+            <p>Position of the motor [mm], or <code>None</code> when it does not report it.</p>
           </div>
         </li>
     </ul>
