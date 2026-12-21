@@ -31,7 +31,9 @@ function [ProbeSpec, ReceiveSpec, ReconSpec] = initializeImageReconstruction( ..
             ReconSpec.nz = int32(nz);
             ReconSpec.nx = int32(nx);
 
+            % Normalized as EchoFrame does, so the flat part of the window is 1.
             tempKernel = gausswin(30, 5)';
+            tempKernel = tempKernel ./ sum(tempKernel);
             zerosSamplesStart = zeros(1, round(10 * ReceiveSpec.samples_per_wavelength));
             zerosSamplesEnd = zeros(1, round(3 * ReceiveSpec.samples_per_wavelength));
             tgc = ones(1, ReceiveSpec.nSamplesIQ - numel(zerosSamplesStart) - numel(zerosSamplesEnd));
