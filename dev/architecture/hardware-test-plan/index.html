@@ -1133,10 +1133,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-probe-checks" class="md-nav__link">
+  <a href="#1-tgc-ramp" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Probe checks
+        1. TGC ramp
       </span>
     </span>
   </a>
@@ -1144,32 +1144,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-depth-scale" class="md-nav__link">
+  <a href="#2-time-tags-under-hardware-accumulation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Depth scale
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-tgc-ramp" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        3. TGC ramp
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#4-time-tags-under-hardware-accumulation" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        4. Time tags under hardware accumulation
+        2. Time tags under hardware accumulation
       </span>
     </span>
   </a>
@@ -1909,10 +1887,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-probe-checks" class="md-nav__link">
+  <a href="#1-tgc-ramp" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        1. Probe checks
+        1. TGC ramp
       </span>
     </span>
   </a>
@@ -1920,32 +1898,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-depth-scale" class="md-nav__link">
+  <a href="#2-time-tags-under-hardware-accumulation" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        2. Depth scale
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#3-tgc-ramp" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        3. TGC ramp
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#4-time-tags-under-hardware-accumulation" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        4. Time tags under hardware accumulation
+        2. Time tags under hardware accumulation
       </span>
     </span>
   </a>
@@ -2074,9 +2030,9 @@
 
 <h1 id="hardware-test-plan">Hardware test plan<a class="headerlink" href="#hardware-test-plan" title="Permanent link">&para;</a></h1>
 <p>There is no automated hardware test suite, so every change that touches acquisition,
-storage or the time tags is checked by hand on a real system. Most of the plan passed
-on 18 to 21 December 2026 (<a href="#results">results</a>). Step 4 can be done remotely; the
-others need the L22-14v and someone at the machine. For each step, <strong>Send</strong> lists
+storage or the time tags is checked by hand on a real system. The required steps
+passed on 18 to 21 December 2026 (<a href="#results">results</a>). The two left are optional:
+step 1 needs someone at the machine, step 2 can be done remotely. For each step, <strong>Send</strong> lists
 what to bring back so the result can be judged without being there.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2096,33 +2052,7 @@ what to bring back so the result can be judged without being there.</p>
   settings used (angles, ensemble size, imaging depth, transmit frequency, frame rate,
   speed of sound).</li>
 </ul>
-<h2 id="1-probe-checks">1. Probe checks<a class="headerlink" href="#1-probe-checks" title="Permanent link">&para;</a></h2>
-<p>The L22-14v at the lab reports no ID: effusive refused it with <code>The connected probe
-has no ID, but the L22-14v reports 02AB18</code>. It is listed in
-<code>system.probes_without_id_chip</code> on Zettabyte.</p>
-<ol>
-<li>With the L22-14v connected and selected, press Run: it must start, and the log
-   should say <code>The L22-14v is set to report no ID</code>.</li>
-</ol>
-<p><strong>Send:</strong> the log of the start.</p>
-<h2 id="2-depth-scale">2. Depth scale<a class="headerlink" href="#2-depth-scale" title="Permanent link">&para;</a></h2>
-<p>Only simulated so far: before the echo delay fix, a point at 5.80 mm was shown at
-6.11 mm. Verasonics' own reconstruction accounts for the lens and the pulse peak, so it
-is the reference.</p>
-<ol>
-<li>Clamp the L22-14v over a phantom with a thin reflector (a wire, or a coverslip in
-   water) 5 to 10 mm deep.</li>
-<li>Run Verasonics' <code>SetUpL22_14vFlash.m</code> (<code>Example_Scripts/Biomedical/Vantage 128 and
-   256/UTA-260-S and 260-D/L22-14v</code>) and read the reflector's depth in the VSX display
-   (axes in mm).</li>
-<li>Without moving the probe, run effusive with the speed of sound at 1540 m/s (the
-   script's default) and hover over the reflector in the B-mode layer: the status bar
-   gives its depth in mm.</li>
-</ol>
-<p><strong>Pass:</strong> the two depths agree within 0.1 mm. About 0.3 mm deeper in effusive means the
-old window offset is back.</p>
-<p><strong>Send:</strong> both depths and a screenshot of each.</p>
-<h2 id="3-tgc-ramp">3. TGC ramp<a class="headerlink" href="#3-tgc-ramp" title="Permanent link">&para;</a></h2>
+<h2 id="1-tgc-ramp">1. TGC ramp<a class="headerlink" href="#1-tgc-ramp" title="Permanent link">&para;</a></h2>
 <p>Optional. It shows at which gain a strong echo starts to clip.</p>
 <ol>
 <li>Aim at a strong reflector and lower the TGC.</li>
@@ -2131,7 +2061,7 @@ old window offset is back.</p>
 <p><strong>Pass:</strong> the snapshot's peak rises with the gain, and the clipped region turns red once
 the peak passes 100% of the clipping level.</p>
 <p><strong>Send:</strong> the peak at each step.</p>
-<h2 id="4-time-tags-under-hardware-accumulation">4. Time tags under hardware accumulation<a class="headerlink" href="#4-time-tags-under-hardware-accumulation" title="Permanent link">&para;</a></h2>
+<h2 id="2-time-tags-under-hardware-accumulation">2. Time tags under hardware accumulation<a class="headerlink" href="#2-time-tags-under-hardware-accumulation" title="Permanent link">&para;</a></h2>
 <p>Optional, and a Verasonics question: effusive does not support accumulation yet.</p>
 <ol>
 <li>Take an acquisition from a Vantage example that uses <code>Receive.mode = 1</code> (accumulate),
@@ -2186,6 +2116,14 @@ angles × 300 repeats) has a 1.18 GB RF ensemble, so its receive ring holds 2.</
   reached on this probe. At the link's cap for 6 GiB/s (37.11 mm, 150 repeats, 67 µs),
   every ensemble arrived 31.5 ms late, with <code>timeToNextAcq</code> warnings, while MATLAB
   waited 94 ms for each: the link carries 4.95 GiB/s, now the default.</li>
+<li><strong>L22-14v: passed.</strong> The lab's probe reports no ID, so effusive refused it as a
+  possible MiniProbe until it was listed in <code>system.probes_without_id_chip</code>; it then
+  starts, and the log says it cannot be identified.</li>
+<li><strong>Depth scale: passed.</strong> On a phantom wire target near the centre, at 1540 m/s,
+  effusive put the brightest pixel at 8.31 mm and Verasonics' <code>SetUpL22_14vFlash.m</code> at
+  about 8.35 mm, read from its mm axis: 0.04 mm apart, under one effusive pixel
+  (0.048 mm). The old window offset would have put it about 0.3 mm deeper. VSX's data
+  tips are not in mm: read the axis.</li>
 <li><strong>System test: passed.</strong> With RF: <code>cannot sustain</code> (settled at 1.29 GiB/s for 2.07
   GiB/s needed, fell behind after 184 ensembles, would delay 103 of the last 106
   ensembles and lose 22.2 s a minute), as in the long recording. Without RF: <code>can run</code>,
