@@ -69,24 +69,13 @@ class SystemPanel(QWidget):
         )
         layout.addWidget(self._system_lock_hint)
 
-        startup_group = QGroupBox("Startup options")
-        startup_form = QFormLayout(startup_group)
-        startup_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
-        startup_form.setFieldGrowthPolicy(
-            QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow
-        )
-        startup_form.setSpacing(6)
-        startup_form.setContentsMargins(8, 12, 8, 8)
-
-        self._simulate_checkbox = QCheckBox("Use simulation mode")
+        self._simulate_checkbox = QCheckBox("Simulation mode")
         self._simulate_checkbox.setChecked(widget._config.system.simulate_mode)
         self._simulate_checkbox.setToolTip(
             "Start MATLAB worker with Verasonics simulation enabled."
         )
         self._simulate_checkbox.toggled.connect(self._on_simulate_mode_changed)
-        startup_form.addRow("Acquisition:", self._simulate_checkbox)
-
-        layout.addWidget(startup_group)
+        layout.addWidget(self._simulate_checkbox)
 
         paths_group = QGroupBox("System paths")
         paths_form = QFormLayout(paths_group)

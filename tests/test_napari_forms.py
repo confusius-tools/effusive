@@ -36,7 +36,7 @@ class PanelFormTests(unittest.TestCase):
     def test_all_control_forms_support_wrapping(self) -> None:
         """Cover every form, including those containing nested slider layouts."""
         for panel_type, expected_forms in (
-            (SystemPanel, 2),
+            (SystemPanel, 1),
             (MetadataPanel, 2),
             (SequencePanel, 1),
             (ProcessingPanel, 3),
@@ -144,34 +144,6 @@ class PanelFormTests(unittest.TestCase):
             finally:
                 panel.deleteLater()
                 self.app.processEvents()
-
-    def test_row_wraps_only_when_narrow(self) -> None:
-        """Move a label above its field, then restore the wide arrangement."""
-        owner = MagicMock()
-        owner._config = config.load_default_config()
-        owner._is_dark.return_value = False
-        owner._metadata_panel._storage_edit.text.return_value = ""
-        with patch.object(config, "save_config"):
-            panel = SystemPanel(owner)
-        try:
-            label = next(
-                label
-                for label in panel.findChildren(QLabel)
-                if label.text() == "Acquisition:"
-            )
-            field = panel._simulate_checkbox
-            panel.resize(190, 400)
-            panel.show()
-            self.app.processEvents()
-            self.assertGreater(field.geometry().top(), label.geometry().bottom())
-            panel.resize(600, 400)
-            self.app.processEvents()
-            self.assertGreater(field.geometry().left(), label.geometry().right())
-            self.assertLess(field.geometry().top(), label.geometry().bottom())
-        finally:
-            panel.close()
-            panel.deleteLater()
-            self.app.processEvents()
 
 
 if __name__ == "__main__":
