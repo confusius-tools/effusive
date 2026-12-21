@@ -129,7 +129,6 @@ def _defaults_from_config(probe_name: str | None = None) -> dict:
     default_cfg = cf_config.load_default_config()
     probe = default_cfg.get_probe(probe_name or default_cfg.system.default_probe)
     acq = default_cfg.acquisition
-    stack = default_cfg.stack
     return {
         "matlabStartupOptions": "",
         "echoFrameMexRoot": "",
@@ -159,8 +158,6 @@ def _defaults_from_config(probe_name: str | None = None) -> dict:
         "soundSpeed": default_cfg.sequence.sound_speed_m_s,
         "tgcGain": acq.tgc_control_points[0],
         "tgcControlPoints": list(acq.tgc_control_points),
-        "stackMotorMinMm": stack.motor_min_mm,
-        "stackMotorMaxMm": stack.motor_max_mm,
         "simulateMode": 1 if default_cfg.system.simulate_mode else 0,
         "rcvDataMatFile": "",
     }
@@ -346,8 +343,6 @@ def main(cfg: dict) -> None:
     stack_motor_port = str(cfg.get("stackMotorPort", "")).strip()
     if stack_motor_port:
         eng.workspace["stackMotorPort"] = stack_motor_port
-    eng.workspace["stackMotorMinMm"] = float(cfg["stackMotorMinMm"])
-    eng.workspace["stackMotorMaxMm"] = float(cfg["stackMotorMaxMm"])
     shared_memory_name_meta = cfg.get("sharedMemoryNameMeta", SHARED_MEMORY_META_NAME)
     shared_memory_name_bmode = cfg.get(
         "sharedMemoryNameBmode", SHARED_MEMORY_BMODE_NAME

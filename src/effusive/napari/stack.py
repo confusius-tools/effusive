@@ -8,11 +8,12 @@ from typing import TYPE_CHECKING, cast
 
 import numpy as np
 from napari.utils.notifications import show_error
+from qtpy.QtGui import QColor
 from qtpy.QtWidgets import QMessageBox
 
 from effusive import bids, shared_memory
 from effusive.motor_controller import MotorController, create_motor_controller
-from effusive.napari import commands, controls
+from effusive.napari import commands, controls, theme
 
 if TYPE_CHECKING:
     from effusive.napari.widget import EffusiveWidget
@@ -138,11 +139,9 @@ def open_motor_controller(widget: "EffusiveWidget") -> MotorController:
     ):
         return controller
 
-    if requested_kind == "real":
-        sp._stack_motor_homed = False
-    else:
-        sp._stack_motor_homed = True
-
+    # The homing outlives this connection, which is reopened after each z-stack
+    # and each change of the limits: homing again would drive the motor to 0,
+    # past any limit.
     close_motor_controller(widget)
     min_position_mm, max_position_mm = get_motor_limits_mm(widget)
     controller = create_motor_controller(
@@ -170,12 +169,14 @@ def request_home_stack_motor(widget: "EffusiveWidget") -> None:
         This helper shows a confirmation dialog, then homes.
     """
 
+    min_mm, _ = get_motor_limits_mm(widget)
     reply = QMessageBox.warning(
         widget,
         "Home stack motor?",
         (
-            "Homing may move the motor by a large distance.\n\n"
-            "Only continue if the motor path is clear and the probe is safe."
+            "Homing moves the motor to 0 mm, whatever the travel limits"
+            + (f" (the lower limit is {min_mm:.1f} mm)" if min_mm > 0 else "")
+            + ".\n\nOnly continue if the motor path is clear and the probe is safe."
         ),
         QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel,
         QMessageBox.StandardButton.Cancel,
@@ -202,15 +203,9 @@ def home_stack_motor(widget: "EffusiveWidget") -> None:
 
     sp = widget._stack_panel
     ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-    if widget._run_button_state != "running":
-        widget._log_queue.put(
-            f"[{ts}] [viewer] Motor home rejected: start Effusive first.\n"
-        )
-        return
-    if sp._stack_active:
-        widget._log_queue.put(
-            f"[{ts}] [viewer] Motor home rejected: z-stack is active.\n"
-        )
+    lock_reason = get_motion_lock_reason(widget)
+    if lock_reason:
+        widget._log_queue.put(f"[{ts}] [viewer] Motor home rejected: {lock_reason}\n")
         return
 
     try:
@@ -238,6 +233,35 @@ def home_stack_motor(widget: "EffusiveWidget") -> None:
 # ---------------------------------------------------------------------------
 
 
+def get_motion_lock_reason(widget: "EffusiveWidget") -> str:
+    """Return why the motor may not be moved by hand, or an empty string.
+
+    Python moves the motor over its own connection, so no acquisition is needed.
+    MATLAB owns the motor during a z-stack, and a move during a recording would
+    spoil it.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget instance that owns the run state and recording flags.
+
+    Returns
+    -------
+    str
+        Lock reason message, or an empty string when moving is allowed.
+    """
+    sp = widget._stack_panel
+    if widget._run_button_state != "ready" and not controls.acquisition_live(widget):
+        return "The motor is locked while the acquisition starts or stops."
+    if sp._stack_active:
+        return "The motor is locked while a z-stack is active."
+    if widget._save_active or (
+        widget._run_button_state == "running" and widget._record_button.isChecked()
+    ):
+        return "The motor is locked while recording is active."
+    return ""
+
+
 def get_jog_lock_reason(widget: "EffusiveWidget") -> str:
     """Return a human-readable string explaining why motor jogging is locked.
 
@@ -254,18 +278,10 @@ def get_jog_lock_reason(widget: "EffusiveWidget") -> str:
         Lock reason message, or an empty string when jogging is allowed.
     """
     sp = widget._stack_panel
-    record_locked = widget._save_active or (
-        widget._run_button_state == "running" and widget._record_button.isChecked()
-    )
-    if widget._run_button_state != "running":
-        return "Start Effusive with the play button before moving the stack motor."
-    if sp._stack_motor_combo.port() and not sp._stack_motor_homed:
+    lock_reason = get_motion_lock_reason(widget)
+    if not lock_reason and sp._stack_motor_combo.port() and not sp._stack_motor_homed:
         return "Home the motor before manual jog moves."
-    if sp._stack_active:
-        return "Motor jog is locked while a z-stack is active."
-    if record_locked:
-        return "Motor jog is locked while recording is active."
-    return ""
+    return lock_reason
 
 
 def refresh_stack_controls(widget: "EffusiveWidget") -> None:
@@ -331,19 +347,22 @@ def refresh_stack_controls(widget: "EffusiveWidget") -> None:
         and motion_ready
         and stack_ready
     )
-    jog_available = (
-        controls.acquisition_live(widget)
-        and not record_locked
-        and not sp._stack_active
-        and motion_ready
-    )
-    home_available = (
-        controls.acquisition_live(widget) and not record_locked and not sp._stack_active
-    )
-    # MATLAB opens the motor port, with its limits, when the acquisition starts.
-    idle = widget._run_button_state == "ready"
-    sp._stack_motor_combo.setEnabled(idle)
-    sp._stack_limits_slider.setEnabled(idle and sp._motor_travel_mm is not None)
+    home_available = not get_motion_lock_reason(widget)
+    jog_available = home_available and motion_ready
+    # MATLAB is given the motor port when the acquisition starts.
+    sp._stack_motor_combo.setEnabled(widget._run_button_state == "ready")
+    # The limits follow what the live image shows, so they stay editable while the
+    # acquisition runs. A z-stack is checked against them when it starts.
+    limits_available = sp._motor_travel_mm is not None and not sp._stack_active
+    sp._stack_limits_slider.setEnabled(limits_available)
+    # superqt paints the range bar in one color whatever the state, and Qt does
+    # not re-apply a `:disabled` stylesheet rule to it.
+    is_dark = widget._is_dark()
+    if limits_available:
+        bar_color = theme.ACCENT_DARK if is_dark else theme.ACCENT_LIGHT
+    else:
+        bar_color = theme.DISABLED_BDR_DARK if is_dark else theme.DISABLED_BDR_LIGHT
+    sp._stack_limits_slider.barColor = QColor(bar_color)
     shared_available = stack_available or jog_available
     for w in sp._stack_shared_widgets:
         w.setEnabled(shared_available)
@@ -388,7 +407,8 @@ def refresh_stack_controls(widget: "EffusiveWidget") -> None:
     if hasattr(sp, "_stack_lock_hint"):
         if widget._run_button_state != "running":
             hint_text = (
-                "Start Effusive with the play button before recording a z-stack."
+                "Start Effusive with the play button before recording a z-stack. "
+                "The motor can be homed and jogged already."
             )
             locked = True
         elif record_locked:
@@ -827,6 +847,22 @@ def start_stack(widget: "EffusiveWidget") -> None:
         )
         return
 
+    # Refuse here, where the user sees why. MATLAB is sent the limits with the
+    # request and checks them again.
+    first_mm = sp._stack_start_mm_spinbox.value()
+    last_mm = first_mm + sp._stack_step_mm_spinbox.value() * (
+        sp._stack_n_slices_spinbox.value() - 1
+    )
+    min_mm, max_mm = get_motor_limits_mm(widget)
+    if sp._stack_motor_combo.port() and not (
+        min_mm <= min(first_mm, last_mm) and max(first_mm, last_mm) <= max_mm
+    ):
+        show_error(
+            f"The z-stack would move from {first_mm:.3f} to {last_mm:.3f} mm, outside "
+            f"the travel limits of {min_mm:.3f} to {max_mm:.3f} mm."
+        )
+        return
+
     mp = widget._metadata_panel
     storage_root = widget._metadata_panel._storage_edit.text().strip()
     run = mp._run_spinbox.value()
@@ -867,6 +903,9 @@ def start_stack(widget: "EffusiveWidget") -> None:
         stack_n_slices=sp._stack_n_slices_spinbox.value(),
         stack_npdi_per_slice=sp._stack_npdi_per_slice_spinbox.value(),
         stack_settle_ms=sp._stack_settle_ms_spinbox.value(),
+        # An infinite limit is sent as the end of the int32 range.
+        stack_min_um=int(np.clip(min_mm * 1000.0, -(2**31), 2**31 - 1)),
+        stack_max_um=int(np.clip(max_mm * 1000.0, -(2**31), 2**31 - 1)),
         stack_start_flag=1,
         stack_abort_flag=0,
         stack_req_id=widget.next_command_request_id("stack"),
@@ -920,8 +959,8 @@ def jog_stack(widget: "EffusiveWidget", direction: int) -> None:
     """Move the stack motor by one step in the requested direction.
 
     Uses the step size from the stack step spinbox as the jog magnitude.
-    Rejects the jog when it is currently locked (no VSX, active stack, or
-    active recording) and logs the reason. On success, updates
+    Rejects the jog when it is currently locked (active stack or active
+    recording) and logs the reason. On success, updates
     `_manual_motor_position_um` and refreshes the target label.
 
     Parameters

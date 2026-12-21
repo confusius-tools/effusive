@@ -23,8 +23,6 @@ function motorBackend = createBackend(useDummyMotor)
         motorBackend = struct( ...
             'kind', 'dummy', ...
             'currentPositionMm', 0.0, ...
-            'minPositionMm', -inf, ...
-            'maxPositionMm', inf, ...
             'handle', [] ...
         );
         return;
@@ -39,51 +37,13 @@ function motorBackend = createBackend(useDummyMotor)
     end
     motorPort = strtrim(char(string(evalin('base', 'stackMotorPort'))));
 
-    minPositionMm = cfParseOptionalMotorLimit('stackMotorMinMm');
-    maxPositionMm = cfParseOptionalMotorLimit('stackMotorMaxMm');
-    if minPositionMm > maxPositionMm
-        error('Invalid stack motor limits: min %.6f mm is greater than max %.6f mm.', ...
-            minPositionMm, maxPositionMm);
-    end
-
     motorHandle = effusive.motor.stpMotor(motorPort);
     currentPositionMm = motorHandle.getCurrentPositionMm();
 
     motorBackend = struct( ...
         'kind', 'real', ...
         'currentPositionMm', currentPositionMm, ...
-        'minPositionMm', minPositionMm, ...
-        'maxPositionMm', maxPositionMm, ...
         'handle', motorHandle ...
     );
 end
 
-
-function valueMm = cfParseOptionalMotorLimit(baseVariableName)
-    if evalin('base', sprintf('exist(''%s'', ''var'') == 1', baseVariableName))
-        rawValue = evalin('base', baseVariableName);
-    else
-        rawValue = [];
-    end
-
-    if isempty(rawValue)
-        if contains(lower(baseVariableName), 'min')
-            valueMm = -inf;
-        else
-            valueMm = inf;
-        end
-        return;
-    end
-
-    if ischar(rawValue) || (isstring(rawValue) && isscalar(rawValue))
-        valueMm = str2double(rawValue);
-    else
-        valueMm = double(rawValue);
-    end
-    % Infinity is no limit of ours: the motor then only refuses what is beyond its
-    % own travel.
-    if ~isscalar(valueMm) || isnan(valueMm)
-        error('Invalid motor limit for %s. Expected a scalar millimeter value.', ...
-            baseVariableName);
-    end
-end

@@ -74,8 +74,6 @@ def build_worker_config(widget: "EffusiveWidget") -> dict:
     if echoframe_mex_root:
         config["echoFrameMexRoot"] = echoframe_mex_root
     config["stackMotorPort"] = widget._stack_panel._stack_motor_combo.port()
-    config["stackMotorMinMm"] = float(widget._config.stack.motor_min_mm)
-    config["stackMotorMaxMm"] = float(widget._config.stack.motor_max_mm)
     if "simulateMode" not in config:
         config["simulateMode"] = 1 if widget._config.system.simulate_mode else 0
     return config
@@ -352,7 +350,6 @@ def finish_stop(widget: "EffusiveWidget") -> None:
     sp._stack_total_slices = 0
     sp._stack_target_position_um = 0
     sp._manual_motor_position_um = None
-    sp._stack_motor_homed = False
     sp._last_stack_status = None
     stack_helpers.close_motor_controller(widget)
     widget._set_viewer_status_overlay("cf_status_ready")

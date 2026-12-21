@@ -30,7 +30,7 @@ class CommandLayoutTests(unittest.TestCase):
 
     def test_the_new_fields_follow_the_old_layout(self) -> None:
         """The first 116 bytes keep their offsets, so MATLAB's indexing still holds."""
-        self.assertEqual(shared_memory.CMD_SIZE, 124)
+        self.assertEqual(shared_memory.CMD_SIZE, 128)
         buffer = self._packed(
             stack_req_id=9, svd_lower_threshold=25, svd_lower_req_id=7
         )

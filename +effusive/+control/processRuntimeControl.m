@@ -124,7 +124,7 @@ function processRuntimeControl()
     %   [55]    stack_use_dummy_motor          [56] pad
     %   [57:60] stack_start_um      [61:64] stack_step_um
     %   [65:68] stack_n_slices      [69:72] stack_npdi_per_slice
-    %   [73:76] stack_settle_ms     [77:80] stack_jog_um (unused)
+    %   [73:76] stack_settle_ms     [77:80] stack_min_um
     %   [81:84] freeze_req_id       [85:88] save_req_id
     %   [89:92] svd_req_id          [93:96] voltage_req_id
     %   [97:100] tx_aperture_req_id [101:104] rx_aperture_req_id
@@ -132,6 +132,7 @@ function processRuntimeControl()
     %   [113:116] stack_req_id
     %   [117:118] svd_lower_threshold (int16, weakest components)  [119:120] pad
     %   [121:124] svd_lower_req_id (uint32)
+    %   [125:128] stack_max_um (int32)
     vsExit_cmd              = logical(cmd(1));
     freeze                  = logical(cmd(2));
     save_to_disk_cmd        = logical(cmd(3));
@@ -169,6 +170,8 @@ function processRuntimeControl()
     stack_n_slices_cmd       = int32(typecast(cmd(65:68), 'int32'));
     stack_npdi_per_slice_cmd = int32(typecast(cmd(69:72), 'int32'));
     stack_settle_ms_cmd      = int32(typecast(cmd(73:76), 'int32'));
+    stack_min_um_cmd         = int32(typecast(cmd(77:80), 'int32'));
+    stack_max_um_cmd         = int32(typecast(cmd(125:128), 'int32'));
     freeze_req_id_cmd        = typecast(cmd(81:84), 'uint32');
     save_req_id_cmd          = typecast(cmd(85:88), 'uint32');
     svd_req_id_cmd           = typecast(cmd(89:92), 'uint32');
@@ -397,7 +400,9 @@ function processRuntimeControl()
             stack_step_um_cmd, ...
             stack_n_slices_cmd, ...
             stack_npdi_per_slice_cmd, ...
-            stack_settle_ms_cmd ...
+            stack_settle_ms_cmd, ...
+            stack_min_um_cmd, ...
+            stack_max_um_cmd ...
         );
         assignin('base', 'Info', Info);
         assignin('base', 'experimentControlOwner', experimentControlOwner);
@@ -764,7 +769,8 @@ end
 function [Info, zStackState, experimentControlOwner] = cfRunZStackStateMachine( ...
     PDI, Bmode, Info, zStackState, experimentControlOwner, sharedMemoryStack, ...
     stackStartFlag, stackAbortFlag, stackUseDummyMotor, ...
-    stackStartUm, stackStepUm, stackNSlices, stackNpdiPerSlice, stackSettleMs)
+    stackStartUm, stackStepUm, stackNSlices, stackNpdiPerSlice, stackSettleMs, ...
+    stackMinUm, stackMaxUm)
 
     if ~zStackState.isActive && stackAbortFlag
         effusive.util.logMessage('Ignoring z-stack abort: no active stack.');
@@ -792,6 +798,17 @@ function [Info, zStackState, experimentControlOwner] = cfRunZStackStateMachine( 
         end
         if stackSettleMs < 0
             effusive.util.logMessage('Z-stack start rejected: settle time must be non-negative.');
+            return;
+        end
+
+        % The viewer sends the travel limits with each request, since they can
+        % change while the acquisition runs. Refuse before the first move.
+        stackEndsUm = double(stackStartUm) + double(stackStepUm) * [0, double(stackNSlices) - 1];
+        if ~stackUseDummyMotor && ...
+                (min(stackEndsUm) < double(stackMinUm) || max(stackEndsUm) > double(stackMaxUm))
+            effusive.util.logMessage( ...
+                'Z-stack start rejected: %.3f to %.3f mm is outside the travel limits.', ...
+                stackEndsUm(1) / 1000, stackEndsUm(2) / 1000);
             return;
         end
 

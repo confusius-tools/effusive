@@ -96,8 +96,8 @@ META_FLAG_TIME_TAGS_CHECKED = 1 << 2
 """Runtime flag bit indicating that the RF time tags are checked, so the integrity
 counts mean something. It is set on hardware only."""
 
-CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxI"
-# Byte layout (124 bytes, 51 unpacked values, little-endian):
+CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxIi"
+# Byte layout (128 bytes, 52 unpacked values, little-endian):
 #   [0]     uint8   vsExit
 #   [1]     uint8   freeze
 #   [2]     uint8   save_to_disk
@@ -141,7 +141,7 @@ CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxI"
 #   [64:68] int32   stack_n_slices
 #   [68:72] int32   stack_npdi_per_slice
 #   [72:76] int32   stack_settle_ms
-#   [76:80] int32   stack_jog_um          (one-shot relative jog command)
+#   [76:80] int32   stack_min_um          (lowest position a z-stack may reach)
 #   [80:84] uint32  freeze_req_id
 #   [84:88] uint32  save_req_id
 #   [88:92] uint32  svd_req_id
@@ -154,7 +154,8 @@ CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxI"
 #   [116:118] int16  svd_lower_threshold   (weakest components to drop)
 #   [118:120]        pad
 #   [120:124] uint32 svd_lower_req_id
-CMD_SIZE = struct.calcsize(CMD_FORMAT)  # 124 bytes
+#   [124:128] int32  stack_max_um          (highest position a z-stack may reach)
+CMD_SIZE = struct.calcsize(CMD_FORMAT)  # 128 bytes
 
 CMD_FIELDS = (
     "vsExit",
@@ -196,7 +197,7 @@ CMD_FIELDS = (
     "stack_n_slices",
     "stack_npdi_per_slice",
     "stack_settle_ms",
-    "stack_jog_um",
+    "stack_min_um",
     "freeze_req_id",
     "save_req_id",
     "svd_req_id",
@@ -208,6 +209,7 @@ CMD_FIELDS = (
     "stack_req_id",
     "svd_lower_threshold",
     "svd_lower_req_id",
+    "stack_max_um",
 )
 """Command channel fields in `CMD_FORMAT` unpack order."""
 

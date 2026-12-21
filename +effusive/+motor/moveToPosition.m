@@ -17,19 +17,6 @@ function motorBackend = moveToPosition(motorBackend, targetPositionMm)
         targetPositionMm (1, 1) double
     end
 
-    minPositionMm = -inf;
-    maxPositionMm = inf;
-    if isfield(motorBackend, 'minPositionMm')
-        minPositionMm = motorBackend.minPositionMm;
-    end
-    if isfield(motorBackend, 'maxPositionMm')
-        maxPositionMm = motorBackend.maxPositionMm;
-    end
-    if targetPositionMm < minPositionMm || targetPositionMm > maxPositionMm
-        error('Requested motor position %.6f mm outside configured limits [%.6f, %.6f] mm.', ...
-            targetPositionMm, minPositionMm, maxPositionMm);
-    end
-
     switch motorBackend.kind
         case 'dummy'
             motorBackend.currentPositionMm = targetPositionMm;

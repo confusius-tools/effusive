@@ -168,5 +168,73 @@ class TravelLimitsTests(unittest.TestCase):
         self.assertEqual((stack.motor_port, stack.motor_min_mm, stack.motor_max_mm), ("COM1", 5.0, 20.0))
 
 
+class MotionLockTests(unittest.TestCase):
+    """The motor moves by hand without an acquisition, but never under one's feet."""
+
+    def _widget(self, state: str, **flags: bool) -> MagicMock:
+        """Build a widget in run state `state`, with a homed real motor."""
+        widget = MagicMock()
+        widget._run_button_state = state
+        widget._last_frame = flags.get("live", False)
+        widget._save_active = flags.get("saving", False)
+        widget._record_button.isChecked.return_value = False
+        widget._stack_panel._stack_active = flags.get("stack", False)
+        widget._stack_panel._stack_motor_homed = flags.get("homed", True)
+        widget._stack_panel._stack_motor_combo.port.return_value = "COM1"
+        return widget
+
+    def test_the_motor_moves_without_an_acquisition(self) -> None:
+        self.assertEqual(stack_helpers.get_jog_lock_reason(self._widget("ready")), "")
+        live = self._widget("running", live=True)
+        self.assertEqual(stack_helpers.get_jog_lock_reason(live), "")
+
+    def test_the_motor_is_locked_when_moving_it_would_do_harm(self) -> None:
+        for widget, word in (
+            (self._widget("running"), "starts"),
+            (self._widget("running", live=True, stack=True), "z-stack"),
+            (self._widget("running", live=True, saving=True), "recording"),
+        ):
+            self.assertIn(word, stack_helpers.get_motion_lock_reason(widget))
+
+    def test_an_unhomed_motor_can_be_homed_but_not_jogged(self) -> None:
+        widget = self._widget("ready", homed=False)
+        self.assertEqual(stack_helpers.get_motion_lock_reason(widget), "")
+        self.assertIn("Home", stack_helpers.get_jog_lock_reason(widget))
+
+
+class StackLimitsTests(unittest.TestCase):
+    """A z-stack that would leave the travel limits is not sent to MATLAB."""
+
+    def _start(self, start_mm: float, step_mm: float, n_slices: int) -> MagicMock:
+        """Request a z-stack with limits of 2 to 10 mm and return the widget."""
+        widget = MagicMock()
+        widget._run_button_state = "running"
+        widget._config.stack.motor_min_mm = 2.0
+        widget._config.stack.motor_max_mm = 10.0
+        panel = widget._stack_panel
+        panel._stack_active = False
+        panel._stack_motor_combo.port.return_value = "COM1"
+        panel._stack_start_mm_spinbox.value.return_value = start_mm
+        panel._stack_step_mm_spinbox.value.return_value = step_mm
+        panel._stack_n_slices_spinbox.value.return_value = n_slices
+        with (
+            patch.object(stack_helpers, "show_error"),
+            patch.object(stack_helpers, "bids") as bids,
+            patch.object(stack_helpers, "convert_mm_to_um", return_value=0),
+        ):
+            bids.check_bids_run_collision.return_value = False
+            stack_helpers.start_stack(widget)
+        return widget
+
+    def test_a_stack_inside_the_limits_is_sent(self) -> None:
+        sent = self._start(9.0, -1.0, 8).write_shared_memory_command.call_args.kwargs
+        self.assertEqual((sent["stack_min_um"], sent["stack_max_um"]), (2000, 10000))
+
+    def test_a_stack_leaving_the_limits_is_refused(self) -> None:
+        for start_mm, step_mm in ((9.0, 1.0), (3.0, -1.0), (1.0, 1.0)):
+            widget = self._start(start_mm, step_mm, 3)
+            widget.write_shared_memory_command.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
