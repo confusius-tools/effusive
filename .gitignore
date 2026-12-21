@@ -25,8 +25,5 @@ site/
 # Test data
 data/
 
-# Effusive output
-last_experiment_presets.json
-
 # Environment variables (local machine-specific)
 .env

@@ -110,7 +110,7 @@ and command handling in focused sibling modules.
 
 ## Git
 
-- Do not commit generated acquisition data, MAT files, `data/`,
-  `last_experiment_presets.json`, `.env`, or documentation build output.
+- Do not commit generated acquisition data, MAT files, `data/`, `.env`, or
+  documentation build output.
 - Commit messages follow Conventional Commits, e.g.
   `fix(napari): disable stop recording while paused`.
