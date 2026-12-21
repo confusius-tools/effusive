@@ -1,9 +1,9 @@
 # Hardware test plan
 
 There is no automated hardware test suite, so every change that touches acquisition,
-storage or the time tags is checked by hand on a real system. Most of the plan passed
-on 18 to 21 December 2026 ([results](#results)). Step 4 can be done remotely; the
-others need the L22-14v and someone at the machine. For each step, **Send** lists
+storage or the time tags is checked by hand on a real system. The required steps
+passed on 18 to 21 December 2026 ([results](#results)). The two left are optional:
+step 1 needs someone at the machine, step 2 can be done remotely. For each step, **Send** lists
 what to bring back so the result can be judged without being there.
 
 ## Before you start
@@ -24,38 +24,7 @@ what to bring back so the result can be judged without being there.
   settings used (angles, ensemble size, imaging depth, transmit frequency, frame rate,
   speed of sound).
 
-## 1. Probe checks
-
-The L22-14v at the lab reports no ID: effusive refused it with `The connected probe
-has no ID, but the L22-14v reports 02AB18`. It is listed in
-`system.probes_without_id_chip` on Zettabyte.
-
-1. With the L22-14v connected and selected, press Run: it must start, and the log
-   should say `The L22-14v is set to report no ID`.
-
-**Send:** the log of the start.
-
-## 2. Depth scale
-
-Only simulated so far: before the echo delay fix, a point at 5.80 mm was shown at
-6.11 mm. Verasonics' own reconstruction accounts for the lens and the pulse peak, so it
-is the reference.
-
-1. Clamp the L22-14v over a phantom with a thin reflector (a wire, or a coverslip in
-   water) 5 to 10 mm deep.
-2. Run Verasonics' `SetUpL22_14vFlash.m` (`Example_Scripts/Biomedical/Vantage 128 and
-   256/UTA-260-S and 260-D/L22-14v`) and read the reflector's depth in the VSX display
-   (axes in mm).
-3. Without moving the probe, run effusive with the speed of sound at 1540 m/s (the
-   script's default) and hover over the reflector in the B-mode layer: the status bar
-   gives its depth in mm.
-
-**Pass:** the two depths agree within 0.1 mm. About 0.3 mm deeper in effusive means the
-old window offset is back.
-
-**Send:** both depths and a screenshot of each.
-
-## 3. TGC ramp
+## 1. TGC ramp
 
 Optional. It shows at which gain a strong echo starts to clip.
 
@@ -67,7 +36,7 @@ the peak passes 100% of the clipping level.
 
 **Send:** the peak at each step.
 
-## 4. Time tags under hardware accumulation
+## 2. Time tags under hardware accumulation
 
 Optional, and a Verasonics question: effusive does not support accumulation yet.
 
@@ -128,6 +97,14 @@ angles × 300 repeats) has a 1.18 GB RF ensemble, so its receive ring holds 2.
   reached on this probe. At the link's cap for 6 GiB/s (37.11 mm, 150 repeats, 67 µs),
   every ensemble arrived 31.5 ms late, with `timeToNextAcq` warnings, while MATLAB
   waited 94 ms for each: the link carries 4.95 GiB/s, now the default.
+- **L22-14v: passed.** The lab's probe reports no ID, so effusive refused it as a
+  possible MiniProbe until it was listed in `system.probes_without_id_chip`; it then
+  starts, and the log says it cannot be identified.
+- **Depth scale: passed.** On a phantom wire target near the centre, at 1540 m/s,
+  effusive put the brightest pixel at 8.31 mm and Verasonics' `SetUpL22_14vFlash.m` at
+  about 8.35 mm, read from its mm axis: 0.04 mm apart, under one effusive pixel
+  (0.048 mm). The old window offset would have put it about 0.3 mm deeper. VSX's data
+  tips are not in mm: read the axis.
 - **System test: passed.** With RF: `cannot sustain` (settled at 1.29 GiB/s for 2.07
   GiB/s needed, fell behind after 184 ensembles, would delay 103 of the last 106
   ensembles and lose 22.2 s a minute), as in the long recording. Without RF: `can run`,
