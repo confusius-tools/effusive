@@ -12,7 +12,9 @@ classdef PreflightTest < matlab.unittest.TestCase
 
     methods (Test)
         function receiveSpecStillGivesTheFixtureSamples(testCase)
-            cases = jsondecode(fileread(fullfile('tests', 'fixtures', 'budget_from_matlab.json')));
+            % Relative to this file: `runtests` on a folder runs from that folder.
+            fixture = fullfile(fileparts(mfilename('fullpath')), '..', 'fixtures', 'budget_from_matlab.json');
+            cases = jsondecode(fileread(fixture));
             for k = 1:numel(cases.receive)
                 c = cases.receive(k);
                 ReceiveSpec = effusive.sequences.configureReceiveSpec( ...
