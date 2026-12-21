@@ -96,77 +96,68 @@ META_FLAG_TIME_TAGS_CHECKED = 1 << 2
 """Runtime flag bit indicating that the RF time tags are checked, so the integrity
 counts mean something. It is set on hardware only."""
 
-CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxIi"
-# Byte layout (128 bytes, 52 unpacked values, little-endian):
+CMD_FORMAT = "<BBBxhxxfhhBBBxhhhhBBBBhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxIi"
+# Byte layout (124 bytes, 47 unpacked values, little-endian):
 #   [0]     uint8   vsExit
 #   [1]     uint8   freeze
 #   [2]     uint8   save_to_disk
-#   [3]     uint8   svd_update_flag
+#   [3]             pad
 #   [4:6]   int16   svd_threshold         (strongest components to drop)
-#   [6]     uint8   voltage_update_flag
-#   [7]             pad
+#   [6:8]           pad
 #   [8:12]  float32 voltage_v
-#   [12]    uint8   tx_aperture_update_flag
-#   [13]    uint8   rx_aperture_update_flag
-#   [14:16] int16   tx_aperture   (0–100 %)
-#   [16:18] int16   rx_aperture   (0–100 %)
-#   [18]    uint8   show_rf       (rising edge triggers RF snapshot)
-#   [19]    uint8   crop_update_flag
-#   [20]    uint8   crop_reset_flag
-#   [21]            pad
-#   [22:24] int16   roi_top       (0-based pixel row)
-#   [24:26] int16   roi_bottom
-#   [26:28] int16   roi_left      (0-based pixel col)
-#   [28:30] int16   roi_right
-#   [30]    uint8   save_rf       (0=off, 1=save RF data)
-#   [31]    uint8   save_rf_time_tag  (0=off, 1=save RF time tags)
-#   [32]    uint8   save_bf       (0=off, 1=save BF data)
-#   [33]    uint8   save_pdi      (0=off, 1=save PDI data)
-#   [34]    uint8   tgc_update_flag
-#   [35]            pad
-#   [36:38] int16   tgc_point_1
-#   [38:40] int16   tgc_point_2
-#   [40:42] int16   tgc_point_3
-#   [42:44] int16   tgc_point_4
-#   [44:46] int16   tgc_point_5
-#   [46:48] int16   tgc_point_6
-#   [48:50] int16   tgc_point_7
-#   [50:52] int16   tgc_point_8
-#   [52]    uint8   stack_start_flag      (one-shot: 1=start z-stack)
-#   [53]    uint8   stack_abort_flag      (one-shot: 1=abort z-stack)
-#   [54]    uint8   stack_use_dummy_motor (0=real, 1=dummy)
-#   [55]            pad
-#   [56:60] int32   stack_start_um        (start elevation, micrometers)
-#   [60:64] int32   stack_step_um         (step size, micrometers)
-#   [64:68] int32   stack_n_slices
-#   [68:72] int32   stack_npdi_per_slice
-#   [72:76] int32   stack_settle_ms
-#   [76:80] int32   stack_min_um          (lowest position a z-stack may reach)
-#   [80:84] uint32  freeze_req_id
-#   [84:88] uint32  save_req_id
-#   [88:92] uint32  svd_req_id
-#   [92:96] uint32  voltage_req_id
-#   [96:100] uint32 tx_aperture_req_id
-#   [100:104] uint32 rx_aperture_req_id
-#   [104:108] uint32 tgc_req_id
-#   [108:112] uint32 crop_req_id
-#   [112:116] uint32 stack_req_id
-#   [116:118] int16  svd_lower_threshold   (weakest components to drop)
-#   [118:120]        pad
-#   [120:124] uint32 svd_lower_req_id
-#   [124:128] int32  stack_max_um          (highest position a z-stack may reach)
-CMD_SIZE = struct.calcsize(CMD_FORMAT)  # 128 bytes
+#   [12:14] int16   tx_aperture   (0–100 %)
+#   [14:16] int16   rx_aperture   (0–100 %)
+#   [16]    uint8   show_rf       (rising edge triggers RF snapshot)
+#   [17]    uint8   crop_update_flag
+#   [18]    uint8   crop_reset_flag
+#   [19]            pad
+#   [20:22] int16   roi_top       (0-based pixel row)
+#   [22:24] int16   roi_bottom
+#   [24:26] int16   roi_left      (0-based pixel col)
+#   [26:28] int16   roi_right
+#   [28]    uint8   save_rf       (0=off, 1=save RF data)
+#   [29]    uint8   save_rf_time_tag  (0=off, 1=save RF time tags)
+#   [30]    uint8   save_bf       (0=off, 1=save BF data)
+#   [31]    uint8   save_pdi      (0=off, 1=save PDI data)
+#   [32:34] int16   tgc_point_1
+#   [34:36] int16   tgc_point_2
+#   [36:38] int16   tgc_point_3
+#   [38:40] int16   tgc_point_4
+#   [40:42] int16   tgc_point_5
+#   [42:44] int16   tgc_point_6
+#   [44:46] int16   tgc_point_7
+#   [46:48] int16   tgc_point_8
+#   [48]    uint8   stack_start_flag      (one-shot: 1=start z-stack)
+#   [49]    uint8   stack_abort_flag      (one-shot: 1=abort z-stack)
+#   [50]    uint8   stack_use_dummy_motor (0=real, 1=dummy)
+#   [51]            pad
+#   [52:56] int32   stack_start_um        (start elevation, micrometers)
+#   [56:60] int32   stack_step_um         (step size, micrometers)
+#   [60:64] int32   stack_n_slices
+#   [64:68] int32   stack_npdi_per_slice
+#   [68:72] int32   stack_settle_ms
+#   [72:76] int32   stack_min_um          (lowest position a z-stack may reach)
+#   [76:80] uint32  freeze_req_id
+#   [80:84] uint32  save_req_id
+#   [84:88] uint32  svd_req_id
+#   [88:92] uint32  voltage_req_id
+#   [92:96] uint32  tx_aperture_req_id
+#   [96:100] uint32 rx_aperture_req_id
+#   [100:104] uint32 tgc_req_id
+#   [104:108] uint32 crop_req_id
+#   [108:112] uint32 stack_req_id
+#   [112:114] int16  svd_lower_threshold   (weakest components to drop)
+#   [114:116]        pad
+#   [116:120] uint32 svd_lower_req_id
+#   [120:124] int32  stack_max_um          (highest position a z-stack may reach)
+CMD_SIZE = struct.calcsize(CMD_FORMAT)  # 124 bytes
 
 CMD_FIELDS = (
     "vsExit",
     "freeze",
     "save_to_disk",
-    "svd_update_flag",
     "svd_threshold",
-    "voltage_update_flag",
     "voltage_v",
-    "tx_aperture_update_flag",
-    "rx_aperture_update_flag",
     "tx_aperture",
     "rx_aperture",
     "show_rf",
@@ -180,7 +171,6 @@ CMD_FIELDS = (
     "save_rf_time_tag",
     "save_bf",
     "save_pdi",
-    "tgc_update_flag",
     "tgc_point_1",
     "tgc_point_2",
     "tgc_point_3",

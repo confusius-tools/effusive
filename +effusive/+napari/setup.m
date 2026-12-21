@@ -173,7 +173,8 @@ function setup()
         sessionPath, sprintf('vsx_effusive_%s', sessionId) ...
     );
 
-    ExperimentSpec.updateExperiment = false;
+    % The experiment length is filled in when a recording starts.
+    ExperimentSpec = struct();
 
     %% Configure probe sequence.
     effusive.util.logMessage('Configuring probe: %s', probeName);
@@ -588,7 +589,7 @@ function storageConfig = cfReadInitialStorageConfig(sharedMemoryNameCmd)
 
     saveMaster = logical(cmd(3));
     storageConfig = effusive.control.requestedStorageConfig( ...
-        saveMaster, logical(cmd(31)), logical(cmd(32)), logical(cmd(33)), logical(cmd(34)) ...
+        saveMaster, logical(cmd(29)), logical(cmd(30)), logical(cmd(31)), logical(cmd(32)) ...
     );
 end
 

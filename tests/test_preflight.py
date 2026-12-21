@@ -16,7 +16,7 @@ from effusive.napari.panels import DataPanel, SequencePanel
 from effusive.napari.widget import EffusiveWidget
 
 ROOMY = budget.SystemResources(
-    host_ram_bytes=64 * 10**9, gpu_free_bytes=24 * 10**9, gpu_total_bytes=24 * 10**9
+    host_ram_bytes=64 * 10**9, gpu_free_bytes=24 * 10**9
 )
 
 
@@ -124,7 +124,6 @@ class DmaConfigTests(unittest.TestCase):
     def _panel(self, resources: budget.SystemResources) -> tuple[MagicMock, SequencePanel]:
         owner = MagicMock()
         owner._config = config.load_default_config()
-        owner._worker_cfg = {}
         owner._run_button_state = "ready"
         owner._is_dark.return_value = False
         owner._metadata_panel._storage_edit.text.return_value = ""
@@ -182,7 +181,6 @@ class PanelBudgetTests(unittest.TestCase):
         """Build the real panels with a roomy machine."""
         self.owner = MagicMock()
         self.owner._config = config.load_default_config()
-        self.owner._worker_cfg = {}
         self.owner._run_button_state = "ready"
         self.owner._is_dark.return_value = False
         self.owner._metadata_panel._storage_edit.text.return_value = ""

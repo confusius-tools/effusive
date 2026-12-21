@@ -15,7 +15,7 @@ function processRFEnsembleBlock(RF)
 %
 % Base workspace variables (read):
 %
-% - `ExperimentSpec` (struct): updateExperiment flag checked every frame.
+% - `ExperimentSpec` (struct): experiment spec; read in re-init branches.
 % - `storeEchoFrameOutput` (logical): controls whether echoframe_mex saves.
 % - `svdThreshold` (single): current SVD rejection threshold.
 % - `svdUpdateFlag` (logical): set by processRuntimeControl; reset here.
@@ -36,7 +36,6 @@ function processRFEnsembleBlock(RF)
 % - `svdUpdateFlag`: reset to 0 after SVD branch.
 % - `svdNoiseUpdateFlag`: reset to 0 after the SVD noise threshold branch.
 % - `updateCropping`: reset to 0 after crop branch.
-% - `ExperimentSpec`: updateExperiment reset to false after experiment branch.
 % - `FrameRuntimeState`: updated every frame with processing results and
 %   timing fields.
 
@@ -96,26 +95,6 @@ function processRFEnsembleBlock(RF)
         );
         [PDI, Bmode] = echoframe_mex('process', RF, storeEchoFrameOutput);
         assignin('base', 'updateCropping', 0);
-        % Re-initializing storage stalls the hardware.
-        effusive.rf.expectTimeTagPause();
-        FrameRuntimeState = cfPopulateFrame(FrameRuntimeState, RF, PDI, Bmode, isVDAS);
-
-    elseif ExperimentSpec.updateExperiment
-        effusive.util.logMessage('New experiment initialized.');
-        StorageSpec          = evalin('base', 'StorageSpec');
-        ReceiveSpec          = evalin('base', 'ReceiveSpec');
-        ReconSpec            = evalin('base', 'ReconSpec');
-        PDISpec              = evalin('base', 'PDISpec');
-        TransmitSpec         = evalin('base', 'TransmitSpec');
-        ProbeSpec            = evalin('base', 'ProbeSpec');
-        storageConfigApplied = evalin('base', 'storageConfigApplied');
-        effusive.rf.reinitEchoFrameStorage( ...
-            're-init experiment', storageConfigApplied.initialized, StorageSpec, ...
-            ReceiveSpec, ReconSpec, PDISpec, ExperimentSpec, TransmitSpec, ProbeSpec ...
-        );
-        [PDI, Bmode] = echoframe_mex('process', RF, storeEchoFrameOutput);
-        ExperimentSpec.updateExperiment = false;
-        assignin('base', 'ExperimentSpec', ExperimentSpec);
         % Re-initializing storage stalls the hardware.
         effusive.rf.expectTimeTagPause();
         FrameRuntimeState = cfPopulateFrame(FrameRuntimeState, RF, PDI, Bmode, isVDAS);

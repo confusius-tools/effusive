@@ -26,7 +26,7 @@ DEFAULT = AcquisitionInputs(
     sound_speed_m_s=1510.0,
 )
 ROOMY = SystemResources(
-    host_ram_bytes=64 * 10**9, gpu_free_bytes=24 * 10**9, gpu_total_bytes=24 * 10**9
+    host_ram_bytes=64 * 10**9, gpu_free_bytes=24 * 10**9
 )
 
 
@@ -459,7 +459,7 @@ def test_the_machine_can_be_asked() -> None:
     """Reading the machine returns numbers or None, and never raises."""
     resources = budget.query_system_resources()
     assert resources.host_ram_bytes is None or resources.host_ram_bytes > 10**8
-    assert (resources.gpu_free_bytes is None) == (resources.gpu_total_bytes is None)
+    assert resources.gpu_free_bytes is None or resources.gpu_free_bytes >= 0
 
 
 def test_the_ring_is_shortened_to_stay_within_four_gibibytes() -> None:

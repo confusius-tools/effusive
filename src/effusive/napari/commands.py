@@ -346,12 +346,6 @@ def handle_pulse_length(widget: "EffusiveWidget", value: int) -> None:
     widget._sequence_panel._pulse_spinbox.setValue(value)
     widget._sequence_panel._pulse_spinbox.blockSignals(False)
     widget._config.sequence.transmit_pulse_length = value
-    if widget._shared_memory_segments:
-        ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-        widget._log_queue.put(
-            f"[{ts}] [viewer] Pulse length → {value} ½ cycles "
-            "(applies on next start).\n"
-        )
 
 
 def handle_n_transmissions(widget: "EffusiveWidget", value: int) -> None:
@@ -375,11 +369,6 @@ def handle_n_transmissions(widget: "EffusiveWidget", value: int) -> None:
     probe = _current_probe_cfg(widget)
     if probe is not None:
         probe.n_transmissions = value
-    if widget._shared_memory_segments:
-        ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-        widget._log_queue.put(
-            f"[{ts}] [viewer] # Transmissions → {value} (applies on next start).\n"
-        )
 
 
 def handle_n_repeats(widget: "EffusiveWidget", value: int) -> None:
@@ -403,11 +392,6 @@ def handle_n_repeats(widget: "EffusiveWidget", value: int) -> None:
     probe = _current_probe_cfg(widget)
     if probe is not None:
         probe.n_repeats = value
-    if widget._shared_memory_segments:
-        ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-        widget._log_queue.put(
-            f"[{ts}] [viewer] Ensemble size → {value} (applies on next start).\n"
-        )
 
 
 def handle_opening_angle(widget: "EffusiveWidget", value: int) -> None:
@@ -431,11 +415,6 @@ def handle_opening_angle(widget: "EffusiveWidget", value: int) -> None:
     probe = _current_probe_cfg(widget)
     if probe is not None:
         probe.planewave_opening_angle_deg = value
-    if widget._shared_memory_segments:
-        ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-        widget._log_queue.put(
-            f"[{ts}] [viewer] Opening angle → {value}° (applies on next start).\n"
-        )
 
 
 def handle_imaging_depth(widget: "EffusiveWidget", depth_mm: float) -> None:
@@ -451,15 +430,9 @@ def handle_imaging_depth(widget: "EffusiveWidget", depth_mm: float) -> None:
     Returns
     -------
     None
-        This helper updates the configuration and logs the change while running.
+        This helper updates the configuration.
     """
     widget._config.sequence.imaging_depth_mm = depth_mm
-    if widget._shared_memory_segments:
-        ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-        widget._log_queue.put(
-            f"[{ts}] [viewer] Imaging depth → {depth_mm:.2f} mm "
-            "(applies on next start).\n"
-        )
 
 
 def set_tgc_points(widget: "EffusiveWidget", values: list[int]) -> None:

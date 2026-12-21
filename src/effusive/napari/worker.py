@@ -43,7 +43,7 @@ def build_worker_config(widget: "EffusiveWidget") -> dict:
     tgc_points = widget._processing_panel.get_current_tgc_points()
     sp = widget._sequence_panel
     pp = widget._processing_panel
-    config = dict(widget._worker_cfg)
+    config: dict = {}
     config["probeName"] = widget._sequence_panel._probe_combo.currentText()
     config["transmitFrequency"] = sp._freq_slider.value() / 1000.0
     config["voltage"] = pp._voltage_slider.value() / 10.0

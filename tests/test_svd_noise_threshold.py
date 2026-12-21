@@ -28,21 +28,21 @@ class CommandLayoutTests(unittest.TestCase):
         struct.pack_into(shared_memory.CMD_FORMAT, buffer, 0, *current)
         return buffer
 
-    def test_the_new_fields_follow_the_old_layout(self) -> None:
-        """The first 116 bytes keep their offsets, so MATLAB's indexing still holds."""
-        self.assertEqual(shared_memory.CMD_SIZE, 128)
+    def test_the_noise_fields_sit_where_matlab_reads_them(self) -> None:
+        """The fields sit at the offsets MATLAB indexes."""
+        self.assertEqual(shared_memory.CMD_SIZE, 124)
         buffer = self._packed(
             stack_req_id=9, svd_lower_threshold=25, svd_lower_req_id=7
         )
-        self.assertEqual(struct.unpack_from("<I", buffer, 112)[0], 9)
-        self.assertEqual(struct.unpack_from("<h", buffer, 116)[0], 25)
-        self.assertEqual(struct.unpack_from("<I", buffer, 120)[0], 7)
+        self.assertEqual(struct.unpack_from("<I", buffer, 108)[0], 9)
+        self.assertEqual(struct.unpack_from("<h", buffer, 112)[0], 25)
+        self.assertEqual(struct.unpack_from("<I", buffer, 116)[0], 7)
 
     def test_the_tissue_threshold_keeps_its_offset(self) -> None:
         """The tissue cutoff carries an integer count at the same offset."""
         buffer = self._packed(svd_threshold=120, svd_req_id=3)
         self.assertEqual(struct.unpack_from("<h", buffer, 4)[0], 120)
-        self.assertEqual(struct.unpack_from("<I", buffer, 88)[0], 3)
+        self.assertEqual(struct.unpack_from("<I", buffer, 84)[0], 3)
 
     def test_the_acknowledgement_is_the_tenth_field(self) -> None:
         """MATLAB writes the noise threshold acknowledgement at field 10, one-based."""
@@ -97,7 +97,6 @@ class ProcessingPanelTests(unittest.TestCase):
         owner._config = config.load_default_config()
         for name, value in acquisition.items():
             setattr(owner._config.acquisition, name, value)
-        owner._worker_cfg = {}
         ensemble = owner._sequence_panel._ensemble_slider = QSlider()
         ensemble.setRange(10, 1000)
         ensemble.setValue(n_repeats)

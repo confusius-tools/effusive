@@ -98,52 +98,48 @@ Written entirely by Python each command; MATLAB reads it every frame in `process
 [0]      uint8    vsExit                  0=run, 1=stop VSX
 [1]      uint8    freeze                  0=run, 1=freeze acquisition
 [2]      uint8    save_to_disk            master save switch (1=enabled)
-[3]      uint8    svd_update_flag         1=apply new SVD threshold
+[3]               pad
 [4:6]    int16    svd_threshold           Number of strongest SVD components to drop; MATLAB divides by ensemble size
-[6]      uint8    voltage_update_flag     1=apply new transmit voltage
-[7]               pad
+[6:8]             pad
 [8:12]   float32  voltage_v               transmit voltage (V)
-[12]     uint8    tx_aperture_update_flag 1=apply TX aperture
-[13]     uint8    rx_aperture_update_flag 1=apply RX aperture
-[14:16]  int16    tx_aperture             TX aperture (0-100 %)
-[16:18]  int16    rx_aperture             RX aperture (0-100 %)
-[18]     uint8    show_rf                 rising edge triggers RF snapshot
-[19]     uint8    crop_update_flag        1=apply new ROI crop
-[20]     uint8    crop_reset_flag         1=reset crop to full FOV
-[21]              pad
-[22:24]  int16    roi_top                 crop top row (0-based)
-[24:26]  int16    roi_bottom              crop bottom row (0-based)
-[26:28]  int16    roi_left                crop left column (0-based)
-[28:30]  int16    roi_right               crop right column (0-based)
-[30]     uint8    save_rf                 1=save raw RF data
-[31]     uint8    save_rf_time_tag        1=save RF hardware timestamps
-[32]     uint8    save_bf                 1=save beamformed IQ data
-[33]     uint8    save_pdi                1=save power Doppler data
-[34]     uint8    tgc_update_flag         1=apply new TGC control points
-[35]              pad
-[36:52]  int16×8  tgc_point_1..8          Verasonics TGC control points (0-1023 each)
-[52]     uint8    stack_start_flag        one-shot: 1=start z-stack
-[53]     uint8    stack_abort_flag        one-shot: 1=abort active z-stack
-[54]     uint8    stack_use_dummy_motor   0=real Zaber motor, 1=dummy backend
-[55]              pad
-[56:60]  int32    stack_start_um          elevation start position (μm)
-[60:64]  int32    stack_step_um           step size between slices (μm)
-[64:68]  int32    stack_n_slices          number of slices
-[68:72]  int32    stack_npdi_per_slice    PDI frames to average per slice
-[72:76]  int32    stack_settle_ms         motor settle time (ms)
-[76:80]  int32    stack_jog_um            one-shot relative jog (μm)
-[80:84]  uint32   freeze_req_id           request counter for freeze/unfreeze
-[84:88]  uint32   save_req_id             request counter for save toggle
-[88:92]  uint32   svd_req_id              request counter for SVD update
-[92:96]  uint32   voltage_req_id          request counter for voltage update
-[96:100] uint32   tx_aperture_req_id      request counter for TX aperture update
-[100:104] uint32  rx_aperture_req_id      request counter for RX aperture update
-[104:108] uint32  tgc_req_id              request counter for TGC update
-[108:112] uint32  crop_req_id             request counter for crop update
-[112:116] uint32  stack_req_id            request counter for z-stack command
-[116:118] int16    svd_lower_threshold     Number of weakest SVD components to drop; MATLAB divides by ensemble size
-[118:120]          pad
-[120:124] uint32  svd_lower_req_id        request counter for SVD noise threshold update
+[12:14]  int16    tx_aperture             TX aperture (0-100 %)
+[14:16]  int16    rx_aperture             RX aperture (0-100 %)
+[16]     uint8    show_rf                 rising edge triggers RF snapshot
+[17]     uint8    crop_update_flag        1=apply new ROI crop
+[18]     uint8    crop_reset_flag         1=reset crop to full FOV
+[19]              pad
+[20:22]  int16    roi_top                 crop top row (0-based)
+[22:24]  int16    roi_bottom              crop bottom row (0-based)
+[24:26]  int16    roi_left                crop left column (0-based)
+[26:28]  int16    roi_right               crop right column (0-based)
+[28]     uint8    save_rf                 1=save raw RF data
+[29]     uint8    save_rf_time_tag        1=save RF hardware timestamps
+[30]     uint8    save_bf                 1=save beamformed IQ data
+[31]     uint8    save_pdi                1=save power Doppler data
+[32:48]  int16×8  tgc_point_1..8          Verasonics TGC control points (0-1023 each)
+[48]     uint8    stack_start_flag        one-shot: 1=start z-stack
+[49]     uint8    stack_abort_flag        one-shot: 1=abort active z-stack
+[50]     uint8    stack_use_dummy_motor   0=real Zaber motor, 1=dummy backend
+[51]              pad
+[52:56]  int32    stack_start_um          elevation start position (μm)
+[56:60]  int32    stack_step_um           step size between slices (μm)
+[60:64]  int32    stack_n_slices          number of slices
+[64:68]  int32    stack_npdi_per_slice    PDI frames to average per slice
+[68:72]  int32    stack_settle_ms         motor settle time (ms)
+[72:76]  int32    stack_min_um            lowest position a z-stack may reach (μm)
+[76:80]  uint32   freeze_req_id           request counter for freeze/unfreeze
+[80:84]  uint32   save_req_id             request counter for save toggle
+[84:88]  uint32   svd_req_id              request counter for SVD update
+[88:92]  uint32   voltage_req_id          request counter for voltage update
+[92:96]  uint32   tx_aperture_req_id      request counter for TX aperture update
+[96:100] uint32   rx_aperture_req_id      request counter for RX aperture update
+[100:104] uint32  tgc_req_id              request counter for TGC update
+[104:108] uint32  crop_req_id             request counter for crop update
+[108:112] uint32  stack_req_id            request counter for z-stack command
+[112:114] int16   svd_lower_threshold     Number of weakest SVD components to drop; MATLAB divides by ensemble size
+[114:116]         pad
+[116:120] uint32  svd_lower_req_id        request counter for SVD noise threshold update
+[120:124] int32   stack_max_um            highest position a z-stack may reach (μm)
 ```
 
 ### `cf_rf` / `cf_rf_*` (~1 MB)

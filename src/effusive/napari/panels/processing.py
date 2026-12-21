@@ -92,9 +92,7 @@ class ProcessingPanel(QWidget):
         volt_row = QHBoxLayout()
         self._voltage_slider = mark_dangerous_slider(QSlider(Qt.Orientation.Horizontal))
         self._voltage_slider.setRange(16, 250)
-        default_voltage = max(
-            float(widget._worker_cfg.get("voltage", proc_cfg.voltage_v)), 1.6
-        )
+        default_voltage = max(float(proc_cfg.voltage_v), 1.6)
         self._voltage_spinbox = mark_dangerous_input(QDoubleSpinBox())
         probe_combo = widget._sequence_panel._probe_combo
         self.set_voltage_limit(probe_combo.currentText())
@@ -119,11 +117,7 @@ class ProcessingPanel(QWidget):
             QSlider(Qt.Orientation.Horizontal)
         )
         self._tx_aperture_slider.setRange(0, 100)
-        default_tx_aperture = int(
-            widget._worker_cfg.get(
-                "transmitAperturePercentage", proc_cfg.tx_aperture_percent
-            )
-        )
+        default_tx_aperture = int(proc_cfg.tx_aperture_percent)
         self._tx_aperture_slider.setValue(default_tx_aperture)
         self._tx_aperture_spinbox = mark_dangerous_input(QSpinBox())
         self._tx_aperture_spinbox.setRange(0, 100)
@@ -144,11 +138,7 @@ class ProcessingPanel(QWidget):
         rx_row = QHBoxLayout()
         self._rx_aperture_slider = QSlider(Qt.Orientation.Horizontal)
         self._rx_aperture_slider.setRange(0, 100)
-        default_rx_aperture = int(
-            widget._worker_cfg.get(
-                "receiveAperturePercentage", proc_cfg.rx_aperture_percent
-            )
-        )
+        default_rx_aperture = int(proc_cfg.rx_aperture_percent)
         self._rx_aperture_slider.setValue(default_rx_aperture)
         self._rx_aperture_spinbox = QSpinBox()
         self._rx_aperture_spinbox.setRange(0, 100)
@@ -443,16 +433,12 @@ class ProcessingPanel(QWidget):
             Eight TGC control-point values in the range 0–1023.
         """
         widget = self._widget
-        cfg_points = widget._worker_cfg.get("tgcControlPoints")
-        if isinstance(cfg_points, list) and len(cfg_points) == 8:
-            return [int(min(max(round(float(v)), 0), 1023)) for v in cfg_points]
         if len(widget._config.acquisition.tgc_control_points) == 8:
             return [
                 int(min(max(v, 0), 1023))
                 for v in widget._config.acquisition.tgc_control_points
             ]
-        default_tgc = int(widget._worker_cfg.get("tgcGain", 900))
-        return [min(max(default_tgc, 0), 1023)] * 8
+        return [900] * 8
 
     def get_current_tgc_points(self) -> list[int]:
         """Return the current TGC control-point values from the slider widgets.

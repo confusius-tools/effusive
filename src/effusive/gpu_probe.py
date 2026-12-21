@@ -51,18 +51,12 @@ class ProbeResult:
 
     Attributes
     ----------
-    baseline_gpu_bytes : int
-        Memory in use on the whole GPU before the worker started.
-    peak_gpu_bytes : int
-        The most memory in use on the whole GPU afterwards.
     worker_peak_bytes : int
         The most the worker took: the peak rise over the baseline.
     worker_final_bytes : int
         What the worker took at the end.
     """
 
-    baseline_gpu_bytes: int
-    peak_gpu_bytes: int
     worker_peak_bytes: int
     worker_final_bytes: int
 
@@ -85,8 +79,6 @@ def summarize(baseline_gpu_bytes: int, samples: list[int]) -> ProbeResult:
     peak = max(samples, default=baseline_gpu_bytes)
     final = samples[-1] if samples else baseline_gpu_bytes
     return ProbeResult(
-        baseline_gpu_bytes=baseline_gpu_bytes,
-        peak_gpu_bytes=peak,
         worker_peak_bytes=max(0, peak - baseline_gpu_bytes),
         worker_final_bytes=max(0, final - baseline_gpu_bytes),
     )

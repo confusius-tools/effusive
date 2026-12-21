@@ -82,8 +82,6 @@ class EffusiveWidget(QWidget):
     ----------
     viewer : napari.Viewer
         The napari viewer instance to attach to.
-    worker_cfg : dict, optional
-        Optional configuration dictionary for the MATLAB worker subprocess.
 
     Attributes
     ----------
@@ -93,10 +91,9 @@ class EffusiveWidget(QWidget):
         Loaded user configuration; persisted to disk on close.
     """
 
-    def __init__(self, viewer: napari.Viewer, worker_cfg: dict | None = None) -> None:
+    def __init__(self, viewer: napari.Viewer) -> None:
         super().__init__()
         self.viewer = viewer
-        self._worker_cfg = worker_cfg or {}
         self._config = cf_config.load_config()
 
         # Acquisition state
@@ -105,7 +102,6 @@ class EffusiveWidget(QWidget):
         self._stop_forced = False
         self._shared_memory_segments: tuple = ()
         self._shared_memory_reader: shared_memory.ShmReader | None = None
-        self._debug_dialog: SharedMemoryDebugPanel | None = None
         self._debug_dock: QDockWidget | None = None
         self._image_depth_pixels = 0
         self._image_width_pixels = 0
@@ -692,11 +688,10 @@ class EffusiveWidget(QWidget):
                 return
             except RuntimeError:
                 self._debug_dock = None
-                self._debug_dialog = None
 
-        self._debug_dialog = SharedMemoryDebugPanel(self)
+        debug_panel = SharedMemoryDebugPanel(self)
         self._debug_dock = self.viewer.window.add_dock_widget(
-            self._debug_dialog, name="Effusive Debug", area="right"
+            debug_panel, name="Effusive Debug", area="right"
         )
         self._debug_dock.setFloating(True)
         self._debug_dock.resize(560, 720)

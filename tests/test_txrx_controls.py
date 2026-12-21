@@ -164,7 +164,6 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         """Build the real sequence panel on a mock widget."""
         self.owner = MagicMock()
         self.owner._config = config.load_default_config()
-        self.owner._worker_cfg = {}
         self.owner._run_button_state = "ready"
         self.owner._is_dark.return_value = False
         self.owner._metadata_panel._storage_edit.text.return_value = ""
@@ -270,9 +269,11 @@ class SequencePanelFrameRateTests(unittest.TestCase):
         self.panel._freq_slider.setValue(15625)
         self.assertAlmostEqual(self.panel.depth_mm(), depth)
 
-    def test_startup_clamps_a_depth_from_worker_settings(self) -> None:
+    def test_startup_clamps_a_depth_from_the_config(self) -> None:
         """Clamp both controls before the owner has assigned its Sequence panel."""
-        self.owner._worker_cfg = {"desiredEndDepthMm": 50.0, "txrxPeriodUs": 20}
+        cfg = self.owner._config
+        cfg.sequence.imaging_depth_mm = 50.0
+        cfg.get_probe(cfg.system.default_probe).txrx_frame_rate_hz = 50000.0
         panel = SequencePanel(self.owner)
         self.addCleanup(panel.deleteLater)
         self.assertEqual(panel._depth_spinbox.value(), 12.37)
@@ -292,7 +293,6 @@ class SoundSpeedControlTests(unittest.TestCase):
         """Build the real sequence panel on a mock widget."""
         self.owner = MagicMock()
         self.owner._config = config.load_default_config()
-        self.owner._worker_cfg = {}
         self.owner._run_button_state = "ready"
         self.owner._is_dark.return_value = False
         self.owner._metadata_panel._storage_edit.text.return_value = ""
@@ -312,18 +312,6 @@ class SoundSpeedControlTests(unittest.TestCase):
     def test_it_starts_at_the_configured_speed(self) -> None:
         """The default config gives 1510 m/s."""
         self.assertEqual(self.panel._sound_speed_spinbox.value(), 1510.0)
-
-    def test_a_worker_value_overrides_the_config(self) -> None:
-        """A speed passed to the worker takes precedence, as for the other controls."""
-        self.owner._worker_cfg = {"soundSpeed": 1480.0}
-        with (
-            patch.object(config, "save_config"),
-            patch.object(controls, "refresh_control_locks"),
-            patch.object(stack_helpers, "refresh_stack_controls"),
-        ):
-            panel = SequencePanel(self.owner)
-        self.addCleanup(panel.deleteLater)
-        self.assertEqual(panel._sound_speed_spinbox.value(), 1480.0)
 
     def test_it_is_a_startup_only_control(self) -> None:
         """It locks while running, like the other sequence controls."""

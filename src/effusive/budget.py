@@ -421,8 +421,6 @@ class SystemResources:
         Total host memory, or None when unknown.
     gpu_free_bytes : int, optional
         Free GPU memory now, or None when unknown.
-    gpu_total_bytes : int, optional
-        Total GPU memory, or None when unknown.
     dma_bandwidth_bytes_s : float, optional
         Bandwidth of the DMA link from the Verasonics hardware to the host [bytes/s],
         or None when it is not set. It is a property of the hardware and the host
@@ -431,7 +429,6 @@ class SystemResources:
 
     host_ram_bytes: int | None = None
     gpu_free_bytes: int | None = None
-    gpu_total_bytes: int | None = None
     dma_bandwidth_bytes_s: float | None = None
 
 
@@ -998,7 +995,6 @@ def query_system_resources(
     return SystemResources(
         host_ram_bytes=host_ram_bytes(),
         gpu_free_bytes=gpu[0] if gpu else None,
-        gpu_total_bytes=gpu[1] if gpu else None,
         dma_bandwidth_bytes_s=(
             dma_bandwidth_gib_s * 1024**3 if dma_bandwidth_gib_s else None
         ),

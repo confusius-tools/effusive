@@ -83,9 +83,7 @@ class SequencePanel(QWidget):
         probe_names = widget._config.probe_names
         self._probe_combo = QComboBox()
         self._probe_combo.addItems(probe_names)
-        default_probe = widget._worker_cfg.get(
-            "probeName", widget._config.system.default_probe
-        )
+        default_probe = widget._config.system.default_probe
         if default_probe in probe_names:
             self._probe_combo.setCurrentText(default_probe)
         self._probe_combo.currentTextChanged.connect(self.on_probe_changed)
@@ -100,9 +98,7 @@ class SequencePanel(QWidget):
         freq_row = QHBoxLayout()
         self._freq_slider = mark_dangerous_slider(QSlider(Qt.Orientation.Horizontal))
         self._freq_slider.setRange(5000, 40000)
-        default_freq = float(
-            widget._worker_cfg.get("transmitFrequency", probe.transmit_frequency_mhz)
-        )
+        default_freq = float(probe.transmit_frequency_mhz)
         self._freq_slider.setValue(round(default_freq * 1000))
         self._freq_spinbox = mark_dangerous_input(QDoubleSpinBox())
         self._freq_spinbox.setRange(5.0, 40.0)
@@ -128,10 +124,7 @@ class SequencePanel(QWidget):
 
         fps_row = QHBoxLayout()
         default_period_us = int(
-            widget._worker_cfg.get(
-                "txrxPeriodUs",
-                txrx_timing.quantize_txrx_rate(probe.txrx_frame_rate_hz).period_us,
-            )
+            txrx_timing.quantize_txrx_rate(probe.txrx_frame_rate_hz).period_us
         )
         # The slider is logarithmic in the period, with the fastest rate at the right,
         # so the rates in use are not squeezed into the end of the track.
@@ -166,11 +159,7 @@ class SequencePanel(QWidget):
         pulse_row = QHBoxLayout()
         self._pulse_slider = mark_dangerous_slider(QSlider(Qt.Orientation.Horizontal))
         self._pulse_slider.setRange(1, 10)
-        default_pulse = int(
-            widget._worker_cfg.get(
-                "transmitPulseLength", widget._config.sequence.transmit_pulse_length
-            )
-        )
+        default_pulse = int(widget._config.sequence.transmit_pulse_length)
         self._pulse_slider.setValue(default_pulse)
         self._pulse_spinbox = mark_dangerous_input(QSpinBox())
         self._pulse_spinbox.setRange(1, 10)
@@ -193,9 +182,7 @@ class SequencePanel(QWidget):
         tx_count_row = QHBoxLayout()
         self._tx_count_slider = QSlider(Qt.Orientation.Horizontal)
         self._tx_count_slider.setRange(1, 60)
-        default_tx_count = int(
-            widget._worker_cfg.get("nTransmissions", probe.n_transmissions)
-        )
+        default_tx_count = int(probe.n_transmissions)
         self._tx_count_slider.setValue(default_tx_count)
         self._tx_count_spinbox = QSpinBox()
         self._tx_count_spinbox.setRange(1, 60)
@@ -213,7 +200,7 @@ class SequencePanel(QWidget):
         ensemble_row = QHBoxLayout()
         self._ensemble_slider = QSlider(Qt.Orientation.Horizontal)
         self._ensemble_slider.setRange(10, 1000)
-        default_ensemble = int(widget._worker_cfg.get("nRepeats", probe.n_repeats))
+        default_ensemble = int(probe.n_repeats)
         self._ensemble_slider.setValue(default_ensemble)
         self._ensemble_spinbox = QSpinBox()
         self._ensemble_spinbox.setRange(10, 1000)
@@ -231,11 +218,7 @@ class SequencePanel(QWidget):
         angle_row = QHBoxLayout()
         self._angle_slider = QSlider(Qt.Orientation.Horizontal)
         self._angle_slider.setRange(0, 60)
-        default_angle = int(
-            widget._worker_cfg.get(
-                "planewaveOpeningAngle", probe.planewave_opening_angle_deg
-            )
-        )
+        default_angle = int(probe.planewave_opening_angle_deg)
         self._angle_slider.setValue(default_angle)
         self._angle_spinbox = QSpinBox()
         self._angle_spinbox.setRange(0, 60)
@@ -257,11 +240,7 @@ class SequencePanel(QWidget):
         # block size and back without the depth creeping up.
         depth_row = QHBoxLayout()
         self._depth_slider = QSlider(Qt.Orientation.Horizontal)
-        self._requested_depth_mm = float(
-            widget._worker_cfg.get(
-                "desiredEndDepthMm", widget._config.sequence.imaging_depth_mm
-            )
-        )
+        self._requested_depth_mm = float(widget._config.sequence.imaging_depth_mm)
         self._block_mm = 1.0
         self._depth_spinbox = QDoubleSpinBox()
         self._depth_spinbox.setDecimals(2)
@@ -274,11 +253,7 @@ class SequencePanel(QWidget):
             form, self._startup_only_labels, "Imaging depth:", depth_row
         )
 
-        sound_speed_default = float(
-            widget._worker_cfg.get(
-                "soundSpeed", widget._config.sequence.sound_speed_m_s
-            )
-        )
+        sound_speed_default = float(widget._config.sequence.sound_speed_m_s)
         self._sound_speed_spinbox = QDoubleSpinBox()
         self._sound_speed_spinbox.setRange(1300.0, 1800.0)
         self._sound_speed_spinbox.setDecimals(0)

@@ -102,86 +102,81 @@ function processRuntimeControl()
     % Decode command packet.
     cmd = uint8(py.array.array('B', sharedMemoryCmd.buf));
     % cmd layout, 1-based (CMD_FORMAT in `shared_memory.py`,
-    % "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxI"). The update
-    % flags and the jog are unused: request ids and the Python motor path replaced them.
+    % "<BBBxhxxfhhBBBxhhhhBBBBhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxIi").
     %   [1]     vsExit              [2]     freeze
-    %   [3]     save_to_disk        [4]     svd_update_flag (unused)
-    %   [5:6]   svd_threshold (strongest components)
-    %   [7]     voltage_update_flag (unused)   [8]  pad
+    %   [3]     save_to_disk        [4]     pad
+    %   [5:6]   svd_threshold (strongest components)  [7:8] pad
     %   [9:12]  voltage_v (float32)
-    %   [13]    tx_aperture_update_flag (unused)
-    %   [14]    rx_aperture_update_flag (unused)
-    %   [15:16] tx_aperture (int16) [17:18] rx_aperture (int16)
-    %   [19]    show_rf             [20]    crop_update_flag
-    %   [21]    crop_reset_flag     [22]    pad
-    %   [23:24] roi_top (int16)     [25:26] roi_bottom (int16)
-    %   [27:28] roi_left (int16)    [29:30] roi_right (int16)
-    %   [31]    save_rf             [32]    save_rf_time_tag
-    %   [33]    save_bf             [34]    save_pdi
-    %   [35]    tgc_update_flag (unused)       [36] pad
-    %   [37:38] tgc_point_1  ...  [51:52] tgc_point_8
-    %   [53]    stack_start_flag    [54]    stack_abort_flag
-    %   [55]    stack_use_dummy_motor          [56] pad
-    %   [57:60] stack_start_um      [61:64] stack_step_um
-    %   [65:68] stack_n_slices      [69:72] stack_npdi_per_slice
-    %   [73:76] stack_settle_ms     [77:80] stack_min_um
-    %   [81:84] freeze_req_id       [85:88] save_req_id
-    %   [89:92] svd_req_id          [93:96] voltage_req_id
-    %   [97:100] tx_aperture_req_id [101:104] rx_aperture_req_id
-    %   [105:108] tgc_req_id        [109:112] crop_req_id
-    %   [113:116] stack_req_id
-    %   [117:118] svd_lower_threshold (int16, weakest components)  [119:120] pad
-    %   [121:124] svd_lower_req_id (uint32)
-    %   [125:128] stack_max_um (int32)
+    %   [13:14] tx_aperture (int16) [15:16] rx_aperture (int16)
+    %   [17]    show_rf             [18]    crop_update_flag
+    %   [19]    crop_reset_flag     [20]    pad
+    %   [21:22] roi_top (int16)     [23:24] roi_bottom (int16)
+    %   [25:26] roi_left (int16)    [27:28] roi_right (int16)
+    %   [29]    save_rf             [30]    save_rf_time_tag
+    %   [31]    save_bf             [32]    save_pdi
+    %   [33:34] tgc_point_1  ...  [47:48] tgc_point_8
+    %   [49]    stack_start_flag    [50]    stack_abort_flag
+    %   [51]    stack_use_dummy_motor          [52] pad
+    %   [53:56] stack_start_um      [57:60] stack_step_um
+    %   [61:64] stack_n_slices      [65:68] stack_npdi_per_slice
+    %   [69:72] stack_settle_ms     [73:76] stack_min_um
+    %   [77:80] freeze_req_id       [81:84] save_req_id
+    %   [85:88] svd_req_id          [89:92] voltage_req_id
+    %   [93:96] tx_aperture_req_id  [97:100] rx_aperture_req_id
+    %   [101:104] tgc_req_id        [105:108] crop_req_id
+    %   [109:112] stack_req_id
+    %   [113:114] svd_lower_threshold (int16, weakest components)  [115:116] pad
+    %   [117:120] svd_lower_req_id (uint32)
+    %   [121:124] stack_max_um (int32)
     vsExit_cmd              = logical(cmd(1));
     freeze                  = logical(cmd(2));
     save_to_disk_cmd        = logical(cmd(3));
     svd_threshold_cmd       = double(typecast(cmd(5:6), 'int16'));
-    svd_lower_threshold_cmd = double(typecast(cmd(117:118), 'int16'));
+    svd_lower_threshold_cmd = double(typecast(cmd(113:114), 'int16'));
     voltage_v_cmd           = double(typecast(cmd(9:12), 'single'));
-    tx_aperture_cmd         = double(typecast(cmd(15:16), 'int16'));
-    rx_aperture_cmd         = double(typecast(cmd(17:18), 'int16'));
-    show_rf_cmd             = logical(cmd(19));
-    crop_update_cmd         = logical(cmd(20));
-    crop_reset_cmd          = logical(cmd(21));
-    roi_top_cmd             = int32(typecast(cmd(23:24), 'int16'));
-    roi_bottom_cmd          = int32(typecast(cmd(25:26), 'int16'));
-    roi_left_cmd            = int32(typecast(cmd(27:28), 'int16'));
-    roi_right_cmd           = int32(typecast(cmd(29:30), 'int16'));
-    save_rf_cmd             = logical(cmd(31));
-    save_rf_time_tag_cmd    = logical(cmd(32));
-    save_bf_cmd             = logical(cmd(33));
-    save_pdi_cmd            = logical(cmd(34));
+    tx_aperture_cmd         = double(typecast(cmd(13:14), 'int16'));
+    rx_aperture_cmd         = double(typecast(cmd(15:16), 'int16'));
+    show_rf_cmd             = logical(cmd(17));
+    crop_update_cmd         = logical(cmd(18));
+    crop_reset_cmd          = logical(cmd(19));
+    roi_top_cmd             = int32(typecast(cmd(21:22), 'int16'));
+    roi_bottom_cmd          = int32(typecast(cmd(23:24), 'int16'));
+    roi_left_cmd            = int32(typecast(cmd(25:26), 'int16'));
+    roi_right_cmd           = int32(typecast(cmd(27:28), 'int16'));
+    save_rf_cmd             = logical(cmd(29));
+    save_rf_time_tag_cmd    = logical(cmd(30));
+    save_bf_cmd             = logical(cmd(31));
+    save_pdi_cmd            = logical(cmd(32));
     tgc_control_points_cmd  = double([ ...
+        typecast(cmd(33:34), 'int16'), ...
+        typecast(cmd(35:36), 'int16'), ...
         typecast(cmd(37:38), 'int16'), ...
         typecast(cmd(39:40), 'int16'), ...
         typecast(cmd(41:42), 'int16'), ...
         typecast(cmd(43:44), 'int16'), ...
         typecast(cmd(45:46), 'int16'), ...
-        typecast(cmd(47:48), 'int16'), ...
-        typecast(cmd(49:50), 'int16'), ...
-        typecast(cmd(51:52), 'int16') ...
+        typecast(cmd(47:48), 'int16') ...
     ]);
-    stack_start_flag_cmd     = logical(cmd(53));
-    stack_abort_flag_cmd     = logical(cmd(54));
-    stack_use_dummy_cmd      = logical(cmd(55));
-    stack_start_um_cmd       = int32(typecast(cmd(57:60), 'int32'));
-    stack_step_um_cmd        = int32(typecast(cmd(61:64), 'int32'));
-    stack_n_slices_cmd       = int32(typecast(cmd(65:68), 'int32'));
-    stack_npdi_per_slice_cmd = int32(typecast(cmd(69:72), 'int32'));
-    stack_settle_ms_cmd      = int32(typecast(cmd(73:76), 'int32'));
-    stack_min_um_cmd         = int32(typecast(cmd(77:80), 'int32'));
-    stack_max_um_cmd         = int32(typecast(cmd(125:128), 'int32'));
-    freeze_req_id_cmd        = typecast(cmd(81:84), 'uint32');
-    save_req_id_cmd          = typecast(cmd(85:88), 'uint32');
-    svd_req_id_cmd           = typecast(cmd(89:92), 'uint32');
-    svd_lower_req_id_cmd     = typecast(cmd(121:124), 'uint32');
-    voltage_req_id_cmd       = typecast(cmd(93:96), 'uint32');
-    tx_aperture_req_id_cmd   = typecast(cmd(97:100), 'uint32');
-    rx_aperture_req_id_cmd   = typecast(cmd(101:104), 'uint32');
-    tgc_req_id_cmd           = typecast(cmd(105:108), 'uint32');
-    crop_req_id_cmd          = typecast(cmd(109:112), 'uint32');
-    stack_req_id_cmd         = typecast(cmd(113:116), 'uint32');
+    stack_start_flag_cmd     = logical(cmd(49));
+    stack_abort_flag_cmd     = logical(cmd(50));
+    stack_use_dummy_cmd      = logical(cmd(51));
+    stack_start_um_cmd       = int32(typecast(cmd(53:56), 'int32'));
+    stack_step_um_cmd        = int32(typecast(cmd(57:60), 'int32'));
+    stack_n_slices_cmd       = int32(typecast(cmd(61:64), 'int32'));
+    stack_npdi_per_slice_cmd = int32(typecast(cmd(65:68), 'int32'));
+    stack_settle_ms_cmd      = int32(typecast(cmd(69:72), 'int32'));
+    stack_min_um_cmd         = int32(typecast(cmd(73:76), 'int32'));
+    stack_max_um_cmd         = int32(typecast(cmd(121:124), 'int32'));
+    freeze_req_id_cmd        = typecast(cmd(77:80), 'uint32');
+    save_req_id_cmd          = typecast(cmd(81:84), 'uint32');
+    svd_req_id_cmd           = typecast(cmd(85:88), 'uint32');
+    svd_lower_req_id_cmd     = typecast(cmd(117:120), 'uint32');
+    voltage_req_id_cmd       = typecast(cmd(89:92), 'uint32');
+    tx_aperture_req_id_cmd   = typecast(cmd(93:96), 'uint32');
+    rx_aperture_req_id_cmd   = typecast(cmd(97:100), 'uint32');
+    tgc_req_id_cmd           = typecast(cmd(101:104), 'uint32');
+    crop_req_id_cmd          = typecast(cmd(105:108), 'uint32');
+    stack_req_id_cmd         = typecast(cmd(109:112), 'uint32');
 
     % --- vsExit ---
     if vsExit_cmd

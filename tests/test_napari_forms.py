@@ -45,7 +45,6 @@ class PanelFormTests(unittest.TestCase):
             with self.subTest(panel=panel_type.__name__):
                 owner = MagicMock()
                 owner._config = config.load_default_config()
-                owner._worker_cfg = {}
                 owner._sequence_panel._ensemble_slider.value.return_value = 300
                 owner._run_button_state = "ready"
                 owner._is_dark.return_value = False
@@ -75,7 +74,7 @@ class PanelFormTests(unittest.TestCase):
         """The voltage controls stop at the selected probe's limit."""
         owner = MagicMock()
         owner._config = config.load_default_config()
-        owner._worker_cfg = {"voltage": 20.0}
+        owner._config.acquisition.voltage_v = 20.0
         owner._sequence_panel._probe_combo.currentText.return_value = "MiniProbe"
         owner._sequence_panel._ensemble_slider.value.return_value = 300
         with patch.object(config, "save_config"):
@@ -98,7 +97,7 @@ class PanelFormTests(unittest.TestCase):
         """A typed rise of more than 2 V is applied only once confirmed."""
         owner = MagicMock()
         owner._config = config.load_default_config()
-        owner._worker_cfg = {"voltage": 1.6}
+        owner._config.acquisition.voltage_v = 1.6
         owner._sequence_panel._probe_combo.currentText.return_value = "L22-14v"
         owner._sequence_panel._ensemble_slider.value.return_value = 300
         with patch.object(config, "save_config"):
@@ -129,7 +128,6 @@ class PanelFormTests(unittest.TestCase):
         """Editing the storage folder re-evaluates whether Run can be enabled."""
         owner = MagicMock()
         owner._config = config.load_default_config()
-        owner._worker_cfg = {}
         owner._run_button_state = "ready"
         owner._is_dark.return_value = False
         owner._metadata_panel._storage_edit.text.return_value = ""
@@ -151,7 +149,6 @@ class PanelFormTests(unittest.TestCase):
         """Move a label above its field, then restore the wide arrangement."""
         owner = MagicMock()
         owner._config = config.load_default_config()
-        owner._worker_cfg = {}
         owner._is_dark.return_value = False
         owner._metadata_panel._storage_edit.text.return_value = ""
         with patch.object(config, "save_config"):

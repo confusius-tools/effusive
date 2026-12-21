@@ -11,14 +11,12 @@ def test_the_worker_is_the_rise_over_the_baseline() -> None:
     result = gpu_probe.summarize(5 * GIB, [5 * GIB, 11 * GIB, 10 * GIB])
     assert result.worker_peak_bytes == 6 * GIB
     assert result.worker_final_bytes == 5 * GIB
-    assert result.peak_gpu_bytes == 11 * GIB
-    assert result.baseline_gpu_bytes == 5 * GIB
 
 
 def test_an_empty_probe_is_summarized_without_error() -> None:
     result = gpu_probe.summarize(3 * GIB, [])
     assert result.worker_peak_bytes == 0
-    assert result.peak_gpu_bytes == 3 * GIB
+    assert result.worker_final_bytes == 0
 
 
 def _inputs() -> budget.AcquisitionInputs:
@@ -41,8 +39,6 @@ def test_the_estimate_is_the_buffers_and_the_same_with_the_overhead() -> None:
 
 def _result(worker_peak: float) -> gpu_probe.ProbeResult:
     return gpu_probe.ProbeResult(
-        baseline_gpu_bytes=4 * GIB,
-        peak_gpu_bytes=int(4 * GIB + worker_peak),
         worker_peak_bytes=int(worker_peak),
         worker_final_bytes=int(worker_peak),
     )

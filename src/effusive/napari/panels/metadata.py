@@ -107,9 +107,7 @@ class MetadataPanel(QWidget):
             QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow
         )
         storage_form.setSpacing(6)
-        self._storage_edit = QLineEdit(
-            widget._worker_cfg.get("storagePath", widget._config.system.storage_path)
-        )
+        self._storage_edit = QLineEdit(widget._config.system.storage_path)
         self._storage_edit.setPlaceholderText("Storage root directory")
         self._storage_edit.textChanged.connect(
             lambda text: setattr(widget._config.system, "storage_path", text.strip())

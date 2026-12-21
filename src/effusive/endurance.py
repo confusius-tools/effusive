@@ -63,15 +63,12 @@ class RingReplay:
         Ensembles replayed.
     duration_s : float
         Acquisition time of the replayed ensembles, the time lost included.
-    buffers : int
-        Ring depth the sequence has.
     """
 
     delayed: int
     lost_s: float
     ensembles: int
     duration_s: float
-    buffers: int
 
 
 @dataclass(frozen=True)
@@ -214,7 +211,6 @@ def replay_ring(
         lost_s=float(wait.sum()),
         ensembles=n,
         duration_s=float(n * period_s + wait.sum()),
-        buffers=int(n_buffers),
     )
 
 

@@ -129,7 +129,6 @@ function result = measureEndurance(cfg)
         'saveRFTimeTag', logical(cfg.saveRFTimeTag), ...
         'preallocateFullFile', false);
     ExperimentSpec.numberOfPDIsExperiment = nEnsembles;
-    ExperimentSpec.updateExperiment = false;
 
     effusive.echoframe.configureEchoFrameEnvironment();
     [BFStorageSpec, PDIStorageSpec, RFTimeTagStorageSpec, RFStorageSpec] = ...
