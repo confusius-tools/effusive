@@ -181,9 +181,13 @@ class EffusiveWidget(QWidget):
         self._viewer_info_overlay.color = INFO_OVERLAY_COLOR  # type: ignore
         # Side by side, napari places the info after its own estimate of the status
         # width, which is short on Windows and runs the two together. Stacked, the
-        # first overlay is the bottom line.
+        # overlay whose visual napari made first is the bottom line, and it makes one
+        # when an overlay first shows: showing the info as it is added puts it below
+        # the status, which shows before any frame.
         self.viewer.canvas.overlay_tiling.bottom_left = Orientation.VERTICAL
+        self._viewer_info_overlay.visible = True
         self.viewer.canvas.overlays["cf_info"] = self._viewer_info_overlay
+        self._viewer_info_overlay.visible = False
         self.viewer.canvas.overlays["cf_status"] = self._viewer_status_overlay
         self._sequence_panel.budget_changed.connect(self._refresh_idle_status)
         self._sequence_panel.endurance.changed.connect(self._refresh_idle_status)
