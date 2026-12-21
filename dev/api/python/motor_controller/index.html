@@ -1718,6 +1718,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#effusive.motor_controller.read_travel_mm" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;read_travel_mm
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1895,6 +1906,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#effusive.motor_controller.read_travel_mm" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;read_travel_mm
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2049,6 +2071,13 @@
             –
             <div class="doc-md-description">
               <p>Create the requested Python motor controller.</p>
+            </div>
+          </li>
+          <li class="doc-section-item field-body">
+            <b><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;read_travel_mm&lt;/span&gt; (&lt;code&gt;effusive.motor_controller.read_travel_mm&lt;/code&gt;)" href="./#effusive.motor_controller.read_travel_mm">read_travel_mm</a></code></b>
+            –
+            <div class="doc-md-description">
+              <p>Ask the motor on a serial port for the length of its travel.</p>
             </div>
           </li>
     </ul>
@@ -2419,6 +2448,73 @@ backend.</p>
             –
           <div class="doc-md-description">
             <p>If the real backend is requested without a serial port.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="effusive.motor_controller.read_travel_mm" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">read_travel_mm</span>
+
+
+<a href="#effusive.motor_controller.read_travel_mm" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">read_travel_mm</span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;b&gt;&lt;code&gt;port_name&lt;/code&gt;&lt;/b&gt; (&lt;code&gt;effusive.motor_controller.read_travel_mm(port_name)&lt;/code&gt;)" href="./#effusive.motor_controller.read_travel_mm(port_name)">port_name</a></span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Ask the motor on a serial port for the length of its travel.</p>
+<p>Sends the Zaber binary command "Return Setting" (53) for "Maximum Position"
+(44), which moves nothing. Home is position 0, so the travel is the range the
+motor accepts. See <a href="https://www.zaber.com/protocol-manual?protocol=Binary">https://www.zaber.com/protocol-manual?protocol=Binary</a>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<h4 id="effusive.motor_controller.read_travel_mm(port_name)" class="doc doc-heading doc-heading-parameter">              <b><code>port_name</code></b>
+<a href="#effusive.motor_controller.read_travel_mm(port_name)" class="headerlink" title="Permanent link">&para;</a></h4>              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>Serial port of the motor, such as <code>COM1</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>
+          –
+          <div class="doc-md-description">
+            <p>Travel of the motor [mm].</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError">RuntimeError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If nothing on the port answers as the motor does.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><span title="serial.SerialException">SerialException</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If the port cannot be opened.</p>
           </div>
         </li>
     </ul>

@@ -3340,7 +3340,8 @@ shortest TX/RX period that the depth allows.</p>
               (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>)
           –
           <div class="doc-md-description">
-            <p>Minimum allowed absolute motor position in millimetres.</p>
+            <p>Lowest position the motor may move to [mm], to keep the probe clear of an
+obstacle. The motor itself accepts nothing below 0, its home.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -3348,7 +3349,8 @@ shortest TX/RX period that the depth allows.</p>
               (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>)
           –
           <div class="doc-md-description">
-            <p>Maximum allowed absolute motor position in millimetres.</p>
+            <p>Highest position the motor may move to [mm]. Infinity leaves the travel
+the motor reports as the only limit.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
