@@ -44,7 +44,9 @@ environment variable is read for them. The stack motor's serial port is chosen i
 Z-stack panel and persists the same way.
 
 The EchoFrame path must contain the built `echoframe_mex` MEX file. Build EchoFrame
-in its own checkout, following its README. Use a prebuilt MEX matching the installed
+in its own checkout, following its README, from the `effusive` branch of the
+`sdiebolt/EchoFrame` fork (releases pin a tag of it): upstream lacks open PRs effusive
+needs. Use a prebuilt MEX matching the installed
 CUDA/MATLAB versions or build it there. The repository root is detected automatically;
 users do not need to set `EFFUSIVE_PATH`.
 

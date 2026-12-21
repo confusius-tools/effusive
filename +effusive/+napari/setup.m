@@ -291,6 +291,18 @@ function setup()
     );
 
     %% Initialize EchoFrame MEX.
+    % Before init, a MEX with the RF time-tag check answers "EchoFrame is not
+    % initialized." and one without it "Unknown command.". Without the check,
+    % the first ensemble would fail with that bare message.
+    try
+        echoframe_mex('time_tag_report');
+    catch err
+        if contains(err.message, 'Unknown command')
+            error('effusive:echoframe:unsupportedMex', ['The EchoFrame MEX in %s ' ...
+                'has no RF time-tag check. Build it from the effusive-0.2.0 tag ' ...
+                'of the sdiebolt/EchoFrame fork.'], fileparts(which('echoframe_mex')));
+        end
+    end
     effusive.echoframe.configureEchoFrameEnvironment();
     if initialStorageConfig.initialized
         [BFStorageSpec, PDIStorageSpec, RFTimeTagStorageSpec, RFStorageSpec] = effusive.echoframe.configureEchoFrameStorageSpecs( ...

@@ -33,7 +33,10 @@ For post-acquisition exploration and analysis, see the companion project
 - Python 3.11 with `uv`.
 - MATLAB R2024a.
 - Verasonics Vantage software 5.0.0.
-- [EchoFrame](https://github.com/BrainEchoLab/EchoFrame)
+- [EchoFrame](https://github.com/BrainEchoLab/EchoFrame), built from the
+  [`effusive-0.2.0`](https://github.com/sdiebolt/EchoFrame/tree/effusive-0.2.0) tag of the `sdiebolt/EchoFrame` fork. effusive needs the
+  RF time-tag check and fixes that are still open upstream (EchoFrame PRs #18, #32, #39
+  and #41), and refuses to start with a MEX that lacks the check.
 - Optional: a sender for [mpep](https://github.com/cortex-lab/mpep)-compatible UDP experiment-control messages.
 
 ## Run
