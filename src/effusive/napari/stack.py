@@ -527,7 +527,7 @@ def apply_stack_status(
             f"Motor position: {target_um_for_display / 1000.0:.3f} mm"
         )
     else:
-        sp._stack_target_label.setText("Motor position: -")
+        sp.show_motor_position()
 
     controls.refresh_runtime_status(widget)
     controls.refresh_control_locks(widget)

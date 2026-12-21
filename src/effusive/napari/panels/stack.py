@@ -259,7 +259,7 @@ class StackPanel(QWidget):
         stack_runtime_layout.setContentsMargins(8, 12, 8, 8)
 
         self._stack_target_label = QLabel()
-        self._show_motor_position()
+        self.show_motor_position()
         self._stack_position_button = QPushButton("Read")
         self._stack_position_button.setToolTip(
             "Ask the motor where it is, for example after turning its knob."
@@ -300,13 +300,18 @@ class StackPanel(QWidget):
         widget._config.stack.motor_port = self._stack_motor_combo.port()
         stack_helpers.close_motor_controller(widget)
         self._read_motor_travel()
-        self._show_motor_position()
+        self.show_motor_position()
         stack_helpers.refresh_stack_controls(widget)
 
-    def _show_motor_position(self) -> None:
-        """Show the position the motor last reported, if it is homed."""
+    def show_motor_position(self) -> None:
+        """Show the last known position of the motor, or why there is none."""
         position_um = self._manual_motor_position_um
-        text = "-" if position_um is None else f"{position_um / 1000.0:.3f} mm"
+        if position_um is not None:
+            text = f"{position_um / 1000.0:.3f} mm"
+        elif self._stack_motor_combo.port() and not self._stack_motor_homed:
+            text = "not homed"
+        else:
+            text = "-"
         self._stack_target_label.setText(f"Motor position: {text}")
 
     def _read_motor_travel(self) -> None:

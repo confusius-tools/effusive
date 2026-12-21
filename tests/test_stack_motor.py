@@ -209,7 +209,7 @@ class TravelLimitsTests(unittest.TestCase):
         self.assertEqual(panel._stack_target_label.text(), "Motor position: 0.900 mm")
         panel = self._panel("COM1", 50.8)
         self.assertFalse(panel._stack_motor_homed)
-        self.assertEqual(panel._stack_target_label.text(), "Motor position: -")
+        self.assertEqual(panel._stack_target_label.text(), "Motor position: not homed")
         self.assertFalse(self._panel("COM1", None)._stack_motor_homed)
 
     def test_a_narrowed_range_is_kept_and_a_full_one_is_no_limit(self) -> None:

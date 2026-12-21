@@ -377,7 +377,7 @@ def finish_stop(widget: "EffusiveWidget") -> None:
     widget._waiting_for_snapshot = False
     widget._last_timing_warning_monotonic = None
     stack_helpers.reset_stack_preview(widget)
-    sp._stack_target_label.setText("Motor position: -")
+    sp.show_motor_position()
     crop_helpers.set_crop_layer_editable(widget, True)
     controls.set_crop_button_state(widget, False)
     stack_helpers.refresh_stack_controls(widget)
