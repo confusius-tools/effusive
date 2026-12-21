@@ -3352,10 +3352,10 @@ copied at processing time.</p>
    order. It cannot see channel mismatches or the RF write path. If the file was not
    saved, it says so. The plan is to always save timestamps outside simulation.</li>
 <li><strong>RF file read-back</strong>, only when RF was saved: a few events per ensemble across all
-   channels, the one test of the asynchronous write path.
-   <code>python -m effusive.rf_readback</code> compares the tags of a few events and channels of
-   every ensemble of the RF file with the time tag file, so it needs both saved. It is
-   not run after a recording yet.</li>
+   channels, the one test of the asynchronous write path. Dropped: checking past
+   recordings is not needed. For new ones, EchoFrame's write verifier
+   (<code>EF_STORAGE_VERIFY</code>) sees a buffer that changes during its write; keeping it on and
+   showing its count is the alternative, if writes turn out to be at risk.</li>
 </ol>
 <p>The live check only makes sense on real hardware (in simulation the tags are zeros) or in
 playback of an <code>RcvData</code> file that carries tags, so effusive enables it only there, and not

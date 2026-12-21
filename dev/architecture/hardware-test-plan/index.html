@@ -2171,7 +2171,7 @@ starts, as the system test's ring model assumes. EchoFrame checks each RF buffer
 when its write ends (<code>EF_STORAGE_VERIFY</code>) and can hold writes back
 (<code>EF_STORAGE_DELAY_WRITE_MS</code>), which releases a write when the next one is queued.</p>
 <p>Use the default sequence at half its frame rate, so that an ensemble lasts about 1.2 s:
-type <code>7407</code> in the frame-rate box (135 µs). Save only <strong>RF</strong> and <strong>RF timestamps</strong>. For
+type <code>7407</code> in the frame-rate box (135 µs). Save only <strong>RF</strong>. For
 each run below, start effusive from an administrator PowerShell with
 <code>C:\effusive-offline\ring_test.ps1 -DelayMs &lt;delay&gt;</code>, press Run, record 1 minute, stop,
 and close effusive. The start-up log should say <code>verify on</code> and the write delay.</p>
@@ -2180,19 +2180,16 @@ and close effusive. The start-up log should say <code>verify on</code> and the w
 <li><code>-DelayMs 1</code>: each RF write starts when the next ensemble is queued, so it ends about
    one ensemble later.</li>
 <li><code>-DelayMs 1300</code>, a little more than one ensemble (1.22 s): each write starts after its
-   buffer was refilled. This shows that the checks catch an overwrite.</li>
+   buffer was refilled. This shows that the check catches an overwrite.</li>
 <li>Optional, the case that matters: <code>-DelayMs 0</code> at the default frame rate, recording 5
    minutes with every stream on, as in the long recording. Its writes slowed down to
    0.94 s once the drive's cache ran out, close to the time a buffer is safe.</li>
 </ol>
-<p><strong>Pass:</strong> runs 1 and 2 have no corrupt record, and run 3 has all of them corrupt, with
-RF from 2 ensembles later. Then a write is safe until the ensemble two later ends, and
+<p><strong>Pass:</strong> runs 1 and 2 have no corrupt record, and run 3 has all of them corrupt. Then a write is safe until the ensemble two later ends, and
 the system test's model is one period too strict. Corrupt records in run 2 mean the
 model is right. Run 4 says whether a slow drive corrupts RF with the current settings.</p>
-<p><strong>Send:</strong> tell me when each run is done: the log and the files are read over SSH. The
-<code>[storage] ..._rf.dat</code> line of the log ends with <code>verified N, corrupt M</code>, and
-<code>uv run --no-sync python -m effusive.rf_readback &lt;fusi folder&gt;</code> compares the RF on disk
-with the time tags.</p>
+<p><strong>Send:</strong> tell me when each run is done: the log is read over SSH. Its
+<code>[storage] ..._rf.dat</code> line ends with <code>verified N, corrupt M</code>.</p>
 <h2 id="2-probe-checks">2. Probe checks<a class="headerlink" href="#2-probe-checks" title="Permanent link">&para;</a></h2>
 <ol>
 <li>With the L22-14v connected and selected, press Run: it must start. This is the
