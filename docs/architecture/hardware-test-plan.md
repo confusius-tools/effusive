@@ -2,8 +2,8 @@
 
 There is no automated hardware test suite, so every change that touches acquisition,
 storage or the time tags is checked by hand on a real system. Most of the plan passed
-on 18 to 21 December 2026 ([results](#results)). Steps 5 and 6 can be done remotely;
-the others need the L22-14v and someone at the machine. For each step, **Send** lists
+on 18 to 21 December 2026 ([results](#results)). Step 5 can be done remotely; the
+others need the L22-14v and someone at the machine. For each step, **Send** lists
 what to bring back so the result can be judged without being there.
 
 ## Before you start
@@ -88,17 +88,7 @@ the peak passes 100% of the clipping level.
 
 **Send:** the peak at each step.
 
-## 5. System test, other settings and cancel
-
-1. Change the ensemble size or select a different storage folder on the same drive:
-   if that combination hasn't been tested, the verdict should go back to
-   `not run for these settings`. Change it back: the verdict returns.
-2. Press **Test this machine** and cancel it after a few seconds. It should say
-   `cancelled`, and `effusive_benchmark` should be gone from the storage folder.
-
-**Send:** the verdict text after each change.
-
-## 6. Time tags under hardware accumulation
+## 5. Time tags under hardware accumulation
 
 Optional, and a Verasonics question: effusive does not support accumulation yet.
 
@@ -152,10 +142,13 @@ angles × 300 repeats) has a 1.18 GB RF ensemble, so its receive ring holds 2.
 - **Clipping level: passed.** Transmit feedthrough in air clipped on 120 of 128 channels,
   marked red, with a peak of 200% of 16384: filters push a clipped signal past the
   documented full scale.
-- **System test: passed.** With RF: `cannot sustain` (settled at 1.19 GiB/s for 2.07
-  GiB/s needed, fell behind after 176 ensembles), as in the long recording. Without RF:
-  `can run`, at 3.59 times the 249 MiB/s needed. It writes up to 400 GiB, for at most 5
-  minutes, to get past the drive's cache.
+- **System test: passed.** With RF: `cannot sustain` (settled at 1.29 GiB/s for 2.07
+  GiB/s needed, fell behind after 184 ensembles, would delay 103 of the last 106
+  ensembles and lose 22.2 s a minute), as in the long recording. Without RF: `can run`,
+  at 3.51 times the 249 MiB/s needed. It writes up to 400 GiB, for at most 5 minutes,
+  to get past the drive's cache. A verdict shows only for the settings it was measured
+  with, and so does `cancelled`; a cancelled test leaves no `effusive_benchmark`
+  folder.
 - **RF writes against the receive ring: RF is safe, a slow drive costs time.** With
   EchoFrame's write verifier on (`EF_STORAGE_VERIFY=1`), a recording at 250 repeats,
   whose RF fits a 4-buffer ring with up to 3 writes queued, wrote 434 ensembles for 5
