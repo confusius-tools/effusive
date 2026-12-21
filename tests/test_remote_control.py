@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import threading
 import time
 import unittest
@@ -177,6 +178,15 @@ class RemoteControlTests(unittest.TestCase):
         refused = self._request("motor_move", to_mm=3.0)
         self.assertIn("outside configured limits", refused["error"])
         self.assertEqual(self._request("status")["result"]["motor_position_mm"], 0.5)
+
+        # No limit chosen: the travel the motor reported is the limit.
+        panel = self.widget._stack_panel
+        self.addCleanup(setattr, panel, "_motor_travel_mm", panel._motor_travel_mm)
+        stack.motor_max_mm = float("inf")
+        panel._motor_travel_mm = 50.8
+        remote_control.stack_helpers.close_motor_controller(self.widget)
+        refused = self._request("motor_move", to_mm=999)
+        self.assertIn("outside configured limits", refused["error"])
         for params in ({}, {"by_mm": 1, "to_mm": 2}, {"by_mm": "far"}):
             self.assertIn("one number", self._request("motor_move", **params)["error"])
 
@@ -187,6 +197,22 @@ class RemoteControlTests(unittest.TestCase):
             self.assertLessEqual({"bmode", "power_doppler"}, set(paths))
             for path in paths.values():
                 self.assertGreater(Path(path).stat().st_size, 0)
+
+    def test_a_snapshot_empties_the_cache_of_older_ones(self) -> None:
+        with (
+            TemporaryDirectory() as cache,
+            patch.object(
+                remote_control.platformdirs, "user_cache_dir", return_value=cache
+            ),
+        ):
+            old = Path(cache) / "snapshots" / "old_bmode.npy"
+            old.parent.mkdir()
+            old.touch()
+            two_days_ago = time.time() - 2 * 86400
+            os.utime(old, (two_days_ago, two_days_ago))
+            paths = self._request("snapshot")["result"]
+            self.assertFalse(old.exists())
+            self.assertTrue(Path(paths["bmode"]).exists())
 
     def test_the_client_and_the_command_line_reach_the_window(self) -> None:
         port = self.widget._remote_control.port()

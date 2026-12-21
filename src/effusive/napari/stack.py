@@ -80,9 +80,12 @@ def get_motor_limits_mm(widget: "EffusiveWidget") -> tuple[float, float]:
         Lower and upper absolute motor limits in millimetres.
     """
 
+    # A slider left at the end of the travel is stored as no limit, and the stage
+    # ignores a move past its travel without saying so: stop at the travel here.
+    travel_mm = widget._stack_panel._motor_travel_mm
     return (
         float(widget._config.stack.motor_min_mm),
-        float(widget._config.stack.motor_max_mm),
+        min(float(widget._config.stack.motor_max_mm), travel_mm or float("inf")),
     )
 
 

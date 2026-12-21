@@ -55,7 +55,7 @@ with EffusiveClient() as effusive:
 | `motor_move` | Moves the motor: `by_mm=` or `to_mm=`. |
 | `motor_home` | Homes the motor to 0 mm. |
 | `stack_start`, `stack_abort` | Start and abort a z-stack. `stack_start` takes `start_mm=`, `step_mm=`, `slices=`, `frames_per_slice=` and `settle_ms=`. |
-| `snapshot` | Saves the images shown as `.npy` and the canvas as `.png`, and returns the paths. |
+| `snapshot` | Saves the images shown as `.npy` and the canvas as `.png`, and returns the paths. Without `folder=`, they go to a cache from which snapshots older than a day are removed. |
 | `log` | Last lines of the console. |
 
 The states are `idle`, `starting`, `running`, `paused`, `recording`, `stack` and

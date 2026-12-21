@@ -905,6 +905,9 @@ function [Info, zStackState, experimentControlOwner] = cfRunZStackStateMachine( 
             % can reliably observe terminal completion and issue the standard
             % UI pause command on the Python side.
             cfWriteStackStatus(sharedMemoryStack, zStackState);
+            % MATLAB holds the serial port while it has the motor: give it back,
+            % or the window cannot read or jog the motor until the acquisition stops.
+            Info.motorHandle = [];
             experimentControlOwner = 'manual';
             effusive.util.logMessage('Z-stack acquisition completed.');
             effusive.rf.restartTimeTagIntegrity(true);
@@ -992,6 +995,9 @@ function [Info, zStackState] = cfTerminateZStack( ...
             );
         end
     end
+
+    % Give the serial port back to the window, as after a completed z-stack.
+    Info.motorHandle = [];
 
     if doFullReset
         zStackState = cfDefaultZStackState();

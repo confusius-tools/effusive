@@ -289,6 +289,7 @@ class StackLimitsTests(unittest.TestCase):
         widget._config.stack.motor_max_mm = 10.0
         panel = widget._stack_panel
         panel._stack_active = False
+        panel._motor_travel_mm = 50.8
         panel._stack_motor_combo.port.return_value = "COM1"
         panel._stack_start_mm_spinbox.value.return_value = start_mm
         panel._stack_step_mm_spinbox.value.return_value = step_mm

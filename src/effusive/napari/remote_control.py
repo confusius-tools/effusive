@@ -755,7 +755,9 @@ def _stack_start(widget: "EffusiveWidget", params: dict[str, Any]) -> Pending:
     if panel._stack_active:
         raise RemoteError("A z-stack is already running.")
     if not panel._stack_action_button.isEnabled():
-        raise RemoteError(f"A z-stack cannot start now. {_lock_reason(panel)}")
+        # The button says why it is disabled, an existing output file for example.
+        reason = panel._stack_action_button.toolTip() or _lock_reason(panel)
+        raise RemoteError(f"A z-stack cannot start now. {reason}")
     for name, value in params.items():
         _set_parameter(widget, f"stack_{name}", value)
     requests = widget._command_request_ids["stack"]
@@ -805,7 +807,8 @@ def _snapshot(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, Any
     widget : EffusiveWidget
         Widget that owns the image layers.
     params : dict
-        `folder`: where to write. A folder of the user cache by default.
+        `folder`: where to write. A folder of the user cache by default,
+        from which snapshots older than a day are removed.
 
     Returns
     -------
@@ -824,6 +827,12 @@ def _snapshot(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, Any
     default = Path(platformdirs.user_cache_dir("effusive")) / "snapshots"
     folder = Path(str(params.get("folder", default)))
     folder.mkdir(parents=True, exist_ok=True)
+    if folder == default:
+        # Nothing else empties the cache: drop the snapshots of earlier days.
+        day_ago = time.time() - 86400.0
+        for old in folder.iterdir():
+            if old.is_file() and old.stat().st_mtime < day_ago:
+                old.unlink(missing_ok=True)
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     paths = {
         "power_doppler": folder / f"{stamp}_power_doppler.npy",
