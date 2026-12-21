@@ -414,8 +414,7 @@ def refresh_stack_controls(widget: "EffusiveWidget") -> None:
     if hasattr(sp, "_stack_lock_hint"):
         if widget._run_button_state != "running":
             hint_text = (
-                "Start Effusive with the play button before recording a z-stack. "
-                "The motor can be homed and jogged already."
+                "Start Effusive with the play button before recording a z-stack."
             )
             locked = True
         elif record_locked:
