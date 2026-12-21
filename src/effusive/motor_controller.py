@@ -251,12 +251,14 @@ class MotorController:
         raise RuntimeError("Timed out waiting for motor motion to settle after home.")
 
 
-def read_travel_mm(port_name: str) -> float:
-    """Ask the motor on a serial port for the length of its travel.
+def read_motor_state(port_name: str) -> tuple[float, bool]:
+    """Ask the motor on a serial port for its travel and whether it is homed.
 
     Sends the Zaber binary command "Return Setting" (53) for "Maximum Position"
-    (44), which moves nothing. Home is position 0, so the travel is the range the
-    motor accepts. See <https://www.zaber.com/protocol-manual?protocol=Binary>.
+    (44) and for "Device Mode" (40), which move nothing. Home is position 0, so
+    the travel is the range the motor accepts. Bit 7 of the device mode is the
+    home status: cleared at power-up, set once the motor has found its home
+    sensor. See <https://www.zaber.com/protocol-manual?protocol=Binary>.
 
     Parameters
     ----------
@@ -265,8 +267,11 @@ def read_travel_mm(port_name: str) -> float:
 
     Returns
     -------
-    float
+    travel_mm : float
         Travel of the motor [mm].
+    homed : bool
+        Whether the motor reports a valid home reference. `False` when it does
+        not answer that question, so that homing is asked for.
 
     Raises
     ------
@@ -283,11 +288,18 @@ def read_travel_mm(port_name: str) -> float:
         transport.reset_input_buffer()
         transport.write(struct.pack("<BBi", 1, 53, 44))
         reply = transport.read(6)
-    if len(reply) == 6:
+        if len(reply) != 6:
+            raise RuntimeError(f"No motor answered on {port_name}.")
         device_id, command_id, steps = struct.unpack("<BBi", reply)
-        if device_id == 1 and command_id == 44 and steps > 0:
-            return steps * MotorController.MM_PER_STEP
-    raise RuntimeError(f"No motor answered on {port_name}.")
+        if device_id != 1 or command_id != 44 or steps <= 0:
+            raise RuntimeError(f"No motor answered on {port_name}.")
+        transport.write(struct.pack("<BBi", 1, 53, 40))
+        reply = transport.read(6)
+    homed = False
+    if len(reply) == 6:
+        device_id, command_id, mode = struct.unpack("<BBi", reply)
+        homed = device_id == 1 and command_id == 40 and bool(mode & 0x80)
+    return steps * MotorController.MM_PER_STEP, homed
 
 
 def create_motor_controller(

@@ -24,7 +24,7 @@ from qtpy.QtWidgets import (
 
 from effusive import config as cf_config
 from effusive import shared_memory
-from effusive.motor_controller import read_travel_mm
+from effusive.motor_controller import read_motor_state
 from effusive.napari import stack as stack_helpers
 from effusive.napari.components import ElidedPathLabel
 from effusive.napari.panels.common import make_lock_hint
@@ -286,22 +286,25 @@ class StackPanel(QWidget):
         layout.addStretch()
 
     def _on_motor_changed(self) -> None:
-        """Forget the previous motor: its connection and whether it was homed."""
+        """Forget the previous motor and ask the new one for its state."""
         widget = self._widget
         widget._config.stack.motor_port = self._stack_motor_combo.port()
         stack_helpers.close_motor_controller(widget)
-        self._stack_motor_homed = False
         self._read_motor_travel()
         stack_helpers.refresh_stack_controls(widget)
 
     def _read_motor_travel(self) -> None:
-        """Ask the chosen motor for its travel and show the limits within it."""
+        """Ask the chosen motor for its state and show the limits within its travel.
+
+        A motor that reports a valid home reference needs no homing here.
+        """
         widget = self._widget
         port = self._stack_motor_combo.port()
         self._motor_travel_mm = None
+        self._stack_motor_homed = False
         if port:
             try:
-                self._motor_travel_mm = read_travel_mm(port)
+                self._motor_travel_mm, self._stack_motor_homed = read_motor_state(port)
             except Exception as exc:  # noqa: BLE001
                 ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
                 widget._log_queue.put(

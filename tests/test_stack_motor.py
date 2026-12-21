@@ -12,7 +12,7 @@ from serial.tools.list_ports_common import ListPortInfo
 
 from effusive import config
 from effusive import motor_controller
-from effusive.motor_controller import create_motor_controller, read_travel_mm
+from effusive.motor_controller import create_motor_controller, read_motor_state
 from effusive.napari import stack as stack_helpers
 from effusive.napari.panels.stack import MotorComboBox, StackPanel
 
@@ -120,12 +120,23 @@ class ReadTravelTests(unittest.TestCase):
         transport.read.return_value = reply
         return transport
 
-    def test_the_maximum_position_is_the_travel(self) -> None:
-        transport = self._serial(struct.pack("<BBi", 1, 44, 1066667))
-        with patch.object(motor_controller.serial, "Serial", return_value=transport):
-            self.assertAlmostEqual(read_travel_mm("COM1"), 50.8, places=3)
-        # Return Setting (53) of Maximum Position (44): a query, not a move.
-        transport.write.assert_called_once_with(struct.pack("<BBi", 1, 53, 44))
+    def test_the_travel_and_the_home_status_are_read_without_moving(self) -> None:
+        # Device mode 2176 has bit 7 set (homed); 2048 has it cleared.
+        for mode, homed in ((2176, True), (2048, False)):
+            transport = self._serial(b"")
+            transport.read.side_effect = [
+                struct.pack("<BBi", 1, 44, 1066667),
+                struct.pack("<BBi", 1, 40, mode),
+            ]
+            with patch.object(motor_controller.serial, "Serial", return_value=transport):
+                travel_mm, is_homed = read_motor_state("COM1")
+            self.assertAlmostEqual(travel_mm, 50.8, places=3)
+            self.assertEqual(is_homed, homed)
+            # Return Setting (53) of Maximum Position (44) and Device Mode (40).
+            self.assertEqual(
+                [call.args[0] for call in transport.write.call_args_list],
+                [struct.pack("<BBi", 1, 53, 44), struct.pack("<BBi", 1, 53, 40)],
+            )
 
     def test_a_port_without_a_motor_is_refused(self) -> None:
         for reply in (b"", struct.pack("<BBi", 1, 255, 64)):
@@ -134,7 +145,7 @@ class ReadTravelTests(unittest.TestCase):
                 patch.object(motor_controller.serial, "Serial", return_value=transport),
                 self.assertRaises(RuntimeError),
             ):
-                read_travel_mm("COM3")
+                read_motor_state("COM3")
 
 
 class TravelLimitsTests(unittest.TestCase):
@@ -145,18 +156,18 @@ class TravelLimitsTests(unittest.TestCase):
         """Keep a Qt application alive for all tests."""
         cls.app = QApplication.instance() or QApplication([])
 
-    def _panel(self, port: str, travel_mm: float | None) -> StackPanel:
+    def _panel(self, port: str, travel_mm: float | None, homed: bool = False) -> StackPanel:
         """Build the real stack panel for a motor with `travel_mm` of travel."""
         self.owner = MagicMock()
         self.owner._config = config.load_default_config()
         self.owner._config.stack.motor_port = port
         self.owner._run_button_state = "ready"
-        read = MagicMock(return_value=travel_mm)
+        read = MagicMock(return_value=(travel_mm, homed))
         if travel_mm is None:
             read.side_effect = RuntimeError("No motor answered.")
         with (
             patch("serial.tools.list_ports.comports", return_value=PORTS),
-            patch("effusive.napari.panels.stack.read_travel_mm", read),
+            patch("effusive.napari.panels.stack.read_motor_state", read),
             patch.object(stack_helpers, "refresh_stack_controls"),
         ):
             panel = StackPanel(self.owner)
@@ -167,6 +178,11 @@ class TravelLimitsTests(unittest.TestCase):
         panel = self._panel("COM1", 50.8)
         self.assertEqual(panel._stack_limits_slider.value(), (0.0, 50.8))
         self.assertTrue(math.isinf(self.owner._config.stack.motor_max_mm))
+
+    def test_a_motor_that_reports_it_is_homed_needs_no_homing(self) -> None:
+        self.assertTrue(self._panel("COM1", 50.8, homed=True)._stack_motor_homed)
+        self.assertFalse(self._panel("COM1", 50.8)._stack_motor_homed)
+        self.assertFalse(self._panel("COM1", None)._stack_motor_homed)
 
     def test_a_narrowed_range_is_kept_and_a_full_one_is_no_limit(self) -> None:
         panel = self._panel("COM1", 50.8)
