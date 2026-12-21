@@ -53,6 +53,7 @@ frames_per_slice = 10
 settle_ms = 100
 motor_min_mm = 0.0
 motor_max_mm = 50.8
+motor_port = ""
 
 [bids]
 subject = "01"

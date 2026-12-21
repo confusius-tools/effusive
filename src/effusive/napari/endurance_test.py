@@ -160,14 +160,10 @@ class EnduranceTest(QObject):
             return "Stop the acquisition first."
         if self._sequence_and_folder() is None:
             return "Choose a storage folder first."
-        # Same fallback to the environment as the System panel and the worker, so a
-        # folder the panel shows as set is not refused here.
         system = widget._config.system
-        if not worker_helpers.system_root(
-            system.echoframe_mex_root, "ECHOFRAME_MEX_ROOT"
-        ):
+        if not system.echoframe_mex_root.strip():
             return "Set the EchoFrame MEX folder in System."
-        if not worker_helpers.system_root(system.vantage_root, "VERASONICS_VPF_ROOT"):
+        if not system.vantage_root.strip():
             return "Set the Vantage folder in System."
         return None
 

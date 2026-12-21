@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import datetime
-import os
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -60,30 +59,6 @@ def convert_mm_to_um(value_mm: float) -> int:
 # ---------------------------------------------------------------------------
 # Motor controller helpers
 # ---------------------------------------------------------------------------
-
-
-def get_motor_port(widget: "EffusiveWidget") -> str | None:
-    """Resolve the stack motor serial port from config or environment.
-
-    Reads from `worker_cfg["stackMotorPort"]` first, then falls back to the
-    `EFFUSIVE_STACK_MOTOR_PORT` environment variable. Returns `None` when
-    the resulting string is empty after stripping whitespace.
-
-    Parameters
-    ----------
-    widget : EffusiveWidget
-        Widget instance that owns the worker configuration dict.
-
-    Returns
-    -------
-    str or None
-        Serial port string, or `None` if none is configured.
-    """
-    motor_port = widget._worker_cfg.get("stackMotorPort") or os.environ.get(
-        "EFFUSIVE_STACK_MOTOR_PORT", ""
-    )
-    motor_port = str(motor_port).strip()
-    return motor_port or None
 
 
 def get_motor_limits_mm(widget: "EffusiveWidget") -> tuple[float, float]:
@@ -152,10 +127,15 @@ def open_motor_controller(widget: "EffusiveWidget") -> MotorController:
         Open motor controller matched to the current backend selection.
     """
     sp = widget._stack_panel
-    use_dummy = sp._stack_backend_combo.currentText() == "Dummy motor"
+    port = sp._stack_motor_combo.port()
+    use_dummy = not port
     requested_kind = "dummy" if use_dummy else "real"
     controller = sp._stack_motor_controller
-    if controller is not None and controller.kind == requested_kind:
+    if (
+        controller is not None
+        and controller.kind == requested_kind
+        and (controller.port_name or "") == port
+    ):
         return controller
 
     if requested_kind == "real":
@@ -167,7 +147,7 @@ def open_motor_controller(widget: "EffusiveWidget") -> MotorController:
     min_position_mm, max_position_mm = get_motor_limits_mm(widget)
     controller = create_motor_controller(
         use_dummy_motor=use_dummy,
-        motor_port=get_motor_port(widget),
+        motor_port=port,
         min_position_mm=min_position_mm,
         max_position_mm=max_position_mm,
     )
@@ -279,10 +259,7 @@ def get_jog_lock_reason(widget: "EffusiveWidget") -> str:
     )
     if widget._run_button_state != "running":
         return "Start Effusive with the play button before moving the stack motor."
-    if (
-        sp._stack_backend_combo.currentText() == "Real motor"
-        and not sp._stack_motor_homed
-    ):
+    if sp._stack_motor_combo.port() and not sp._stack_motor_homed:
         return "Home the motor before manual jog moves."
     if sp._stack_active:
         return "Motor jog is locked while a z-stack is active."
@@ -316,9 +293,7 @@ def refresh_stack_controls(widget: "EffusiveWidget") -> None:
     record_locked = widget._save_active or (
         widget._run_button_state == "running" and widget._record_button.isChecked()
     )
-    motion_ready = (
-        sp._stack_backend_combo.currentText() == "Dummy motor" or sp._stack_motor_homed
-    )
+    motion_ready = not sp._stack_motor_combo.port() or sp._stack_motor_homed
     stack_ready = True
     stack_reason = "Start a new z-stack acquisition."
     mp = widget._metadata_panel
@@ -365,6 +340,8 @@ def refresh_stack_controls(widget: "EffusiveWidget") -> None:
     home_available = (
         controls.acquisition_live(widget) and not record_locked and not sp._stack_active
     )
+    # MATLAB opens the motor port when the acquisition starts.
+    sp._stack_motor_combo.setEnabled(widget._run_button_state == "ready")
     shared_available = stack_available or jog_available
     for w in sp._stack_shared_widgets:
         w.setEnabled(shared_available)
@@ -418,10 +395,7 @@ def refresh_stack_controls(widget: "EffusiveWidget") -> None:
         elif sp._stack_active:
             hint_text = "Z-stack is active. Start controls are locked until it completes or aborts."
             locked = True
-        elif (
-            sp._stack_backend_combo.currentText() == "Real motor"
-            and not sp._stack_motor_homed
-        ):
+        elif sp._stack_motor_combo.port() and not sp._stack_motor_homed:
             hint_text = "Home the motor before starting a z-stack or jogging."
             locked = True
         else:
@@ -845,10 +819,7 @@ def start_stack(widget: "EffusiveWidget") -> None:
             f"[{ts}] [viewer] Stack start rejected: a z-stack is already active.\n"
         )
         return
-    if (
-        sp._stack_backend_combo.currentText() == "Real motor"
-        and not sp._stack_motor_homed
-    ):
+    if sp._stack_motor_combo.port() and not sp._stack_motor_homed:
         widget._log_queue.put(
             f"[{ts}] [viewer] Stack start rejected: home the motor first.\n"
         )
@@ -888,9 +859,7 @@ def start_stack(widget: "EffusiveWidget") -> None:
     close_motor_controller(widget)
 
     widget.write_shared_memory_command(
-        stack_use_dummy_motor=1
-        if sp._stack_backend_combo.currentText() == "Dummy motor"
-        else 0,
+        stack_use_dummy_motor=0 if sp._stack_motor_combo.port() else 1,
         stack_start_um=convert_mm_to_um(sp._stack_start_mm_spinbox.value()),
         stack_step_um=convert_mm_to_um(sp._stack_step_mm_spinbox.value()),
         stack_n_slices=sp._stack_n_slices_spinbox.value(),
@@ -902,7 +871,7 @@ def start_stack(widget: "EffusiveWidget") -> None:
     )
     widget._log_queue.put(
         f"[{ts}] [viewer] Stack request sent: "
-        f"backend={sp._stack_backend_combo.currentText().lower()}, "
+        f"motor={sp._stack_motor_combo.port() or 'dummy'}, "
         f"start={sp._stack_start_mm_spinbox.value():.3f} mm, "
         f"step={sp._stack_step_mm_spinbox.value():.3f} mm, "
         f"slices={sp._stack_n_slices_spinbox.value()}, "
@@ -992,6 +961,6 @@ def jog_stack(widget: "EffusiveWidget", direction: int) -> None:
     sp._stack_target_label.setText(f"Motor position: {target_position_mm:.3f} mm")
     widget._log_queue.put(
         f"[{ts}] [viewer] Stack jog moved: "
-        f"backend={sp._stack_backend_combo.currentText().lower()}, "
+        f"motor={sp._stack_motor_combo.port() or 'dummy'}, "
         f"delta={jog_mm:.3f} mm, target={target_position_mm:.3f} mm.\n"
     )

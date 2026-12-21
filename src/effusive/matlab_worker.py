@@ -26,12 +26,10 @@ JSON config keys (all optional, defaults shown):
 - `matlabStartupOptions`: Extra command-line options passed to MATLAB engine startup.
   Default: empty.
 - `echoFrameMexRoot`: Directory containing EchoFrame runtime MEX files
-  (`echoframe_mex.*`). Required: `ECHOFRAME_MEX_ROOT` env var or explicit
-  config.
+  (`echoframe_mex.*`). Required.
 - `effusiveRoot`: Path to Effusive repo root. Default: auto-detected (2 levels
   above this file).
-- `vantageRoot`: Path to Vantage (Verasonics) installation. Required:
-  `VERASONICS_VPF_ROOT` env var or explicit config.
+- `vantageRoot`: Path to Vantage (Verasonics) installation. Required.
 - `probeName`: Ultrasound probe model name. Default: 'L22-14v'.
 - `transmitFrequency`: Transmit frequency [MHz]. Default: probe-specific.
 - `storagePath`: Root directory for per-session output folders. Required:
@@ -134,9 +132,9 @@ def _defaults_from_config(probe_name: str | None = None) -> dict:
     stack = default_cfg.stack
     return {
         "matlabStartupOptions": "",
-        "echoFrameMexRoot": os.environ.get("ECHOFRAME_MEX_ROOT"),
+        "echoFrameMexRoot": "",
         "effusiveRoot": str(_EFFUSIVE_ROOT),
-        "vantageRoot": os.environ.get("VERASONICS_VPF_ROOT"),
+        "vantageRoot": "",
         "probeName": probe_name or default_cfg.system.default_probe,
         "transmitFrequency": probe.transmit_frequency_mhz,
         "storagePath": default_cfg.system.storage_path,
@@ -227,12 +225,12 @@ def main(cfg: dict) -> None:
         )
     if not str(cfg.get("echoFrameMexRoot", "")).strip():
         raise RuntimeError(
-            "echoFrameMexRoot not configured. Set ECHOFRAME_MEX_ROOT environment variable "
-            "or pass 'echoFrameMexRoot' in the config."
+            "echoFrameMexRoot not configured. Set the EchoFrame folder in the System "
+            "panel, or pass 'echoFrameMexRoot' in the config."
         )
     if not str(cfg.get("vantageRoot", "")).strip():
         raise RuntimeError(
-            "vantageRoot not configured. Set VERASONICS_VPF_ROOT environment variable "
+            "vantageRoot not configured. Set the Vantage folder in the System panel, "
             "or pass 'vantageRoot' in the config."
         )
 

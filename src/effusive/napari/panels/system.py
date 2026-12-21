@@ -136,24 +136,18 @@ class SystemPanel(QWidget):
         self._vantage_root_edit, self._vantage_root_status_icon = self._make_path_row(
             paths_form,
             "Vantage:",
-            "Vantage/Verasonics installation root (VERASONICS_VPF_ROOT).",
-            "Vantage/Verasonics root (VERASONICS_VPF_ROOT)",
-            self._initial_path_value(
-                config_value=widget._config.system.vantage_root,
-                env_key="VERASONICS_VPF_ROOT",
-            ),
+            "Vantage/Verasonics installation root, containing VSX.m.",
+            "Vantage/Verasonics root",
+            widget._config.system.vantage_root.strip(),
             self._on_vantage_root_changed,
         )
         self._echoframe_mex_root_edit, self._echoframe_mex_root_status_icon = (
             self._make_path_row(
                 paths_form,
                 "EchoFrame:",
-                "Directory containing echoframe_mex.* (ECHOFRAME_MEX_ROOT).",
-                "EchoFrame MEX root (ECHOFRAME_MEX_ROOT)",
-                self._initial_path_value(
-                    config_value=widget._config.system.echoframe_mex_root,
-                    env_key="ECHOFRAME_MEX_ROOT",
-                ),
+                "Directory containing echoframe_mex.*.",
+                "EchoFrame MEX root",
+                widget._config.system.echoframe_mex_root.strip(),
                 self._on_echoframe_mex_root_changed,
             )
         )
@@ -226,30 +220,6 @@ class SystemPanel(QWidget):
 
         form.addRow(label, row)
         return edit, status_icon
-
-    def _initial_path_value(
-        self,
-        config_value: str,
-        env_key: str,
-    ) -> str:
-        """Resolve the startup value shown in a system-path editor.
-
-        Parameters
-        ----------
-        config_value : str
-            Persisted config value.
-        env_key : str
-            Environment-variable fallback key.
-
-        Returns
-        -------
-        str
-            Config value when set; otherwise environment value.
-        """
-        cfg = config_value.strip()
-        if cfg:
-            return cfg
-        return os.environ.get(env_key, "").strip()
 
     def _browse_path(self, target_edit: QLineEdit) -> None:
         """Open a directory picker for a path row.
@@ -420,7 +390,7 @@ class SystemPanel(QWidget):
         """
         path = Path(value.strip()).expanduser() if value.strip() else None
         if path is None:
-            return "warning", "Not set. Set VERASONICS_VPF_ROOT or choose a root."
+            return "warning", "Not set. Choose the Vantage root."
         if not path.is_dir():
             return "error", "Path does not exist or is not a directory."
         vsx_file = path / "VSX.m"
@@ -443,7 +413,7 @@ class SystemPanel(QWidget):
         """
         path = Path(value.strip()).expanduser() if value.strip() else None
         if path is None:
-            return "warning", "Not set. Set ECHOFRAME_MEX_ROOT or choose a directory."
+            return "warning", "Not set. Choose the EchoFrame MEX directory."
         if not path.is_dir():
             return "error", "Path does not exist or is not a directory."
 

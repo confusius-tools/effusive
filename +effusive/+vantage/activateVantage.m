@@ -3,11 +3,10 @@ function activateVantage(vantagePath)
 %
 % Parameters
 % ----------
-% vantagePath : str, default: getenv('VERASONICS_VPF_ROOT')
-%     Path to a Vantage project folder. By default, the
-%     `VERASONICS_VPF_ROOT` environment variable will be used.
+% vantagePath : str
+%     Path to a Vantage project folder.
 arguments
-    vantagePath {mustBeFolder} = getenv('VERASONICS_VPF_ROOT')
+    vantagePath {mustBeFolder}
 end
 
     currentDirectory = pwd;

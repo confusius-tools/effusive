@@ -30,40 +30,17 @@ function motorBackend = createBackend(useDummyMotor)
         return;
     end
 
-    if evalin('base', 'exist(''stackMotorPort'', ''var'') == 1')
-        motorPort = char(string(evalin('base', 'stackMotorPort')));
-    else
-        motorPort = char(string(getenv('EFFUSIVE_STACK_MOTOR_PORT')));
+    % The viewer passes the port chosen in the Z-stack panel when the acquisition
+    % starts. Never guess one: the wrong serial device must not receive commands.
+    if ~evalin('base', 'exist(''stackMotorPort'', ''var'') == 1')
+        error('effusive:motor:noPort', ...
+            ['No motor port was chosen. Choose the motor in the Z-stack panel ', ...
+             'before starting the acquisition.']);
     end
-    motorPort = strtrim(motorPort);
-    if isempty(motorPort)
-        autoPort = '';
-        if exist('serialportlist', 'file') == 2
-            availablePorts = serialportlist("available");
-            if numel(availablePorts) == 1
-                autoPort = char(availablePorts(1));
-                effusive.util.logMessage('Auto-selected stack motor port: %s', autoPort);
-            elseif numel(availablePorts) > 1
-                error([ ...
-                    'Real motor backend requested, but no motor port was configured. ', ...
-                    'Multiple serial ports are available (%s). Set stackMotorPort or ', ...
-                    'EFFUSIVE_STACK_MOTOR_PORT.' ...
-                ], strjoin(cellstr(availablePorts), ', '));
-            end
-        end
+    motorPort = strtrim(char(string(evalin('base', 'stackMotorPort'))));
 
-        if isempty(autoPort)
-            error([ ...
-                'Real motor backend requested, but no motor port was configured. ', ...
-                'Set base workspace variable stackMotorPort or environment variable ', ...
-                'EFFUSIVE_STACK_MOTOR_PORT.' ...
-            ]);
-        end
-        motorPort = autoPort;
-    end
-
-    minPositionMm = cfParseOptionalMotorLimit('stackMotorMinMm', 'EFFUSIVE_STACK_MOTOR_MIN_MM');
-    maxPositionMm = cfParseOptionalMotorLimit('stackMotorMaxMm', 'EFFUSIVE_STACK_MOTOR_MAX_MM');
+    minPositionMm = cfParseOptionalMotorLimit('stackMotorMinMm');
+    maxPositionMm = cfParseOptionalMotorLimit('stackMotorMaxMm');
     if minPositionMm > maxPositionMm
         error('Invalid stack motor limits: min %.6f mm is greater than max %.6f mm.', ...
             minPositionMm, maxPositionMm);
@@ -82,11 +59,11 @@ function motorBackend = createBackend(useDummyMotor)
 end
 
 
-function valueMm = cfParseOptionalMotorLimit(baseVariableName, envVariableName)
+function valueMm = cfParseOptionalMotorLimit(baseVariableName)
     if evalin('base', sprintf('exist(''%s'', ''var'') == 1', baseVariableName))
         rawValue = evalin('base', baseVariableName);
     else
-        rawValue = getenv(envVariableName);
+        rawValue = [];
     end
 
     if isempty(rawValue)
@@ -104,7 +81,7 @@ function valueMm = cfParseOptionalMotorLimit(baseVariableName, envVariableName)
         valueMm = double(rawValue);
     end
     if ~isscalar(valueMm) || ~isfinite(valueMm)
-        error('Invalid motor limit for %s/%s. Expected a finite scalar millimeter value.', ...
-            baseVariableName, envVariableName);
+        error('Invalid motor limit for %s. Expected a finite scalar millimeter value.', ...
+            baseVariableName);
     end
 end

@@ -131,20 +131,11 @@ class EnduranceTestPanelTests(unittest.TestCase):
         self.assertEqual(self.test.blocked_reason(), "Choose a storage folder first.")
 
     def test_it_needs_the_echoframe_and_vantage_folders(self) -> None:
-        unset = {"VERASONICS_VPF_ROOT": "", "ECHOFRAME_MEX_ROOT": ""}
-        with patch.dict("os.environ", unset):
-            self.widget._config.system.echoframe_mex_root = " "
-            self.assertIn("EchoFrame", self.test.blocked_reason() or "")
-            self.widget._config.system.echoframe_mex_root = "/ef"
-            self.widget._config.system.vantage_root = ""
-            self.assertIn("Vantage", self.test.blocked_reason() or "")
-
-    def test_a_folder_set_in_the_environment_is_enough(self) -> None:
+        self.widget._config.system.echoframe_mex_root = " "
+        self.assertIn("EchoFrame", self.test.blocked_reason() or "")
+        self.widget._config.system.echoframe_mex_root = "/ef"
         self.widget._config.system.vantage_root = ""
-        self.widget._config.system.echoframe_mex_root = ""
-        environment = {"VERASONICS_VPF_ROOT": "/vantage", "ECHOFRAME_MEX_ROOT": "/ef"}
-        with patch.dict("os.environ", environment):
-            self.assertIsNone(self.test.blocked_reason())
+        self.assertIn("Vantage", self.test.blocked_reason() or "")
 
     def test_its_lines_reach_the_log_pane_without_an_acquisition(self) -> None:
         self.test._log("measuring.")

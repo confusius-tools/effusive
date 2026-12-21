@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import numpy as np
+from serial.tools import list_ports
 from qtpy.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
@@ -27,6 +28,60 @@ from effusive.napari.panels.common import make_lock_hint
 if TYPE_CHECKING:
     from effusive.motor_controller import MotorController
     from effusive.napari.widget import EffusiveWidget
+
+
+class MotorComboBox(QComboBox):
+    """Choice of the stack motor: the dummy motor or a serial port.
+
+    The serial ports are listed again each time the list opens, so a motor
+    connected after startup appears.
+
+    Parameters
+    ----------
+    port : str
+        Serial port to select. Empty selects the dummy motor.
+    """
+
+    def __init__(self, port: str) -> None:
+        super().__init__()
+        self._list_ports(port)
+
+    def port(self) -> str:
+        """Return the selected serial port.
+
+        Returns
+        -------
+        str
+            Serial port such as `COM1`, or an empty string for the dummy motor.
+        """
+        return self.currentData() or ""
+
+    def showPopup(self) -> None:
+        """List the serial ports again, then open the list."""
+        self._list_ports(self.port())
+        super().showPopup()
+
+    def _list_ports(self, selected: str) -> None:
+        """Fill the list with the dummy motor and the serial ports of the machine.
+
+        Parameters
+        ----------
+        selected : str
+            Port to keep selected. A port that is no longer present stays listed,
+            marked as not found, so the choice never changes silently.
+        """
+        self.blockSignals(True)
+        self.clear()
+        self.addItem("Dummy (no motion)", "")
+        for info in sorted(list_ports.comports()):
+            label = info.description or info.device
+            if info.device not in label:
+                label = f"{info.device} — {label}"
+            self.addItem(label, info.device)
+        if self.findData(selected) < 0:
+            self.addItem(f"{selected} — not found", selected)
+        self.setCurrentIndex(self.findData(selected))
+        self.blockSignals(False)
 
 
 class StackPanel(QWidget):
@@ -106,12 +161,13 @@ class StackPanel(QWidget):
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         form.setSpacing(6)
 
-        self._stack_backend_combo = QComboBox()
-        self._stack_backend_combo.addItems(["Real motor", "Dummy motor"])
-        self._stack_backend_combo.setCurrentText(
-            "Dummy motor" if widget._config.system.simulate_mode else "Real motor"
+        self._stack_motor_combo = MotorComboBox(widget._config.stack.motor_port)
+        self._stack_motor_combo.setToolTip(
+            "Motor that moves the probe between slices. MATLAB opens this port when "
+            "the acquisition starts, so choose it before starting."
         )
-        form.addRow("Backend:", self._stack_backend_combo)
+        self._stack_motor_combo.currentIndexChanged.connect(self._on_motor_changed)
+        form.addRow("Motor:", self._stack_motor_combo)
 
         self._stack_start_mm_spinbox = QDoubleSpinBox()
         self._stack_start_mm_spinbox.setRange(-100.0, 100.0)
@@ -195,7 +251,6 @@ class StackPanel(QWidget):
         layout.addWidget(self._stack_action_button)
 
         self._stack_shared_widgets = [
-            self._stack_backend_combo,
             self._stack_step_mm_spinbox,
         ]
         self._stack_start_widgets = [
@@ -211,6 +266,14 @@ class StackPanel(QWidget):
 
         stack_helpers.refresh_stack_controls(widget)
         layout.addStretch()
+
+    def _on_motor_changed(self) -> None:
+        """Forget the previous motor: its connection and whether it was homed."""
+        widget = self._widget
+        widget._config.stack.motor_port = self._stack_motor_combo.port()
+        stack_helpers.close_motor_controller(widget)
+        self._stack_motor_homed = False
+        stack_helpers.refresh_stack_controls(widget)
 
     def set_angio_collision_warning(self, text: str) -> None:
         """Set an inline collision warning for z-stack output.
@@ -259,5 +322,7 @@ class StackPanel(QWidget):
         self._stack_npdi_per_slice_spinbox.setValue(defaults.frames_per_slice)
         self._stack_settle_ms_spinbox.setValue(defaults.settle_ms)
 
+        # The motor port describes the machine, not an acquisition: keep it.
+        defaults.motor_port = widget._config.stack.motor_port
         widget._config.stack = defaults
         cf_config.save_config(widget._config)

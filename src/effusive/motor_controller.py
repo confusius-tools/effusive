@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import struct
 import threading
-import os
 import time
 
 import serial
-from serial.tools import list_ports
 
 
 class MotorController:
@@ -245,9 +243,9 @@ class MotorController:
 def create_motor_controller(
     *,
     use_dummy_motor: bool,
-    motor_port: str | None = None,
-    min_position_mm: float | None = None,
-    max_position_mm: float | None = None,
+    motor_port: str,
+    min_position_mm: float,
+    max_position_mm: float,
 ) -> MotorController:
     """Create the requested Python motor controller.
 
@@ -256,15 +254,12 @@ def create_motor_controller(
     use_dummy_motor : bool
         Whether to create the dummy backend instead of the real hardware
         backend.
-    motor_port : str | None, optional
-        Configured serial port for the real backend. If omitted, the function
-        auto-selects the port when exactly one serial device is available.
-    min_position_mm : float | None, optional
-        Minimum allowed motor position in millimeters. If omitted, the value is
-        read from the environment.
-    max_position_mm : float | None, optional
-        Maximum allowed motor position in millimeters. If omitted, the value is
-        read from the environment.
+    motor_port : str
+        Serial port of the real backend. Ignored by the dummy backend.
+    min_position_mm : float
+        Minimum allowed motor position in millimeters.
+    max_position_mm : float
+        Maximum allowed motor position in millimeters.
 
     Returns
     -------
@@ -274,14 +269,11 @@ def create_motor_controller(
     Raises
     ------
     RuntimeError
-        If the real backend is requested but the serial dependency or port
-        configuration is unavailable.
+        If the limits are inverted or the serial port cannot be opened.
+    ValueError
+        If the real backend is requested without a serial port.
     """
 
-    if min_position_mm is None:
-        min_position_mm = _parse_optional_limit("EFFUSIVE_STACK_MOTOR_MIN_MM", False)
-    if max_position_mm is None:
-        max_position_mm = _parse_optional_limit("EFFUSIVE_STACK_MOTOR_MAX_MM", True)
     if min_position_mm > max_position_mm:
         raise RuntimeError(
             "Invalid stack motor limits: "
@@ -295,62 +287,11 @@ def create_motor_controller(
             max_position_mm=max_position_mm,
         )
 
-    port_name = (motor_port or "").strip()
-    if not port_name:
-        port_name = _auto_detect_motor_port()
+    if not motor_port.strip():
+        raise ValueError("The real motor needs a serial port.")
     return MotorController(
         "real",
-        port_name=port_name,
+        port_name=motor_port.strip(),
         min_position_mm=min_position_mm,
         max_position_mm=max_position_mm,
-    )
-
-
-def _parse_optional_limit(variable_name: str, upper: bool) -> float:
-    """Parse an optional motor boundary from the environment.
-
-    Parameters
-    ----------
-    variable_name : str
-        Environment variable name to parse.
-    upper : bool
-        Whether the limit is an upper boundary. Lower boundaries default to
-        `-inf`; upper boundaries default to `inf`.
-
-    Returns
-    -------
-    float
-        Parsed boundary value in millimeters.
-
-    Raises
-    ------
-    RuntimeError
-        If the environment variable is set to a non-float value.
-    """
-
-    raw_value = os.getenv(variable_name, "").strip()
-    if not raw_value:
-        return float("inf") if upper else float("-inf")
-    try:
-        return float(raw_value)
-    except ValueError as exc:
-        raise RuntimeError(
-            f"Invalid motor limit for {variable_name}: expected a float in millimeters."
-        ) from exc
-
-
-def _auto_detect_motor_port() -> str:
-    available_ports = [port.device for port in list_ports.comports()]
-    if len(available_ports) == 1:
-        return available_ports[0]
-    if len(available_ports) > 1:
-        raise RuntimeError(
-            "Real motor backend requested, but no motor port was configured. "
-            "Multiple serial ports are available ("
-            + ", ".join(available_ports)
-            + "). Set stackMotorPort or EFFUSIVE_STACK_MOTOR_PORT."
-        )
-    raise RuntimeError(
-        "Real motor backend requested, but no motor port was configured. "
-        "Set stackMotorPort or EFFUSIVE_STACK_MOTOR_PORT."
     )

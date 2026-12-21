@@ -183,6 +183,9 @@ class StackConfig:
         Minimum allowed absolute motor position in millimetres.
     motor_max_mm : float
         Maximum allowed absolute motor position in millimetres.
+    motor_port : str
+        Serial port of the stack motor, such as `COM1`. Empty selects the dummy
+        motor, which moves nothing.
     """
 
     step_mm: float
@@ -191,6 +194,7 @@ class StackConfig:
     settle_ms: int
     motor_min_mm: float
     motor_max_mm: float
+    motor_port: str
 
 
 @dataclass
@@ -406,6 +410,7 @@ def _config_to_dict(config: EffusiveConfig) -> dict:
             "settle_ms": config.stack.settle_ms,
             "motor_min_mm": config.stack.motor_min_mm,
             "motor_max_mm": config.stack.motor_max_mm,
+            "motor_port": config.stack.motor_port,
         },
         "bids": {
             "subject": config.bids.subject,
@@ -615,6 +620,7 @@ def update_config_from_widget(widget: "EffusiveWidget") -> None:
         cfg.stack.n_slices = stp._stack_n_slices_spinbox.value()
         cfg.stack.frames_per_slice = stp._stack_npdi_per_slice_spinbox.value()
         cfg.stack.settle_ms = stp._stack_settle_ms_spinbox.value()
+        cfg.stack.motor_port = stp._stack_motor_combo.port()
 
     if hasattr(widget, "_metadata_panel"):
         mp = widget._metadata_panel
