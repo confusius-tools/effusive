@@ -46,20 +46,10 @@ classdef stpMotor < handle
             motor.writeCommand(stopCommand);
         end
 
-        function resetOrigin(motor)
-            resetCommand = motor.dataToCommand(uint8(1), uint8(45), int32(0));
-            motor.writeCommand(resetCommand);
-        end
-
         function positionMm = getCurrentPositionMm(motor)
             reply = motor.requestReply(uint8(1), uint8(60), int32(0), uint8(60));
             steps = typecast(uint8(reply(3:6)), 'int32');
             positionMm = double(steps) * motor.MM_PER_STEP;
-        end
-
-        function home(motor)
-            homeCommand = motor.dataToCommand(uint8(1), uint8(1), int32(0));
-            motor.writeCommand(homeCommand);
         end
 
         function delete(motor)

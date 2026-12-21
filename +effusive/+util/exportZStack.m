@@ -24,7 +24,6 @@ function outputPaths = exportZStack(stackVolume, bmodeVolume, zStackState)
     % Base workspace variables.
     StorageSpec = evalin('base', 'StorageSpec');
     ReconSpec = evalin('base', 'ReconSpec');
-    ProbeSpec = evalin('base', 'ProbeSpec');
     BidsSpec = evalin('base', 'BidsSpec');
     BidsSpec = cfMergeLiveBidsMeta(BidsSpec);
     simulateMode = evalin('base', 'simulateMode');
@@ -96,9 +95,6 @@ function outputPaths = exportZStack(stackVolume, bmodeVolume, zStackState)
     metadata.SessionId = sessionId;
     metadata.OutputLabel = sessionId;
     metadata.ProbeName = probeName;
-    if isfield(ProbeSpec, 'name')
-        metadata.ProbeName = char(string(ProbeSpec.name));
-    end
     metadata.StackPositionsUm = double(zStackState.positionsUm(:))';
     metadata.StartPositionUm = double(zStackState.positionsUm(1));
     if numel(zStackState.positionsUm) > 1
@@ -126,9 +122,7 @@ function outputPaths = exportZStack(stackVolume, bmodeVolume, zStackState)
 
     jsonText = jsonencode(metadata, 'PrettyPrint', true);
     cfWriteJson(pwdJsonPath, jsonText);
-    if ~isempty(bmodeJsonPath)
-        cfWriteJson(bmodeJsonPath, jsonText);
-    end
+    cfWriteJson(bmodeJsonPath, jsonText);
 
     acqTime = char(datetime('now', 'TimeZone', 'local', 'Format', 'yyyy-MM-dd''T''HH:mm:ssXXX'));
     effusive.bids.upsertSessionsRow( ...
@@ -206,12 +200,3 @@ function [outputDir, fileStem, subject, session] = cfResolveZStackOutputPath(Sto
     );
 end
 
-
-function tf = cfStemExists(dataDir, fileStem)
-    if ~isfolder(dataDir)
-        tf = false;
-        return;
-    end
-    matches = dir(fullfile(dataDir, [fileStem '*']));
-    tf = ~isempty(matches);
-end

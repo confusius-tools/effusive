@@ -82,8 +82,6 @@ function sequence = configurePowerDopplerSequence(probeName, options)
 %     Percentage of singular vectors from noise subspace to remove.
 % initialTransmitVoltage : float, default: 1.6
 %     Initial transmit voltage [V].
-% zerosEndWavelengths : float, default: 3
-%     Number of wavelengths to zero at the end of the TGC vector.
 % nBuffers : int, default: 4
 %     Depth of the Verasonics receive ring (number of RF ensembles held in host
 %     memory). It also sets the RF write-queue depth in EchoFrame: an ensemble
@@ -141,7 +139,6 @@ arguments
     options.svdRejectHighPercentage (1, 1) double = 40
     options.svdRejectLowPercentage (1, 1) double = 1
     options.initialTransmitVoltage (1, 1) double = 1.6
-    options.zerosEndWavelengths (1, 1) double = 3
     options.nBuffers (1, 1) double {mustBeInteger, mustBeGreaterThanOrEqual(options.nBuffers, 2)} = 4
     options.nSamples (1, 1) double = NaN
     options.hasTimeTags (1, 1) logical = true
@@ -270,11 +267,6 @@ end
 
     % Time gain compensation.
     TGC = effusive.sequences.configureTGC(ReceiveSpec, Trans);
-
-    % TGC vector for EchoFrame.
-    ReconSpec = effusive.sequences.configureTGCVector( ...
-        ReconSpec, ReceiveSpec, zerosEndWavelengths=options.zerosEndWavelengths ...
-    );
 
     % External processing functions.
     Process = effusive.sequences.getCommonProcessFunctions();

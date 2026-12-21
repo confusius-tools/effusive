@@ -125,12 +125,6 @@ function [ProbeSpec, TransmitSpec, ReceiveSpec, ReconSpec, PDISpec] = validateEc
         end
     end
 
-    % Support old ReconSpec format where `nx` stored both dimensions.
-    nxSize = size(ReconSpec.nx);
-    if nxSize(2) > 1
-        ReconSpec.nz = ReconSpec.nx(1);
-        ReconSpec.nx = ReconSpec.nx(2);
-    end
     ReconSpec = validateAndCast(ReconSpec, expectedReconSpecFields, 'ReconSpec');
     PDISpec = validateAndCast(PDISpec, expectedPDISpecFields, 'PDISpec');
 end

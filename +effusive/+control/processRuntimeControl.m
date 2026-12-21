@@ -101,12 +101,16 @@ function processRuntimeControl()
 
     % Decode command packet.
     cmd = uint8(py.array.array('B', sharedMemoryCmd.buf));
-    % cmd layout (CMD_FORMAT "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIII"):
+    % cmd layout, 1-based (CMD_FORMAT in `shared_memory.py`,
+    % "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxI"). The update
+    % flags and the jog are unused: request ids and the Python motor path replaced them.
     %   [1]     vsExit              [2]     freeze
-    %   [3]     save_to_disk        [4]     svd_update_flag
-    %   [5:6]   svd_threshold (strongest components) [7] voltage_update_flag
-    %   [8]     pad                 [9:12]  voltage_v (float32)
-    %   [13]    tx_aperture_update  [14]    rx_aperture_update
+    %   [3]     save_to_disk        [4]     svd_update_flag (unused)
+    %   [5:6]   svd_threshold (strongest components)
+    %   [7]     voltage_update_flag (unused)   [8]  pad
+    %   [9:12]  voltage_v (float32)
+    %   [13]    tx_aperture_update_flag (unused)
+    %   [14]    rx_aperture_update_flag (unused)
     %   [15:16] tx_aperture (int16) [17:18] rx_aperture (int16)
     %   [19]    show_rf             [20]    crop_update_flag
     %   [21]    crop_reset_flag     [22]    pad
@@ -114,15 +118,20 @@ function processRuntimeControl()
     %   [27:28] roi_left (int16)    [29:30] roi_right (int16)
     %   [31]    save_rf             [32]    save_rf_time_tag
     %   [33]    save_bf             [34]    save_pdi
-    %   [35]    tgc_update_flag     [36]    pad
+    %   [35]    tgc_update_flag (unused)       [36] pad
     %   [37:38] tgc_point_1  ...  [51:52] tgc_point_8
     %   [53]    stack_start_flag    [54]    stack_abort_flag
-    %   [55]    stack_use_dummy_motor
-    %   [117:118] svd_lower_threshold (int16, weakest components)
-    %   [121:124] svd_lower_req_id (uint32)
+    %   [55]    stack_use_dummy_motor          [56] pad
     %   [57:60] stack_start_um      [61:64] stack_step_um
     %   [65:68] stack_n_slices      [69:72] stack_npdi_per_slice
-    %   [73:76] stack_settle_ms     [77:80] stack_jog_um
+    %   [73:76] stack_settle_ms     [77:80] stack_jog_um (unused)
+    %   [81:84] freeze_req_id       [85:88] save_req_id
+    %   [89:92] svd_req_id          [93:96] voltage_req_id
+    %   [97:100] tx_aperture_req_id [101:104] rx_aperture_req_id
+    %   [105:108] tgc_req_id        [109:112] crop_req_id
+    %   [113:116] stack_req_id
+    %   [117:118] svd_lower_threshold (int16, weakest components)  [119:120] pad
+    %   [121:124] svd_lower_req_id (uint32)
     vsExit_cmd              = logical(cmd(1));
     freeze                  = logical(cmd(2));
     save_to_disk_cmd        = logical(cmd(3));
@@ -160,7 +169,6 @@ function processRuntimeControl()
     stack_n_slices_cmd       = int32(typecast(cmd(65:68), 'int32'));
     stack_npdi_per_slice_cmd = int32(typecast(cmd(69:72), 'int32'));
     stack_settle_ms_cmd      = int32(typecast(cmd(73:76), 'int32'));
-    stack_jog_um_cmd         = int32(typecast(cmd(77:80), 'int32'));
     freeze_req_id_cmd        = typecast(cmd(81:84), 'uint32');
     save_req_id_cmd          = typecast(cmd(85:88), 'uint32');
     svd_req_id_cmd           = typecast(cmd(89:92), 'uint32');
@@ -367,7 +375,7 @@ function processRuntimeControl()
         cfWriteAckId(sharedMemoryAck, 10, svd_lower_req_id_cmd);
     end
 
-    % --- Z-stack jog and state machine (only on normal processed frames) ---
+    % --- Z-stack state machine (only on normal processed frames) ---
     stackReqChanged = stack_req_id_cmd ~= lastStackReqId;
     stackStartReq = stackReqChanged && stack_start_flag_cmd;
     stackAbortReq = stackReqChanged && stack_abort_flag_cmd;
@@ -375,10 +383,6 @@ function processRuntimeControl()
     if FrameRuntimeState.frameReady
         experimentControlOwner = evalin('base', 'experimentControlOwner');
         Info = evalin('base', 'Info');
-        [Info, zStackState, experimentControlOwner] = cfHandleStackJogRequest( ...
-            Info, zStackState, experimentControlOwner, sharedMemoryStack, ...
-            stack_use_dummy_cmd, stack_jog_um_cmd ...
-        );
         [Info, zStackState, experimentControlOwner] = cfRunZStackStateMachine( ...
             FrameRuntimeState.PDI, ...
             FrameRuntimeState.Bmode, ...
@@ -554,7 +558,6 @@ function [StorageSpec, BidsSpec, ok, message] = cfPrepareStorageSpecForSave(Stor
     else
         sidecarPath = '';
     end
-    sidecar = struct();
     if ~isempty(sidecarPath) && isfile(sidecarPath)
         try
             sidecar = jsondecode(fileread(sidecarPath));
@@ -565,7 +568,7 @@ function [StorageSpec, BidsSpec, ok, message] = cfPrepareStorageSpecForSave(Stor
             if isfield(sidecar, 'proc'),     BidsSpec.proc      = char(string(sidecar.proc));     end
             if isfield(sidecar, 'run'), BidsSpec.run = double(sidecar.run); end
         catch
-            sidecar = struct();
+            % An unreadable sidecar leaves the labels VSX started with.
         end
     end
 
@@ -893,9 +896,7 @@ function [Info, zStackState, experimentControlOwner] = cfRunZStackStateMachine( 
             effusive.util.logMessage('Z-stack PDI NIfTI exported -> %s', outputPaths.pdiPath);
             effusive.util.logMessage('Z-stack B-mode NIfTI exported -> %s', outputPaths.bmodePath);
             effusive.util.logMessage('Z-stack JSON sidecar exported -> %s', outputPaths.pwdJsonPath);
-            if ~isempty(outputPaths.bmodeJsonPath)
-                effusive.util.logMessage('Z-stack JSON sidecar exported -> %s', outputPaths.bmodeJsonPath);
-            end
+            effusive.util.logMessage('Z-stack JSON sidecar exported -> %s', outputPaths.bmodeJsonPath);
             effusive.util.logMessage('Z-stack ownership released.');
             return;
         end
@@ -938,47 +939,6 @@ function [Info, zStackState] = cfMoveToZStackSlice( ...
     zStackState.statusCode = int16(4);
     zStackState.framesInSlice = int32(0);
     cfWriteStackStatus(sharedMemoryStack, zStackState);
-end
-
-
-function [Info, zStackState, experimentControlOwner] = cfHandleStackJogRequest( ...
-    Info, zStackState, experimentControlOwner, sharedMemoryStack, ...
-    stackUseDummyMotor, stackJogUm)
-
-    if stackJogUm == 0
-        return;
-    end
-    if zStackState.isActive
-        effusive.util.logMessage('Ignoring stack jog: z-stack is currently active.');
-        return;
-    end
-    if ~strcmp(experimentControlOwner, 'manual')
-        effusive.util.logMessage( ...
-            'Ignoring stack jog: control owned by %s.', experimentControlOwner ...
-        );
-        return;
-    end
-
-    try
-        Info = cfEnsureMotorBackend(Info, stackUseDummyMotor, 'Stack jog');
-        if ~isfield(Info.motorHandle, 'currentPositionMm') || isnan(Info.motorHandle.currentPositionMm)
-            Info.motorHandle.currentPositionMm = 0.0;
-        end
-        targetPositionMm = Info.motorHandle.currentPositionMm + double(stackJogUm) / 1000.0;
-        Info.motorHandle = effusive.motor.moveToPosition(Info.motorHandle, targetPositionMm);
-        zStackState.targetPositionUm = int32(round(targetPositionMm * 1000.0));
-        cfWriteStackStatus(sharedMemoryStack, zStackState);
-        effusive.util.logMessage('Stack jog move -> %.3f mm (delta %.3f mm).', ...
-            targetPositionMm, double(stackJogUm) / 1000.0);
-    catch jogError
-        effusive.util.logMessage('Stack jog error: %s', jogError.message);
-        zStackState.errorFlag = true;
-        zStackState.statusCode = int16(8);
-        zStackState.currentSliceZeroBased = int32(-1);
-        zStackState.totalSlices = int32(0);
-        zStackState.targetPositionUm = int32(0);
-        cfWriteStackStatus(sharedMemoryStack, zStackState);
-    end
 end
 
 

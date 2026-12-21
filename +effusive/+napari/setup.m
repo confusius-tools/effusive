@@ -168,16 +168,6 @@ function setup()
     StorageSpec.preallocateFullFile   = false;
 
     %% Info struct.
-    Info.acquisitionsToTimeline = 20;
-    Info.vsxCallTimer           = tic;
-    Info.data_counter           = 0;
-    Info.save_end_flag          = 0;
-    Info.number_of_pdi          = 0;
-    Info.processCounter         = 0;
-    Info.frame_counter          = 1;
-    Info.npdi_per_slice         = 5;
-    Info.islice_in_stack        = 0;
-    Info.registration_stack     = 0;
     Info.motorHandle            = [];
     Info.verasonics_file_name   = fullfile( ...
         sessionPath, sprintf('vsx_effusive_%s', sessionId) ...
@@ -222,7 +212,6 @@ function setup()
     Trans = sequence.Trans;
     Resource = sequence.Resource;
     Resource.Parameters.simulateMode = double(simulateMode);
-    Resource.Parameters.GUI = 'effusive.napari.stubGui';
     if Resource.Parameters.simulateMode == 0
         effusive.vantage.checkConnectedProbe(probeName, Trans, Resource);
     end
@@ -295,7 +284,6 @@ function setup()
     effusive.echoframe.configureEchoFrameEnvironment();
     if initialStorageConfig.initialized
         [BFStorageSpec, PDIStorageSpec, RFTimeTagStorageSpec, RFStorageSpec] = effusive.echoframe.configureEchoFrameStorageSpecs( ...
-            'init', ...
             StorageSpec, ...
             ReceiveSpec, ...
             ReconSpec, ...
@@ -607,7 +595,7 @@ end
 
 function cfMetaWrite(sharedMemoryName, nz, nx, zStartMm, zEndMm, xStartMm, xEndMm, runtimeFlags)
 % Write image geometry fields to the cf_meta shared memory segment.
-% Writes the first 36 bytes of the 44-byte cf_meta segment (little-endian);
+% Writes the first 36 bytes of the 96-byte cf_meta segment (little-endian);
 % bytes 36:44 (`ensemble_time_s`, float64) stay zero-initialized here and
 % are populated per frame by `publishProcessedFrame`.
 %
@@ -619,7 +607,8 @@ function cfMetaWrite(sharedMemoryName, nz, nx, zStartMm, zEndMm, xStartMm, xEndM
 % [20:24] float32 z_end_mm
 % [24:28] float32 x_start_mm
 % [28:32] float32 x_end_mm
-% [32:36] uint32  runtime_flags (bit 0 = save active, bit 1 = freeze active)
+% [32:36] uint32  runtime_flags (bit 0 = save active, bit 1 = freeze active,
+%                 bit 2 = time tags checked)
 % [36:44] float64 ensemble_time_s (zero here; set by publishProcessedFrame)
 % ```
 

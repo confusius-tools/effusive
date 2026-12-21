@@ -134,7 +134,7 @@ function result = measureEndurance(cfg)
     effusive.echoframe.configureEchoFrameEnvironment();
     [BFStorageSpec, PDIStorageSpec, RFTimeTagStorageSpec, RFStorageSpec] = ...
         effusive.echoframe.configureEchoFrameStorageSpecs( ...
-            'init', StorageSpec, ReceiveSpec, ReconSpec, PDISpec, ExperimentSpec, ...
+            StorageSpec, ReceiveSpec, ReconSpec, PDISpec, ExperimentSpec, ...
             TransmitSpec, ProbeSpec);
     echoframe_mex('init', ReceiveSpec, ReconSpec, PDISpec, ...
         BFStorageSpec, PDIStorageSpec, RFTimeTagStorageSpec, RFStorageSpec);
@@ -147,9 +147,6 @@ function result = measureEndurance(cfg)
             cfg.rfAmplitude, cfg.noiseStd);
     end
     tickS = 25e-6;
-    if isfield(ReceiveSpec, 'timeTagTickSeconds')
-        tickS = ReceiveSpec.timeTagTickSeconds;
-    end
     periodTicks = cfg.txrxPeriodUs * 1e-6 / tickS;
     tagRows = (0:nEvents - 1)' * nSamples + 1;
 

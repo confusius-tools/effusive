@@ -47,18 +47,6 @@ function ReconSpec = prepareFourierBeamforming(ProbeSpec, TransmitSpec, ReceiveS
             maxK = max(abs([kxVector kzVector]));
             kxVector = single(fftshift(kxVector ./ maxK));
             kzVector = single(fftshift(kzVector ./ maxK));
-        case 3
-            nX = ReceiveSpec.nChannels;
-            dX = ProbeSpec.pitchX;
-            nY = ReconSpec.nElementsY;
-            dY = ProbeSpec.pitchY;
-            kxVector = (-0.5:1 / nX:0.5 - 1 / nX) * 2 * pi / dX;
-            kyVector = (-0.5:1 / nY:0.5 - 1 / nY) * 2 * pi / dY;
-            kzVector = (-0.5:1 / nZ:0.5 - 1 / nZ) * 4 * pi / dZ;
-            maxK = max(abs([kxVector kyVector kzVector]));
-            kxVector = single(fftshift(kxVector ./ maxK));
-            kyVector = single(fftshift(kyVector ./ maxK));
-            kzVector = single(fftshift(kzVector ./ maxK));
         otherwise
             error('Unsupported ReconSpec.nDims: %d.', ReconSpec.nDims);
     end
@@ -97,8 +85,6 @@ function ReconSpec = prepareFourierBeamforming(ProbeSpec, TransmitSpec, ReceiveS
             [kZ, kX] = ndgrid(kzVector, kxVector);
             spectrumWeighting = tukeywin(length(kzVector), 0.2) * tukeywin(length(kxVector), 0.2)';
             spectrumWeighting = fftshift(spectrumWeighting);
-        case 3
-            [kZ, kY, kX] = ndgrid(kzVector, kyVector, kxVector);
     end
 
     switch ReconSpec.nDims
@@ -127,30 +113,6 @@ function ReconSpec = prepareFourierBeamforming(ProbeSpec, TransmitSpec, ReceiveS
                 indices = freqMapping(indices);
                 delayIndices(:, :, iTransmission) = indices;
                 weights(:, :, iTransmission) = phaseWeights;
-            end
-        case 3
-            delayIndices = ones(length(kzVector), length(kyVector), length(kxVector), ReceiveSpec.nTransmissions, 'single');
-            weights = ones(length(kzVector), length(kyVector), length(kxVector), ReceiveSpec.nTransmissions, 'single');
-            for iTransmission = 1:ReceiveSpec.nTransmissions
-                theta = ReceiveSpec.planewave_transmit_angles(iTransmission);
-                k = (kZ.^2 + kY.^2 + kX.^2) ./ (2 * kZ * cosd(theta) + 2 * kY * sind(theta) + 2 * kX * sind(theta));
-                mask = abs(k) < abs(kZ) * 2;
-                k = (k * 2) .* mask;
-                k(isnan(k(:))) = 0;
-                kOffset = floor(k ./ gamma - 1 / 2);
-                kk = mod(kOffset + 1, nZ) + 1;
-                indices = kk - lowerBound + 1;
-                arg = (k ./ gamma - floor(k ./ gamma - 1 / 2));
-                phaseWeights = exp(-1i * pi .* arg);
-                phaseWeights(isnan(phaseWeights(:))) = 0;
-                indices(isnan(indices(:))) = 0;
-                badHigh = indices(:) > ReceiveSpec.nSamplesIQ;
-                badLow = indices(:) < 1;
-                indices(badHigh) = 1;
-                indices(badLow) = 1;
-                indices = freqMapping(indices);
-                delayIndices(:, :, :, iTransmission) = indices;
-                weights(:, :, :, iTransmission) = phaseWeights;
             end
     end
 

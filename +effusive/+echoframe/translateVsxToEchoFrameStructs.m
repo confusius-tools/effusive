@@ -48,32 +48,11 @@ function [ProbeSpec, TransmitSpec, ReceiveSpec] = translateVsxToEchoFrameStructs
     TransmitSpec.transmitDelays = transmitDelays;
     TransmitSpec.nTransmission = length(TX);
 
-    if ~isfield(ReceiveSpec, 'nSamples')
-        ReceiveSpec.nSamples = Receive(1).endSample;
-    end
-    if ~isfield(ReceiveSpec, 'nSamplesIQ')
-        ReceiveSpec.nSamplesIQ = ReceiveSpec.nSamples / 2;
-    end
-    if ~isfield(ReceiveSpec, 'nTransmissions')
-        ReceiveSpec.nTransmissions = length(TX);
-    end
-    if ~isfield(ReceiveSpec, 'sampling_mode')
-        ReceiveSpec.sampling_mode = Receive(1).sampleMode;
-    end
-    if ~isfield(ReceiveSpec, 'nRepeats')
-        ReceiveSpec.nRepeats = Receive(end).framenum;
-    end
-    if ~isfield(ReceiveSpec, 'nChannels')
-        ReceiveSpec.nChannels = Resource.RcvBuffer.colsPerFrame;
-    end
     if ~isfield(ReceiveSpec, 'channel2ElementMap')
         if ~isfield(Trans, 'ConnectorES') || isempty(Trans.ConnectorES)
             error('Trans.ConnectorES is required to build channel2ElementMap.');
         end
         ReceiveSpec.channel2ElementMap = Trans.ConnectorES - 1;
-    end
-    if ~isfield(ReceiveSpec, 'Fs_base')
-        ReceiveSpec.Fs_base = Receive(1).decimSampleRate * 1e6;
     end
     if ~isfield(ReceiveSpec, 'Fs')
         try
@@ -85,20 +64,5 @@ function [ProbeSpec, TransmitSpec, ReceiveSpec] = translateVsxToEchoFrameStructs
     if ~isfield(ReceiveSpec, 'rfDataType')
         ReceiveSpec.rfDataType = 'int16';
     end
-    if ~isfield(ReceiveSpec, 'nBuffers')
-        ReceiveSpec.nBuffers = max([Receive(:).bufnum]);
-    end
-    if ~isfield(ReceiveSpec, 'samples_per_wavelength')
-        ReceiveSpec.samples_per_wavelength = Receive(1).samplesPerWave;
-    end
 
-    wvc0 = (Trans.frequency * 1e6 / Resource.Parameters.speedOfSound) ...
-        * ReceiveSpec.samples_per_wavelength;
-
-    if ~isfield(ReceiveSpec, 'startDepthMm')
-        ReceiveSpec.startDepthMm = Receive(1).startDepth / wvc0 * 1e3;
-    end
-    if ~isfield(ReceiveSpec, 'actualEndDepthMm')
-        ReceiveSpec.actualEndDepthMm = Receive(1).endDepth / wvc0 * 1e3;
-    end
 end

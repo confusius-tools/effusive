@@ -97,7 +97,7 @@ META_FLAG_TIME_TAGS_CHECKED = 1 << 2
 counts mean something. It is set on hardware only."""
 
 CMD_FORMAT = "<BBBBhBxfBBhhBBBxhhhhBBBBBxhhhhhhhhBBBxiiiiiiIIIIIIIIIhxxI"
-# Byte layout (124 bytes, 42 unpacked values, little-endian):
+# Byte layout (124 bytes, 51 unpacked values, little-endian):
 #   [0]     uint8   vsExit
 #   [1]     uint8   freeze
 #   [2]     uint8   save_to_disk
@@ -710,12 +710,12 @@ class ShmReader:
         assert buf is not None
         return struct.unpack_from(STACK_FORMAT, buf, 0)
 
-    def read_ack(self) -> tuple[int, int, int, int, int, int, int, int, int]:
+    def read_ack(self) -> tuple[int, ...]:
         """Read command acknowledgements from shared memory.
 
         Returns
         -------
-        tuple[int, int, int, int, int, int, int, int, int]
+        tuple[int, ...]
             A tuple containing the acknowledgement counters in `ACK_FIELDS` order.
         """
         buf = self._ack.buf
