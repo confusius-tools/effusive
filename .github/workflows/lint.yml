@@ -15,15 +15,19 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install MATLAB
-        uses: matlab-actions/setup-matlab@v2
+        uses: matlab-actions/setup-matlab@v3
         with:
           release: R2024a
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v8.1.0
+        with:
+          python-version: "3.11"
 
       - name: Export MATLAB library path
         run: |
@@ -31,14 +35,14 @@ jobs:
           echo "LD_LIBRARY_PATH=${MATLAB_BIN}/glnxa64:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
 
       - name: Install dependencies
-        run: uv sync --frozen --group dev
+        run: uv sync --locked --group dev
 
       # MATLAB bundles an older libssh2 than the runner's libcurl needs, so with its
       # libraries on the path system git cannot clone the hook repositories.
       - name: Run all pre-commit hooks
         env:
           LD_LIBRARY_PATH: ""
-        run: uv run prek run --all-files
+        run: uv run --no-sync prek run --all-files
 
       - name: Type check
-        run: uv run ty check src/
+        run: uv run --no-sync ty check src/

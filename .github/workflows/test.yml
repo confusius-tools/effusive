@@ -1,0 +1,68 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # MATLAB Engine for Python installs only against a MATLAB installation.
+      - name: Install MATLAB
+        uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2024a
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v8.1.0
+        with:
+          python-version: "3.11"
+
+      # MATLAB's libraries stay off the path afterwards: they bundle their own Qt.
+      - name: Install dependencies
+        run: |
+          MATLAB_BIN="$(dirname "$(readlink -f "$(command -v matlab)")")"
+          LD_LIBRARY_PATH="${MATLAB_BIN}/glnxa64" uv sync --locked --group dev
+
+      - name: Set up a headless display for Qt
+        uses: pyvista/setup-headless-display-action@v4
+        with:
+          qt: true
+
+      - name: Run pytest
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: uv run --no-sync pytest tests/
+
+  matlab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The apodization uses `tukeywin`.
+      - name: Install MATLAB
+        uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2024a
+          products: Signal_Processing_Toolbox
+
+      # Tests that call VSX are skipped: the runner has no Vantage.
+      - name: Run MATLAB tests
+        uses: matlab-actions/run-tests@v3
+        with:
+          source-folder: .
+          select-by-folder: tests/matlab

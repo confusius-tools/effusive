@@ -116,3 +116,16 @@ and command handling in focused sibling modules.
   documentation build output.
 - Commit messages follow Conventional Commits, e.g.
   `fix(napari): disable stop recording while paused`.
+
+## Releases
+
+- Publish only with authorization, and agree the version explicitly.
+- Update `project.version` and `uv.lock`, push `main`, then tag that commit with the
+  matching `vVERSION`. `.github/workflows/pypi.yml` waits for the Lint, Tests and Docs
+  runs made when the commit was pushed, builds, and publishes through PyPI Trusted
+  Publishing. If a run was cancelled, re-run it, then the publish run. Dispatching the
+  workflow on a branch is a dry run. Write the GitHub release notes separately.
+- Tag the `effusive` branch of the `sdiebolt/EchoFrame` fork as `effusive-VERSION` and
+  update the tag named in the README, the configuration guide and the MEX check in
+  `+effusive/+napari/setup.m`, until upstream EchoFrame has what effusive needs.
+- Never move published tags or replace published artifacts.
