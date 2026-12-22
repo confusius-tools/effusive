@@ -104,8 +104,9 @@ def start_measurement(
         worker_script,
         timer_ms,
         overrides={
-            # The lowest voltage: the probe sees almost no power. Not a 0% aperture,
-            # which EchoFrame cannot beamform.
+            # Nothing is transmitted and EchoFrame does not run. The lowest voltage
+            # as well, should a transmit ever slip through.
+            "dmaCheck": True,
             "voltage": dma_calibration.CALIBRATION_VOLTAGE_V,
             "txrxPeriodUs": inputs.txrx_period_us,
             "nTransmissions": inputs.n_transmissions,
@@ -121,7 +122,7 @@ def start_measurement(
         _log(
             widget,
             f"Measuring the DMA link for {dma_calibration.CALIBRATION_SECONDS:.0f} s "
-            f"at {dma_calibration.CALIBRATION_VOLTAGE_V} V: "
+            "without transmitting: "
             f"{budget.format_bytes(plan.rf_ensemble_bytes)} "
             f"ensembles asking for {budget.format_bytes(plan.rf_rate_bytes_s)}/s.",
         )

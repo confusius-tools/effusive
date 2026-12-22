@@ -1,10 +1,10 @@
 """Measure the DMA link that moves the RF from the Verasonics hardware to the host.
 
-The calibration runs a sequence that asks for more RF than the link carries, at the
-lowest transmit voltage. The hardware then starts each ensemble only once the link has freed a
-buffer, so the time tags of the ensembles give the rate the link sustains. The live
-acquisition already publishes the frame counter and the time tag of each ensemble, so
-the measurement needs nothing else from MATLAB.
+The calibration runs a sequence that asks for more RF than the link carries, with every
+element's transmit apodization at zero and without EchoFrame, so nothing is transmitted
+and the GPU plays no part. The hardware then starts each ensemble only once the link has
+freed a buffer, so the time tags of the ensembles give the rate the link sustains. The
+acquisition publishes the frame counter and the time tag of each ensemble as usual.
 """
 
 from __future__ import annotations
@@ -23,7 +23,8 @@ CALIBRATION_ENSEMBLE_BYTES = 2**30
 """RF per ensemble, a transfer as large as in a real acquisition [bytes]."""
 
 CALIBRATION_VOLTAGE_V = 1.6
-"""Transmit voltage of the calibration, the lowest the Vantage allows [V]."""
+"""Transmit voltage of the calibration, the lowest the Vantage allows [V]. Nothing is
+transmitted: this only bounds the power should a transmit ever slip through."""
 
 CALIBRATION_SECONDS = 20.0
 """How long the calibration acquires after its first frame [s]."""

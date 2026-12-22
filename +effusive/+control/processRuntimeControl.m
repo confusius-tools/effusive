@@ -19,6 +19,7 @@ function processRuntimeControl()
 %   rfSnapshotRequested set here on the first frame with data after show_rf is raised.
 % - `ExperimentSpec` (struct): needed by effusive.echoframe.configureEchoFrameStorageSpecs on storage re-init.
 % - `storageConfigApplied` (struct): last applied storage configuration.
+% - `dmaCheck` (logical): when true, only a stop is honoured.
 % - `StorageSpec` (struct): EchoFrame storage specification.
 % - `svdUpdateFlag` (logical): guard against re-arming SVD on same frame.
 % - `svdNoiseUpdateFlag` (logical): the same guard for the SVD noise threshold.
@@ -190,6 +191,15 @@ function processRuntimeControl()
         end
         effusive.util.logMessage('vsExit received; stopping VSX.');
         assignin('base', 'vsExit', 1);
+        FrameRuntimeState.t_control_s = toc(tControl);
+        assignin('base', 'FrameRuntimeState', FrameRuntimeState);
+        return;
+    end
+
+    % --- DMA check: honour only a stop ---
+    % A TX aperture would transmit again, and saving, SVD, crop and z-stacks need
+    % EchoFrame, which the check does not start.
+    if evalin('base', 'dmaCheck')
         FrameRuntimeState.t_control_s = toc(tControl);
         assignin('base', 'FrameRuntimeState', FrameRuntimeState);
         return;

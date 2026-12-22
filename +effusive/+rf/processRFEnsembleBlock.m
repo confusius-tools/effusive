@@ -29,6 +29,7 @@ function processRFEnsembleBlock(RF)
 % - `TransmitSpec` (struct): transmit spec; read in re-init branches.
 % - `ProbeSpec` (struct): probe spec; read in re-init branches.
 % - `storageConfigApplied` (struct): determines re-init path in branches.
+% - `dmaCheck` (logical): only time the ensemble; EchoFrame is not started.
 % - `FrameRuntimeState` (struct): read for timing fields; written back.
 %
 % Base workspace variables (written):
@@ -39,10 +40,15 @@ function processRFEnsembleBlock(RF)
 % - `FrameRuntimeState`: updated every frame with processing results and
 %   timing fields.
 
-    persistent isVDAS
+    persistent isVDAS dmaCheck blankImage
 
     if isempty(isVDAS)
         isVDAS = logical(evalin('base', 'VDAS'));
+        dmaCheck = logical(evalin('base', 'dmaCheck'));
+        if dmaCheck
+            ReconSpec = evalin('base', 'ReconSpec');
+            blankImage = zeros(numel(ReconSpec.zAxis), numel(ReconSpec.xAxis), 'single');
+        end
     end
 
     % Measure VSX inter-frame wait (time since previous publishProcessedFrame).
@@ -52,6 +58,16 @@ function processRFEnsembleBlock(RF)
     end
     FrameRuntimeState.t_frame_start_tic = tic;
     FrameRuntimeState.frameReady = false;
+
+    if dmaCheck
+        % Only the ensemble's time tag matters: the images stay blank.
+        FrameRuntimeState = cfPopulateFrame(FrameRuntimeState, RF, blankImage, blankImage, isVDAS);
+        FrameRuntimeState.t_echoframe_s = 0;
+        FrameRuntimeState.t_time_tag_s = 0;
+        FrameRuntimeState.t_process_s = toc(FrameRuntimeState.t_frame_start_tic);
+        assignin('base', 'FrameRuntimeState', FrameRuntimeState);
+        return
+    end
 
     ExperimentSpec       = evalin('base', 'ExperimentSpec');
     storeEchoFrameOutput = evalin('base', 'storeEchoFrameOutput');

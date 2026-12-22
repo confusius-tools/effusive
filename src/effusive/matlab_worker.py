@@ -34,6 +34,8 @@ JSON config keys (all optional, defaults shown):
 - `probeHasIdChip`: Whether the connected probe reports the ID of its model.
   Default: true unless the probe is in `system.probes_without_id_chip`.
 - `transmitFrequency`: Transmit frequency [MHz]. Default: probe-specific.
+- `dmaCheck`: Run the sequence only to time the DMA link: nothing is transmitted and
+  EchoFrame is not started. Default: false.
 - `storagePath`: Root directory for per-session output folders. Required:
   empty by default, and the viewer refuses to start acquisition until it is set.
 - `sessionId`: Session identifier shared across the viewer log, VSX MAT file,
@@ -140,6 +142,7 @@ def _defaults_from_config(probe_name: str | None = None) -> dict:
         "probeHasIdChip": (probe_name or default_cfg.system.default_probe)
         not in default_cfg.system.probes_without_id_chip,
         "transmitFrequency": probe.transmit_frequency_mhz,
+        "dmaCheck": False,
         "storagePath": default_cfg.system.storage_path,
         "sessionId": "",
         "bidsSubject": default_cfg.bids.subject,
@@ -318,6 +321,7 @@ def main(cfg: dict) -> None:
     eng.workspace["probeName"] = cfg["probeName"]
     eng.workspace["probeHasIdChip"] = bool(cfg["probeHasIdChip"])
     eng.workspace["transmitFrequency"] = float(cfg["transmitFrequency"])
+    eng.workspace["dmaCheck"] = bool(cfg["dmaCheck"])
     eng.workspace["storagePath"] = cfg["storagePath"]
     eng.workspace["sessionId"] = cfg["sessionId"]
     eng.workspace["bidsSubject"] = str(cfg.get("bidsSubject", "")).strip()
