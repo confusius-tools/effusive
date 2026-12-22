@@ -1,4 +1,4 @@
-name: Publish Python package
+name: Publish to PyPI
 
 # PyPI trusts this workflow by its file name: keep it `pypi.yml`.
 on:
