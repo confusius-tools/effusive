@@ -55,7 +55,12 @@ end
     assignin('base', 'Trans', Trans)
     for n = 1:ReceiveSpec.nTransmissions
         TX(n).Steer = [(startAngleDop + (n-1)*dthetaDop), 0.0];
-        TX(n).Delay = computeTXDelays(TX(n));
+        % computeTXDelays leaves the elements that do not transmit at zero. A TX
+        % aperture widened while running would fire them off the plane wave, so
+        % the delays are computed on every element.
+        fullAperture = TX(n);
+        fullAperture.Apod(:) = 1;
+        TX(n).Delay = computeTXDelays(fullAperture);
     end
     evalin('base', 'clear Resource Trans');
 end

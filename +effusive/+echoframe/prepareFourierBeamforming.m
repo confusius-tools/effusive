@@ -129,7 +129,13 @@ function ReconSpec = prepareFourierBeamforming(ProbeSpec, TransmitSpec, ReceiveS
     ReconSpec.frequencyAxis = single(frequencyAxis);
 
     transmitDelays = TransmitSpec.transmitDelays(:, 1, :) * 2 * pi;
-    delayAx = median(diff(transmitDelays(find(TransmitSpec.apodization), :))); %#ok<FNDSB>
+    active = find(TransmitSpec.apodization);
+    if numel(active) < 2
+        % No plane wave to fit: use every element, so the delays stay finite
+        % (BrainEchoLab/EchoFrame#43).
+        active = 1:size(transmitDelays, 1);
+    end
+    delayAx = median(diff(transmitDelays(active, :)));
     middleElementReal = floor(ProbeSpec.nElementsX / 2);
     middleElementRf = floor(ReceiveSpec.nChannels / 2);
     delayB = transmitDelays(middleElementReal, :) - double(middleElementRf) * delayAx;

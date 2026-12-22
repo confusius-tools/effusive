@@ -1,5 +1,5 @@
 classdef ReconstructionGridTest < matlab.unittest.TestCase
-% Tests the depth axis of the Fourier reconstruction grid.
+% Tests the Fourier reconstruction grid and plane-wave delays.
 %
 % Run from the repository root with
 %
@@ -16,6 +16,23 @@ classdef ReconstructionGridTest < matlab.unittest.TestCase
                 testCase.verifyEqual(ReconSpec.zAxis(1), startDepthMm, 'AbsTol', 1e-12);
                 testCase.verifyEqual(ReconSpec.zAxis(end), ReceiveSpec.actualEndDepthMm, ...
                     'AbsTol', 1e-12);
+            end
+        end
+
+        function planewaveDelaysNeedNoTransmittingElement(testCase)
+            % The delays are given on every element, so the fit does not change.
+            ReceiveSpec = effusive.sequences.configureReceiveSpec( ...
+                128, 128, 15.625, 0, 1540, 'BS100BW', 100, 0, ...
+                12, 3, 100, 84, 1, nan(1, 8), 4);
+            [~, ~, full] = effusive.echoframe.initializeImageReconstruction( ...
+                testCase.probe(), testCase.transmit(), ReceiveSpec, testCase.recon());
+            for active = [0, 1]
+                TransmitSpec = testCase.transmit();
+                TransmitSpec.apodization = [ones(active, 1); zeros(128 - active, 1)];
+                [~, ~, ReconSpec] = effusive.echoframe.initializeImageReconstruction( ...
+                    testCase.probe(), TransmitSpec, ReceiveSpec, testCase.recon());
+                testCase.verifyEqual(ReconSpec.planewaveDelays, full.planewaveDelays, ...
+                    'RelTol', 1e-6);
             end
         end
     end
