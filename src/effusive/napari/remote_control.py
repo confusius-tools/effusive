@@ -422,6 +422,38 @@ def _run(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, Any]:
     return _status(widget, {})
 
 
+def _measure_dma(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, Any]:
+    """Measure the DMA link, as the Measure button of the System panel does.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget that owns the run state.
+    params : dict
+        Unused; `measure_dma` takes no parameter.
+
+    Returns
+    -------
+    dict
+        The status right after the start. The measurement stops by itself after
+        about 20 s: `wait state=idle`, then `log` gives the rate.
+
+    Raises
+    ------
+    RemoteError
+        If Effusive is not idle, simulates, or refuses the measurement; the error
+        gives the console's reason.
+    """
+    if widget._run_button_state != "ready":
+        raise RemoteError(f"Effusive is already {_state(widget)}.")
+    if widget._config.system.simulate_mode:
+        raise RemoteError("Turn simulation off to measure the DMA link.")
+    widget.measure_dma_link()
+    if widget._run_button_state == "ready":
+        raise RemoteError(_last_console_line(widget))
+    return _status(widget, {})
+
+
 def _stop(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, Any]:
     """Stop the acquisition, as the stop button does.
 
@@ -904,6 +936,10 @@ COMMANDS: dict[str, tuple[Handler, str]] = {
     "set": (_set, "Change parameters: name=value ..., in the unit of the name."),
     "run": (_run, "Start the acquisition. Follow with wait state=running."),
     "stop": (_stop, "Stop the acquisition. confirm=true while recording."),
+    "measure_dma": (
+        _measure_dma,
+        "Measure the DMA link for 20 s, transmitting nothing.",
+    ),
     "pause": (lambda widget, params: _pause(widget, True), "Pause the acquisition."),
     "resume": (lambda widget, params: _pause(widget, False), "Resume it."),
     "wait": (_wait, "Answer once state=... is reached, or after timeout_s."),
