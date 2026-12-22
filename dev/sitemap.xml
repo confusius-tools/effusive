@@ -4,72 +4,6 @@
         <loc>https://confusius.tools/effusive/dev/</loc>
       </url>
       <url>
-        <loc>https://confusius.tools/effusive/dev/api/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/gui/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/motor/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/probes/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/python/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/python/cli/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/python/client/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/python/config/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/python/matlab_worker/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/python/motor_controller/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/python/remote_control/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/python/shared_memory/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/rf/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/sequences/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/utilities/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/api/vantage/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/architecture/event-timeline/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/architecture/hardware-test-plan/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/architecture/overview/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/architecture/roadmap/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/architecture/runtime-control/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/architecture/shared-memory/</loc>
-      </url>
-      <url>
         <loc>https://confusius.tools/effusive/dev/citing/</loc>
       </url>
       <url>
@@ -77,38 +11,5 @@
       </url>
       <url>
         <loc>https://confusius.tools/effusive/dev/includes/abbreviations/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/markdown/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/user-guide/configuration/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/user-guide/confusius/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/user-guide/controls/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/user-guide/experiment-control/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/user-guide/first-acquisition/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/user-guide/getting-started/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/user-guide/installation/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/user-guide/recording/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/user-guide/troubleshooting/</loc>
-      </url>
-      <url>
-        <loc>https://confusius.tools/effusive/dev/user-guide/z-stacks/</loc>
       </url>
 </urlset>
