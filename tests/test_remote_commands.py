@@ -1,4 +1,4 @@
-"""Tests for the remote command that measures the DMA link."""
+"""Tests for remote commands that need no real widget."""
 
 from __future__ import annotations
 
@@ -41,3 +41,34 @@ def test_a_refused_start_gives_the_console_reason() -> None:
     ):
         MEASURE_DMA(widget, {})
     widget.measure_dma_link.assert_called_once()
+
+
+QUIT = remote_control.COMMANDS["quit"][0]
+
+
+def _recording_widget(recording: bool) -> SimpleNamespace:
+    """Return a widget that records or not."""
+    return SimpleNamespace(
+        _save_active=recording,
+        _record_button=MagicMock(isChecked=lambda: recording),
+        viewer=MagicMock(),
+    )
+
+
+def test_quit_closes_the_viewer_after_the_reply() -> None:
+    """The viewer closes from the event loop, once the reply is on its way."""
+    widget = _recording_widget(False)
+    with patch.object(remote_control.QTimer, "singleShot") as single_shot:
+        assert QUIT(widget, {}) == {"state": "closing"}
+    single_shot.assert_called_once_with(0, widget.viewer.close)
+
+
+def test_quit_while_recording_needs_confirm() -> None:
+    """Quitting ends a recording only when asked to."""
+    widget = _recording_widget(True)
+    with patch.object(remote_control.QTimer, "singleShot") as single_shot:
+        with pytest.raises(remote_control.RemoteError, match="confirm=true"):
+            QUIT(widget, {})
+        single_shot.assert_not_called()
+        QUIT(widget, {"confirm": True})
+    single_shot.assert_called_once()

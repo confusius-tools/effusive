@@ -454,6 +454,37 @@ def _measure_dma(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, 
     return _status(widget, {})
 
 
+def _quit(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, Any]:
+    """Close Effusive, as the close button of the window does.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget whose viewer closes.
+    params : dict
+        `confirm`: must be true to quit while recording, which ends the
+        recording.
+
+    Returns
+    -------
+    dict
+        `closing`. A running acquisition stops first, as on a close.
+
+    Raises
+    ------
+    RemoteError
+        If Effusive records and `confirm` is not true.
+    """
+    recording = widget._save_active or widget._record_button.isChecked()
+    if recording and params.get("confirm") is not True:
+        raise RemoteError(
+            "Quitting now ends the current recording. Send confirm=true to quit anyway."
+        )
+    # Once the reply is sent: closing ends the event loop that sends it.
+    QTimer.singleShot(0, widget.viewer.close)
+    return {"state": "closing"}
+
+
 def _stop(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, Any]:
     """Stop the acquisition, as the stop button does.
 
@@ -951,6 +982,7 @@ COMMANDS: dict[str, tuple[Handler, str]] = {
     "stack_abort": (_stack_abort, "Abort the running z-stack."),
     "snapshot": (_snapshot, "Save the images shown (.npy) and the canvas (.png)."),
     "log": (_log, "Last lines of the console: lines=50."),
+    "quit": (_quit, "Close Effusive. confirm=true while recording."),
 }
 
 
