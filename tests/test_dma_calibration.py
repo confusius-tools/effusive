@@ -51,6 +51,9 @@ class MeasureBandwidthTests(unittest.TestCase):
         self.assertEqual(result.verdict, "measured")
         assert result.bandwidth_bytes_s is not None
         self.assertAlmostEqual(result.bandwidth_bytes_s / GIB, 4.95, places=2)
+        self.assertIn("36 ensembles", result.message)
+        self.assertIn("333.0 ms each, 301.5 ms nominal", result.message)
+        self.assertIn("waiting 94 ms", result.message)
 
     def test_missed_frames_do_not_change_the_rate(self) -> None:
         every = measure_bandwidth(_samples(0.333, 94.0), GIB, 0.3)

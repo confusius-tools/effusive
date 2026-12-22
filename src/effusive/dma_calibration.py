@@ -183,22 +183,31 @@ def measure_bandwidth(
         )
     bandwidth = rf_bytes / period_s
     rate = f"{bandwidth / 2**30:.2f} GiB/s"
+    wait_s = sorted(s.wait_ms for s in kept)[len(kept) // 2] / 1e3
+    detail = (
+        f" ({last.frame - first.frame} ensembles of "
+        f"{budget.format_bytes(rf_bytes)} from #{first.frame} in "
+        f"{last.time_s - first.time_s:.3f} s: {period_s * 1e3:.1f} ms each, "
+        f"{nominal_period_s * 1e3:.1f} ms nominal, MATLAB waiting "
+        f"{wait_s * 1e3:.0f} ms for each.)"
+    )
     if period_s < SLOWED_FRACTION * nominal_period_s:
         return DmaMeasurement(
             "link_faster",
             bandwidth,
             f"The DMA link carried all the measurement asked for: at least {rate}. "
-            "The setting was not changed.",
+            "The setting was not changed." + detail,
         )
-    wait_s = sorted(s.wait_ms for s in kept)[len(kept) // 2] / 1e3
     if wait_s < WAIT_FRACTION * period_s:
         return DmaMeasurement(
             "gpu_bound",
             bandwidth,
             f"Processing, not the DMA link, set the pace: the link carries at least "
-            f"{rate}. The setting was not changed.",
+            f"{rate}. The setting was not changed." + detail,
         )
-    return DmaMeasurement("measured", bandwidth, f"The DMA link carries {rate}.")
+    return DmaMeasurement(
+        "measured", bandwidth, f"The DMA link carries {rate}." + detail
+    )
 
 
 def round_down_gib_s(bandwidth_bytes_s: float) -> float:
