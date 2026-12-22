@@ -5,7 +5,7 @@ from __future__ import annotations
 import dataclasses
 import datetime
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from napari.utils.notifications import show_info, show_warning
 
@@ -31,12 +31,15 @@ class MeasurementRun:
         Ensembles read so far.
     started_s : float, optional
         Monotonic time of the first ensemble read [s].
+    hidden_layer : napari.layers.Layer, optional
+        Crop ROI layer hidden during the measurement, shown again after it.
     """
 
     rf_bytes: int
     nominal_period_s: float
     samples: list[dma_calibration.DmaSample] = dataclasses.field(default_factory=list)
     started_s: float | None = None
+    hidden_layer: Any = None
 
 
 def _log(widget: "EffusiveWidget", message: str) -> None:
@@ -118,6 +121,11 @@ def start_measurement(
     if widget._run_button_state != "running":
         widget._dma_measurement = None
     else:
+        # The crop ROI belongs to the image of the run, not to the DMA check's.
+        crop_layer = widget._crop_layer
+        if crop_layer is not None and crop_layer.visible:
+            crop_layer.visible = False
+            widget._dma_measurement.hidden_layer = crop_layer
         # After the start, which opens the run's log file.
         _log(
             widget,
@@ -172,6 +180,8 @@ def finish_measurement(widget: "EffusiveWidget") -> None:
     if run is None:
         return
     widget._dma_measurement = None
+    if run.hidden_layer is not None:
+        run.hidden_layer.visible = True
     result = dma_calibration.measure_bandwidth(
         run.samples, run.rf_bytes, run.nominal_period_s
     )

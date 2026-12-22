@@ -32,3 +32,19 @@ def test_the_result_reaches_the_log_file(tmp_path: Path) -> None:
     assert widget._dma_measurement is None
     warning.assert_called_once()
     assert warning.call_args.args[0] in log_path.read_text()
+
+
+def test_the_crop_roi_is_shown_again_after_the_measurement() -> None:
+    """The crop ROI hidden for the DMA check comes back when it ends."""
+    layer = SimpleNamespace(visible=False)
+    widget = SimpleNamespace(
+        _dma_measurement=dma_link.MeasurementRun(
+            rf_bytes=2**30, nominal_period_s=0.1, hidden_layer=layer
+        ),
+        _log_queue=queue.Queue(),
+        _log_file=None,
+        _system_panel=MagicMock(),
+    )
+    with patch.object(dma_link, "show_warning"):
+        dma_link.finish_measurement(widget)
+    assert layer.visible
