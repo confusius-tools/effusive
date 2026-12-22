@@ -75,7 +75,11 @@ class SystemPanel(QWidget):
             "Start MATLAB worker with Verasonics simulation enabled."
         )
         self._simulate_checkbox.toggled.connect(self._on_simulate_mode_changed)
-        layout.addWidget(self._simulate_checkbox)
+        startup_group = QGroupBox("Startup options")
+        startup_layout = QVBoxLayout(startup_group)
+        startup_layout.setContentsMargins(8, 12, 8, 8)
+        startup_layout.addWidget(self._simulate_checkbox)
+        layout.addWidget(startup_group)
 
         paths_group = QGroupBox("System paths")
         paths_form = QFormLayout(paths_group)
