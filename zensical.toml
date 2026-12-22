@@ -19,46 +19,6 @@ extra_javascript = [
 ]
 nav = [
     { "Home" = "index.md" },
-    { "User Guide" = [
-        { "Getting Started" = "user-guide/getting-started.md" },
-        { "Installation" = "user-guide/installation.md" },
-        { "Configuration" = "user-guide/configuration.md" },
-        { "First Acquisition" = "user-guide/first-acquisition.md" },
-        { "Using the Controls" = "user-guide/controls.md" },
-        { "Recording and Storage" = "user-guide/recording.md" },
-        { "Experiment Control" = "user-guide/experiment-control.md" },
-        { "Z-Stacks" = "user-guide/z-stacks.md" },
-        { "From EffUSIve to ConfUSIus" = "user-guide/confusius.md" },
-        { "Troubleshooting" = "user-guide/troubleshooting.md" },
-    ]},
-    { "Architecture" = [
-        { "Overview" = "architecture/overview.md" },
-        { "Event Timeline" = "architecture/event-timeline.md" },
-        { "Shared Memory Protocol" = "architecture/shared-memory.md" },
-        { "Runtime Control" = "architecture/runtime-control.md" },
-        { "Acquisition Roadmap" = "architecture/roadmap.md" },
-        { "Hardware Test Plan" = "architecture/hardware-test-plan.md" },
-    ]},
-    { "MATLAB API" = [
-        { "Overview" = "api/index.md" },
-        { "Sequences" = "api/sequences.md" },
-        { "Vantage" = "api/vantage.md" },
-        { "Probes" = "api/probes.md" },
-        { "RF" = "api/rf.md" },
-        { "Utilities" = "api/utilities.md" },
-        { "Motor Control" = "api/motor.md" },
-        { "GUI" = "api/gui.md" },
-    ]},
-    { "Python API" = [
-        { "Overview" = "api/python/index.md" },
-        { "Configuration" = "api/python/config.md" },
-        { "Shared Memory" = "api/python/shared_memory.md" },
-        { "CLI" = "api/python/cli.md" },
-        { "MATLAB Worker" = "api/python/matlab_worker.md" },
-        { "Motor Controller" = "api/python/motor_controller.md" },
-        { "Remote Control Client" = "api/python/client.md" },
-        { "Remote Control Server" = "api/python/remote_control.md" },
-    ]},
     { "Community" = "contributing.md" },
     { "Citing" = "citing.md" },
 ]
@@ -77,6 +37,10 @@ name = "EffUSIve on PyPI"
 icon = "fontawesome/brands/discord"
 link = "https://discord.gg/mZd87tgmy2"
 name = "Functional Ultrasound Imaging on Discord"
+
+[project.extra.analytics]
+provider = "google"
+property = "G-6ES5WY0S10"
 
 [project.validation]
 unresolved_references = false
@@ -98,10 +62,9 @@ features = [
     "search.highlight",
     "content.code.copy",
     "content.code.annotate",
-    "content.action.edit",
-    "content.action.view",
     "content.tooltips",
-    "content.footnote.tooltips"
+    "content.footnote.tooltips",
+    "content.action.copy",
 ]
 
 [project.theme.icon]

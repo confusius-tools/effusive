@@ -1,9 +1,39 @@
+---
+hide:
+    - navigation
+icon: lucide/quote
+---
+
 # Citing EffUSIve
 
-If you use EffUSIve in your research, use the citation metadata in
+EffUSIve does not yet have its own publication. If you use EffUSIve in your research,
+please cite the software:
+
+> Le Meur-Diebolt, S., Florescu, S., Krumin, M., Demi, A., Landemard, A., Bimbard, C.,
+> Carandini, M., & Kruizinga, P. (2026). EffUSIve. *Zenodo*.
+> https://doi.org/10.5281/zenodo.22555686
+
+Or in BibTeX format:
+
+```bibtex
+@software{effusive,
+  title = {EffUSIve},
+  author = {Le Meur-Diebolt, Samuel and Florescu, Stefanos and Krumin, Michael and
+            Demi, Arber and Landemard, Agnès and Bimbard, Célian and
+            Carandini, Matteo and Kruizinga, Pieter},
+  year = {2026},
+  publisher = {Zenodo},
+  doi = {10.5281/zenodo.22555686},
+  url = {https://doi.org/10.5281/zenodo.22555686}
+}
+```
+
+The same metadata is in
 [`CITATION.cff`](https://github.com/confusius-tools/effusive/blob/main/CITATION.cff).
 
-The project DOI is [10.5281/zenodo.22555686](https://doi.org/10.5281/zenodo.22555686).
+---
 
-!!! info "Documentation under construction"
-    This documentation is currently being built. Formatted citation examples will be added here.
+## Third-Party Software
+
+EffUSIve builds on [EchoFrame](https://github.com/BrainEchoLab/EchoFrame) for
+beamforming and acquisition. Please consider citing it as its authors ask.

@@ -126,6 +126,6 @@ and command handling in focused sibling modules.
   Publishing. If a run was cancelled, re-run it, then the publish run. Dispatching the
   workflow on a branch is a dry run. Write the GitHub release notes separately.
 - Tag the `effusive` branch of the `sdiebolt/EchoFrame` fork as `effusive-VERSION` and
-  update the tag named in the README, the configuration guide and the MEX check in
+  update the tag named in the README and the MEX check in
   `+effusive/+napari/setup.m`, until upstream EchoFrame has what effusive needs.
 - Never move published tags or replace published artifacts.

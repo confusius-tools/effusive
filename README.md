@@ -1,4 +1,4 @@
-[![PyPI version](https://img.shields.io/pypi/v/effusive?style=flat-square&color=ffd33d&label=PyPI)](https://pypi.org/project/effusive/)
+[![PyPI version](https://img.shields.io/pypi/v/effusive?style=flat-square&color=d93a54&label=PyPI)](https://pypi.org/project/effusive/)
 [![Python versions](https://img.shields.io/pypi/pyversions/effusive?style=flat-square&color=0099e5&logo=python&logoColor=white)](https://pypi.org/project/effusive/)
 [![License](https://img.shields.io/github/license/confusius-tools/effusive?style=flat-square&color=3ad9a4)](https://github.com/confusius-tools/effusive/blob/main/LICENSE)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.22555686-8b7ff7?style=flat-square)](https://doi.org/10.5281/zenodo.22555686)
@@ -18,14 +18,18 @@ recording fUSI data. EffUSIve builds on
 [EchoFrame](https://github.com/BrainEchoLab/EchoFrame) for high-performance ultrasound
 beamforming and acquisition.
 
-## Documentation
-
-The [EffUSIve documentation](https://confusius.tools/effusive/) is currently being
-built. Architecture and API references are available; operator guides and interface
-walkthroughs are marked as under construction.
-
 For post-acquisition exploration and analysis, see the companion project
 [ConfUSIus](https://confusius.tools/).
+
+## Features
+
+- **Live Viewing**: Watch B-mode and power Doppler images in napari while you set up
+  and run an acquisition.
+- **Recording and Storage**: Record your data and organize it with BIDS-like names and
+  metadata.
+- **Experiment Control**: Drive a running EffUSIve from a script, an agent or a
+  terminal.
+- **Z-Stacks**: Acquire a stack of slices with motor control and export it to NIfTI.
 
 ## Requirements
 
@@ -38,7 +42,7 @@ For post-acquisition exploration and analysis, see the companion project
   RF time-tag check and fixes that are still open upstream (EchoFrame PRs #18, #32, #39
   and #41), and refuses to start with a MEX that lacks the check.
 
-## Run
+## Quick Start
 
 On Windows, start the terminal as administrator: storage needs it, and effusive
 refuses to start without it.
@@ -64,8 +68,27 @@ Defaults ship in `src/effusive/default_config.toml`. User settings persist in
 Config covers probe defaults, acquisition settings, storage path,
 simulate mode, z-stack defaults, BIDS-like metadata, and the last crop ROI.
 
-See [the configuration guide](https://confusius.tools/effusive/user-guide/configuration/)
-for more about system paths and saved settings.
+The [documentation](https://confusius.tools/effusive/) is being rewritten; until its
+user guide is back, this README is the reference.
+
+## Citing EffUSIve
+
+If you use EffUSIve in your research, please cite the software:
+
+> Le Meur-Diebolt, S., Florescu, S., Krumin, M., Demi, A., Landemard, A., Bimbard, C.,
+> Carandini, M., & Kruizinga, P. (2026). EffUSIve. *Zenodo*.
+> https://doi.org/10.5281/zenodo.22555686
+
+The same metadata is in [`CITATION.cff`](CITATION.cff).
+
+## Development
+
+```bash
+uv sync            # Install dependencies (needs MATLAB R2024a).
+just test          # Run tests.
+just pre-commit    # Run linting, formatting, type and docstring checks.
+just docs          # Build the documentation.
+```
 
 ## License
 
