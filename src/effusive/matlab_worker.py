@@ -74,6 +74,7 @@ import sys
 import warnings
 from multiprocessing import resource_tracker, shared_memory
 from pathlib import Path
+from typing import Any
 
 from effusive import bids, txrx_timing
 from effusive import config as cf_config
@@ -182,6 +183,46 @@ def _safe_unregister_shared_memory(name: str) -> None:
         resource_tracker.unregister(name, "shared_memory")
     except Exception:
         pass
+
+
+def stop_requested(name: str) -> bool:
+    """Return whether the viewer has asked to stop before VSX reads its commands.
+
+    Parameters
+    ----------
+    name : str
+        Name of the command shared memory segment.
+
+    Returns
+    -------
+    bool
+        True if the segment's vsExit flag is set. False if it cannot be read.
+    """
+    try:
+        segment = shared_memory.SharedMemory(name=name, create=False)
+    except (FileNotFoundError, OSError):
+        return False
+    try:
+        buffer = segment.buf
+        return buffer is not None and bool(buffer[0])
+    finally:
+        tracked_name = getattr(segment, "_name", segment.name)
+        segment.close()
+        _safe_unregister_shared_memory(tracked_name)
+
+
+def _quit_if_stop_requested(eng: Any, name: str) -> None:
+    """End the worker cleanly when a stop arrived before VSX started.
+
+    Only VSX's callback reads the command segment, so without this a stop pressed
+    during startup would wait for setup and VSX, and the viewer would kill the
+    worker as VSX began.
+    """
+    if stop_requested(name):
+        print("[worker] Stop requested before VSX started.", flush=True)
+        eng.quit()
+        print("[worker] Done.", flush=True)
+        sys.exit(0)
 
 
 # ---------------------------------------------------------------------------
@@ -300,6 +341,8 @@ def main(cfg: dict) -> None:
         print("[worker] Starting MATLAB engine...", flush=True)
         eng = matlab.engine.start_matlab()
     print("[worker] Engine ready.", flush=True)
+    shared_memory_name_cmd = cfg.get("sharedMemoryNameCmd", SHARED_MEMORY_CMD_NAME)
+    _quit_if_stop_requested(eng, shared_memory_name_cmd)
 
     # -- 3. Add EchoFrame and Effusive MATLAB paths ---------------------------
     ef_mex_root = Path(cfg["echoFrameMexRoot"])
@@ -357,7 +400,6 @@ def main(cfg: dict) -> None:
         "sharedMemoryNameBmode", SHARED_MEMORY_BMODE_NAME
     )
     shared_memory_name_pdi = cfg.get("sharedMemoryNamePdi", SHARED_MEMORY_PDI_NAME)
-    shared_memory_name_cmd = cfg.get("sharedMemoryNameCmd", SHARED_MEMORY_CMD_NAME)
     shared_memory_name_rf = cfg.get("sharedMemoryNameRf", SHARED_MEMORY_RF_NAME)
     shared_memory_name_stack = cfg.get(
         "sharedMemoryNameStack", SHARED_MEMORY_STACK_NAME
@@ -428,6 +470,7 @@ def main(cfg: dict) -> None:
     except Exception as exc:
         print(f"[worker] Could not verify VSX MAT file: {exc}", flush=True)
 
+    _quit_if_stop_requested(eng, shared_memory_name_cmd)
     print("[worker] Starting VSX...", flush=True)
     vsx_failed = False
     try:
