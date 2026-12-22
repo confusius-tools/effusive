@@ -626,6 +626,10 @@ class ShmReader:
         """
         view = np.ndarray((nz, nx), dtype=np.float32, buffer=self._bmode.buf)
         raw = view.copy()
+        if not raw.max() > 0:
+            # No signal, as in the DMA check: relative to its own peak it would be
+            # 0 dB everywhere, the brightest.
+            return np.full((nz, nx), BMODE_CONTRAST_LIMITS[0], dtype=np.float32)
         peak = max(float(raw.max()), _FLOAT32_TINY)
         bmode_db = 20.0 * np.log10(np.maximum(raw, _FLOAT32_TINY) / peak)
         np.clip(bmode_db, *BMODE_CONTRAST_LIMITS, out=bmode_db)
@@ -652,6 +656,9 @@ class ShmReader:
         """
         view = np.ndarray((nz, nx), dtype=np.float32, buffer=self._pdi.buf)
         raw = view.copy()
+        if not raw.max() > 0:
+            # No signal: see `read_bmode`.
+            return np.full((nz, nx), PDI_CONTRAST_LIMITS[0], dtype=np.float32)
         peak = max(float(raw.max()), _FLOAT32_TINY)
         pdi_db = 10.0 * np.log10(np.maximum(raw, _FLOAT32_TINY) / peak)
         np.clip(pdi_db, *PDI_CONTRAST_LIMITS, out=pdi_db)
