@@ -66,6 +66,7 @@ class ReadoutTextTests(unittest.TestCase):
             _viewer_status_key="cf_status_ready",
             _viewer_status_overlay=SimpleNamespace(),
             _sequence_panel=SimpleNamespace(endurance=SimpleNamespace(running=False)),
+            _dma_measurement=None,
         )
         widget._set_viewer_status_overlay = lambda status: (
             EffusiveWidget._set_viewer_status_overlay(widget, status)
@@ -99,6 +100,9 @@ class ReadoutTextTests(unittest.TestCase):
         widget._set_viewer_status_overlay("cf_status_running")
         EffusiveWidget._refresh_idle_status(widget)
         self.assertEqual(widget._viewer_status_overlay.text, "Live view")
+        widget._dma_measurement = object()
+        widget._set_viewer_status_overlay("cf_status_running")
+        self.assertEqual(widget._viewer_status_overlay.text, "DMA check")
 
     def test_messages_cannot_inject_markup(self) -> None:
         finding = budget.Finding("info", "x", "<b>bold</b> & more")

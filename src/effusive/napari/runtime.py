@@ -399,6 +399,8 @@ def handle_timer_tick(widget: "EffusiveWidget") -> None:
     if (
         last_warning is not None
         and time.monotonic() - last_warning < TIMING_WARNING_HOLD_S
+        # The DMA check outruns the link on purpose.
+        and widget._dma_measurement is None
     ):
         info_text += "  ⚠ timeToNextAcq"
     info_text, info_color = integrity.append_to_info(

@@ -391,6 +391,8 @@ class EffusiveWidget(QWidget):
         display_text, color = style_map.get(status, ("Status", "#a8a8b5"))
         if status == "cf_status_ready" and self._sequence_panel.endurance.running:
             display_text, color = "System test", "#6fb7ff"
+        elif status == "cf_status_running" and self._dma_measurement is not None:
+            display_text, color = "DMA check", "#6fb7ff"
         elif status == "cf_status_ready" and self._sequence_panel.budget is not None:
             severity = self._sequence_panel.budget.status
             display_text = preflight.IDLE_LABELS[severity]
