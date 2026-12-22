@@ -42,7 +42,6 @@ RESOURCES_MAX_AGE_S = 3.0
 # The frame-rate controls span the sequencer's shortest period to 1 kHz.
 MIN_PERIOD_US = txrx_timing.MIN_TXRX_PERIOD_US
 MAX_PERIOD_US = 1000
-MAX_DEPTH_MM = 50.0
 
 
 class SequencePanel(QWidget):
@@ -275,7 +274,6 @@ class SequencePanel(QWidget):
             self._spinbox_field(self._sound_speed_spinbox),
         )
 
-        self._max_depth_mm = MAX_DEPTH_MM
         self._update_depth_limits()
         self._freq_slider.valueChanged.connect(lambda *_: self._update_depth_limits())
         self._probe_combo.currentTextChanged.connect(
@@ -591,7 +589,6 @@ class SequencePanel(QWidget):
             self._block_mm,
             sound_speed,
             budget.echo_delay_us(probe_name),
-            MAX_DEPTH_MM,
             self._dma_bandwidth_bytes_s(),
         )
         n_blocks = budget.depth_blocks(self._requested_depth_mm, self._block_mm)

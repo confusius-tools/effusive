@@ -371,23 +371,22 @@ def test_the_depth_cap_keeps_the_receive_window_inside_the_period(
     block = budget.depth_block_mm(frequency, mode, sound_speed)
     delay = budget.echo_delay_us("L22-14v")
     for period_us in range(10, 1001, 3):
-        n_blocks = budget.max_depth_blocks(period_us, block, sound_speed, delay, 50.0)
+        n_blocks = budget.max_depth_blocks(period_us, block, sound_speed, delay)
         window_us = 2 * n_blocks * block * 1e-3 / sound_speed * 1e6 + delay
         # Unless even one block does not fit.
         assert n_blocks == 1 or window_us <= period_us + 1e-6, (period_us, n_blocks)
-        # One block more does not fit, unless the control's ceiling stops it.
-        if (n_blocks + 1) * block <= 50.0:
-            deeper = budget.txrx_timing.min_txrx_period_us(
-                (n_blocks + 1) * block, sound_speed, delay
-            )
-            assert deeper > period_us, (period_us, n_blocks)
+        # One block more does not fit.
+        deeper = budget.txrx_timing.min_txrx_period_us(
+            (n_blocks + 1) * block, sound_speed, delay
+        )
+        assert deeper > period_us, (period_us, n_blocks)
 
 
 @pytest.mark.parametrize("period_us", [20, 67, 100, 250])
 def test_the_depth_cap_keeps_the_rf_inside_the_dma_link(period_us: int) -> None:
     block = budget.depth_block_mm(15.625, "BS100BW", 1510.0)
     link = 6 * 1024**3
-    n_blocks = budget.max_depth_blocks(period_us, block, 1510.0, 0.0, 200.0, link)
+    n_blocks = budget.max_depth_blocks(period_us, block, 1510.0, 0.0, link)
 
     def dma_errors(blocks: int) -> bool:
         inputs = budget.AcquisitionInputs(

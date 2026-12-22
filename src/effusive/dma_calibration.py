@@ -115,9 +115,9 @@ def calibration_inputs(
     sampling_mode = budget.default_sampling_mode(probe_name)
     echo_delay = budget.echo_delay_us(probe_name)
     block_mm = budget.depth_block_mm(frequency_mhz, sampling_mode, sound_speed_m_s)
-    # No ceiling: the depth only has to fill the period.
+    # The depth only has to fill the period.
     n_blocks = budget.max_depth_blocks(
-        CALIBRATION_PERIOD_US, block_mm, sound_speed_m_s, echo_delay, 1e4
+        CALIBRATION_PERIOD_US, block_mm, sound_speed_m_s, echo_delay
     )
     depth_mm = n_blocks * block_mm
     event_bytes = (
