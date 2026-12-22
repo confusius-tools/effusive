@@ -40,17 +40,24 @@ class MeasurementRun:
 
 
 def _log(widget: "EffusiveWidget", message: str) -> None:
-    """Write a viewer line to the console log.
+    """Write a viewer line to the console log and the run's log file.
 
     Parameters
     ----------
     widget : EffusiveWidget
-        Widget that owns the log queue.
+        Widget that owns the log queue and the log file.
     message : str
         Line to write.
     """
     ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
-    widget._log_queue.put(f"[{ts}] [viewer] {message}\n")
+    line = f"[{ts}] [viewer] {message}\n"
+    widget._log_queue.put(line)
+    if widget._log_file is not None:
+        try:
+            widget._log_file.write(line)
+            widget._log_file.flush()
+        except OSError:
+            pass
 
 
 def start_measurement(
@@ -92,13 +99,6 @@ def start_measurement(
     widget._dma_measurement = MeasurementRun(
         rf_bytes=plan.rf_ensemble_bytes, nominal_period_s=plan.ensemble_period_s
     )
-    _log(
-        widget,
-        f"Measuring the DMA link for {dma_calibration.CALIBRATION_SECONDS:.0f} s "
-        f"at {dma_calibration.CALIBRATION_VOLTAGE_V} V: "
-        f"{budget.format_bytes(plan.rf_ensemble_bytes)} "
-        f"ensembles asking for {budget.format_bytes(plan.rf_rate_bytes_s)}/s.",
-    )
     worker_module.start_acquisition(
         widget,
         worker_script,
@@ -116,6 +116,15 @@ def start_measurement(
     )
     if widget._run_button_state != "running":
         widget._dma_measurement = None
+    else:
+        # After the start, which opens the run's log file.
+        _log(
+            widget,
+            f"Measuring the DMA link for {dma_calibration.CALIBRATION_SECONDS:.0f} s "
+            f"at {dma_calibration.CALIBRATION_VOLTAGE_V} V: "
+            f"{budget.format_bytes(plan.rf_ensemble_bytes)} "
+            f"ensembles asking for {budget.format_bytes(plan.rf_rate_bytes_s)}/s.",
+        )
     widget._system_panel.refresh_dma_link()
 
 

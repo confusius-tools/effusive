@@ -81,6 +81,7 @@ def test_stop_and_close_reap_workers(
             _timer=None,
             _log_queue=queue.Queue(),
             _log_file=None,
+            _dma_measurement=None,
             _shared_memory_reader=None,
             _shared_memory_segments=(),
             _set_viewer_status_overlay=Mock(),

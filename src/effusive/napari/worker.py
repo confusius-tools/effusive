@@ -322,6 +322,10 @@ def release_acquisition(widget: EffusiveWidget, *, unlink: bool) -> None:
     if widget._shared_memory_segments:
         shared_memory.close_segments(*widget._shared_memory_segments, unlink=unlink)
         widget._shared_memory_segments = ()
+    # Judged before the log closes, so that its result reaches the run's log file.
+    if widget._dma_measurement is not None:
+        dma_link.finish_measurement(widget)
+        runtime_polling.drain_log(widget)
     if widget._log_file is not None:
         widget._log_file.close()
         widget._log_file = None
@@ -381,7 +385,6 @@ def finish_stop(widget: "EffusiveWidget") -> None:
     crop_helpers.set_crop_layer_editable(widget, True)
     controls.set_crop_button_state(widget, False)
     stack_helpers.refresh_stack_controls(widget)
-    dma_link.finish_measurement(widget)
 
 
 def start_worker_process(
