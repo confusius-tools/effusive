@@ -17,7 +17,12 @@ see `effusive.client`.
 from __future__ import annotations
 
 import ctypes
+import json
+import os
+import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import napari
 from qtpy.QtWidgets import QApplication
@@ -27,29 +32,64 @@ from effusive import config as cf_config
 from effusive.napari import worker as worker_module
 from effusive.napari.plugin import make_main_widget
 
+ENVIRONMENT_FLAG = "--restore-environment"
 
-def require_windows_administrator() -> None:
-    """Refuse to go on in a Windows session without administrator rights.
+
+def ensure_windows_administrator() -> None:
+    """Restart Effusive as administrator on Windows when it is not elevated.
 
     EchoFrame's storage needs `SeManageVolumePrivilege` to preallocate files, which
     only an elevated session holds. Without it, the first write throws inside the MEX
-    and MATLAB dies with `std::terminate()` instead of a readable error.
+    and MATLAB dies with `std::terminate()` instead of a readable error. Windows asks
+    for consent, then the elevated copy opens in its own console and this one exits.
+    Windows gives the elevated copy a fresh environment, so this one's is passed on
+    in a file: MATLAB needs the venv on `PATH` to find Python, and EchoFrame the
+    CUDA libraries.
 
     Raises
     ------
     SystemExit
-        On Windows, when the process is not elevated.
+        On Windows, when the process is not elevated: with status 0 once the elevated
+        copy has started, or with an error when the user declines.
     """
     if sys.platform != "win32":
         return
     # shortcut: tests elevation, not the privilege itself; a non-administrator granted
     # SeManageVolumePrivilege by policy is refused too. Query the token if that happens.
-    if not ctypes.windll.shell32.IsUserAnAdmin():
-        raise SystemExit(
-            "Effusive could not start: run it from a terminal opened as administrator. "
-            "Storage needs administrator rights on Windows, and without them MATLAB "
-            "crashes at the first write."
-        )
+    if ctypes.windll.shell32.IsUserAnAdmin():
+        return
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as file:
+        json.dump(dict(os.environ), file)
+    arguments = subprocess.list2cmdline(
+        ["-m", "effusive.cli", ENVIRONMENT_FLAG, file.name, *sys.argv[1:]]
+    )
+    # ShellExecuteW returns a value above 32 on success; "runas" shows the UAC prompt.
+    # https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shellexecutew
+    result = ctypes.windll.shell32.ShellExecuteW(
+        None, "runas", sys.executable, arguments, str(Path.cwd()), 1
+    )
+    if result > 32:
+        raise SystemExit(0)
+    Path(file.name).unlink()
+    raise SystemExit(
+        "Effusive could not start: it needs administrator rights on Windows, and the "
+        "request was declined. Storage needs them, and without them MATLAB crashes at "
+        "the first write."
+    )
+
+
+def restore_environment() -> None:
+    """Take on the environment the non-elevated copy passed on, if it did.
+
+    See `ensure_windows_administrator`. The file is deleted once read, and the flag
+    and its path are removed from `sys.argv`.
+    """
+    if sys.argv[1:2] != [ENVIRONMENT_FLAG]:
+        return
+    path = Path(sys.argv[2])
+    os.environ.update(json.loads(path.read_text()))
+    path.unlink()
+    del sys.argv[1:3]
 
 
 def main() -> None:
@@ -58,13 +98,15 @@ def main() -> None:
     Raises
     ------
     SystemExit
-        If the session lacks administrator rights on Windows, or the saved
-        configuration contains unsupported settings. With `ctl`, always, with
+        If the session lacks administrator rights on Windows (once restarted
+        elevated, or when that is declined), or the saved configuration contains
+        unsupported settings. With `ctl`, always, with
         the status of the command.
     """
+    restore_environment()
     if sys.argv[1:2] == ["ctl"]:
         raise SystemExit(client.main(sys.argv[2:]))
-    require_windows_administrator()
+    ensure_windows_administrator()
     viewer = napari.Viewer(title="Effusive")
     try:
         widget = make_main_widget(viewer)

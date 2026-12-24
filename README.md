@@ -44,8 +44,8 @@ For post-acquisition exploration and analysis, see the companion project
 
 ## Quick Start
 
-On Windows, start the terminal as administrator: storage needs it, and effusive
-refuses to start without it.
+On Windows, effusive needs administrator rights for storage. Started from a normal
+terminal, it asks for them and reopens as administrator in a new console.
 
 ```bash
 uv run effusive
