@@ -29,10 +29,19 @@ from qtpy.QtWidgets import QApplication
 
 from effusive import client
 from effusive import config as cf_config
+from effusive.napari import remote_control
 from effusive.napari import worker as worker_module
 from effusive.napari.plugin import make_main_widget
 
 ENVIRONMENT_FLAG = "--restore-environment"
+USAGE = """usage: effusive [-h]
+       effusive ctl [--port=N] <command> [name=value ...]
+
+effusive       Open the Effusive window. Takes no option: settings are made in the
+               window and kept between sessions.
+effusive ctl   Send one command to an Effusive window that is already running, to
+               drive it from a script or an agent. `effusive ctl --help` lists the
+               commands."""
 
 
 def ensure_windows_administrator() -> None:
@@ -104,7 +113,13 @@ def main() -> None:
         the status of the command.
     """
     restore_environment()
+    if sys.argv[1:2] in (["--help"], ["-h"]):
+        print(USAGE)
+        raise SystemExit(0)
     if sys.argv[1:2] == ["ctl"]:
+        if sys.argv[2:3] in ([], ["--help"], ["-h"]):
+            print(remote_control.usage())
+            raise SystemExit(0)
         raise SystemExit(client.main(sys.argv[2:]))
     ensure_windows_administrator()
     viewer = napari.Viewer(title="Effusive")

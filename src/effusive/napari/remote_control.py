@@ -12,7 +12,9 @@ asks for a confirmation, the command needs `confirm=true`.
 from __future__ import annotations
 
 import datetime
+import inspect
 import json
+import textwrap
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -35,7 +37,7 @@ from qtpy.QtWidgets import (
     QWidget,
 )
 
-from effusive import txrx_timing
+from effusive import client, txrx_timing
 from effusive.napari import commands, controls, runtime
 from effusive.napari import stack as stack_helpers
 from effusive.napari import worker as worker_runtime
@@ -945,13 +947,27 @@ def _help(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, Any]:
     widget : EffusiveWidget
         Widget that owns the panels.
     params : dict
-        Unused; `help` takes no parameter.
+        `name`: describe that command and its parameters in full instead.
 
     Returns
     -------
     dict
-        One line for each command, and the names `get` and `set` accept.
+        One line for each command, and the names `get` and `set` accept. With
+        `name`, the command and its description.
+
+    Raises
+    ------
+    RemoteError
+        If `name` is not a command.
     """
+    if "name" in params:
+        if params["name"] not in COMMANDS:
+            raise RemoteError(f"Unknown command '{params['name']}'.")
+        handler, summary = COMMANDS[params["name"]]
+        return {
+            "command": params["name"],
+            "description": inspect.getdoc(handler) or summary,
+        }
     return {
         "commands": {name: summary for name, (_, summary) in COMMANDS.items()},
         "parameters": _parameter_names(widget),
@@ -989,7 +1005,7 @@ def _reset(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, Any]:
 
 
 COMMANDS: dict[str, tuple[Handler, str]] = {
-    "help": (_help, "List the commands and the parameters."),
+    "help": (_help, "List the commands and the parameters; name=COMMAND for one."),
     "status": (_status, "State, frame, motor position and last error."),
     "get": (_get, "Read parameters: names=[...], or all of them."),
     "set": (_set, "Change parameters: name=value ..., in the unit of the name."),
@@ -1013,6 +1029,40 @@ COMMANDS: dict[str, tuple[Handler, str]] = {
     "log": (_log, "Last lines of the console: lines=50."),
     "quit": (_quit, "Close Effusive. confirm=true while recording."),
 }
+
+
+def usage() -> str:
+    """Describe the command line of the remote control, without a running Effusive.
+
+    Returns
+    -------
+    str
+        The usage, the conventions of the replies, the commands and the parameters.
+    """
+    commands = "\n".join(
+        f"  {name:<13} {summary}" for name, (_, summary) in COMMANDS.items()
+    )
+    names = [*PARAMETERS, "tgc_point_1 ... tgc_point_8"]
+    return (
+        "usage: effusive ctl [--port=N] <command> [name=value ...]\n\n"
+        "Send one command to the Effusive window running on this computer\n"
+        f"(127.0.0.1, port {client.DEFAULT_PORT} unless changed in its configuration).\n"
+        "A command does what the matching control of the window does, and is\n"
+        "refused with the reason when that control is locked. Values are JSON:\n"
+        "voltage_v=3, save_rf=true, subject=01 (text needs no quotes).\n\n"
+        "The result is printed as JSON, with exit status 0. A refusal or an\n"
+        "Effusive that does not answer prints the reason on the standard error,\n"
+        "with exit status 1.\n\n"
+        f"commands:\n{commands}\n\n"
+        "parameters of get and set:\n"
+        f"{textwrap.fill(', '.join(names), 78, initial_indent='  ', subsequent_indent='  ')}\n\n"
+        "examples:\n"
+        "  effusive ctl status\n"
+        "  effusive ctl set subject=01 voltage_v=3\n"
+        "  effusive ctl run\n"
+        "  effusive ctl wait state=running timeout_s=120\n"
+        "  effusive ctl help name=record_start   (needs a running Effusive)\n"
+    )
 
 
 _READ_ONLY_COMMANDS = ("help", "status", "get", "wait", "log")

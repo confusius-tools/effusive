@@ -226,6 +226,14 @@ class RemoteControlTests(unittest.TestCase):
             values["imaging_depth_mm"], defaults.sequence.imaging_depth_mm, delta=1
         )
 
+    def test_help_describes_one_command_and_usage_needs_no_window(self) -> None:
+        described = self._request("help", name="record_start")["result"]
+        self.assertIn("subject", described["description"])
+        self.assertIn("Unknown", self._request("help", name="fly")["error"])
+        usage = remote_control.usage()
+        for name in ("record_start", "voltage_v", "tgc_point_1", "exit status"):
+            self.assertIn(name, usage)
+
     def test_a_snapshot_writes_the_images_and_the_canvas(self) -> None:
         with TemporaryDirectory() as folder:
             paths = self._request("snapshot", folder=folder)["result"]
