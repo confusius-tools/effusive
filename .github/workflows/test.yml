@@ -42,7 +42,7 @@ jobs:
           LD_LIBRARY_PATH="${MATLAB_BIN}/glnxa64" uv sync --locked --group dev
 
       - name: Set up a headless display for Qt
-        uses: pyvista/setup-headless-display-action@v4
+        uses: pyvista/setup-headless-display-action@v5
         with:
           qt: true
 
