@@ -202,6 +202,28 @@ class RemoteControlTests(unittest.TestCase):
         self.assertEqual(panel._manual_motor_position_um, 200)
         self.assertIn("0.200 mm", panel._stack_target_label.text())
 
+    def test_the_console_tells_what_a_program_asked(self) -> None:
+        self._request("status")
+        self._request("set", subject="07")
+        self._request("record_start")
+        lines = self._request("log", lines=5)["result"]["lines"]
+        remote = [line.split("[remote] ")[1] for line in lines if "[remote]" in line]
+        # `status` only reads, and is not told.
+        self.assertEqual(remote[-3], 'set subject="07"')
+        self.assertEqual(remote[-2], "record_start")
+        self.assertTrue(remote[-1].startswith("refused: Effusive cannot record now."))
+
+    def test_reset_brings_back_the_shipped_defaults(self) -> None:
+        self._request("set", imaging_depth_mm=8, stack_slices=3)
+        done = self._request("reset")["result"]
+        self.assertEqual(done, {"reset": ["sequence", "processing", "stack"], "locked": []})
+        values = self._request("get")["result"]
+        defaults = config.load_default_config()
+        self.assertEqual(values["stack_slices"], defaults.stack.n_slices)
+        self.assertAlmostEqual(
+            values["imaging_depth_mm"], defaults.sequence.imaging_depth_mm, delta=1
+        )
+
     def test_a_snapshot_writes_the_images_and_the_canvas(self) -> None:
         with TemporaryDirectory() as folder:
             paths = self._request("snapshot", folder=folder)["result"]

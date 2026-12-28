@@ -960,11 +960,40 @@ def _help(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, Any]:
 
 Handler = Callable[["EffusiveWidget", dict[str, Any]], Any]
 
+
+def _reset(widget: "EffusiveWidget", params: dict[str, Any]) -> dict[str, Any]:
+    """Reset the settings to the shipped defaults, as the buttons of the panels do.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget that owns the panels.
+    params : dict
+        Not used.
+
+    Returns
+    -------
+    dict
+        `reset`: the panels that were reset. `locked`: those whose button is
+        disabled in the current state, left as they were. The probe, the motor and
+        its limits are kept, as with the buttons.
+    """
+    done: dict[str, list[str]] = {"reset": [], "locked": []}
+    for name in ("sequence", "processing", "stack"):
+        panel = getattr(widget, f"_{name}_panel")
+        enabled = getattr(panel, f"_{name}_reset_button").isEnabled()
+        if enabled:
+            panel.reset_to_defaults()
+        done["reset" if enabled else "locked"].append(name)
+    return done
+
+
 COMMANDS: dict[str, tuple[Handler, str]] = {
     "help": (_help, "List the commands and the parameters."),
     "status": (_status, "State, frame, motor position and last error."),
     "get": (_get, "Read parameters: names=[...], or all of them."),
     "set": (_set, "Change parameters: name=value ..., in the unit of the name."),
+    "reset": (_reset, "Reset the sequence, processing and z-stack settings."),
     "run": (_run, "Start the acquisition. Follow with wait state=running."),
     "stop": (_stop, "Stop the acquisition. confirm=true while recording."),
     "measure_dma": (
@@ -984,6 +1013,23 @@ COMMANDS: dict[str, tuple[Handler, str]] = {
     "log": (_log, "Last lines of the console: lines=50."),
     "quit": (_quit, "Close Effusive. confirm=true while recording."),
 }
+
+
+_READ_ONLY_COMMANDS = ("help", "status", "get", "wait", "log")
+
+
+def _log_remote(widget: "EffusiveWidget", text: str) -> None:
+    """Write a line about a remote command to the console.
+
+    Parameters
+    ----------
+    widget : EffusiveWidget
+        Widget that owns the console.
+    text : str
+        What was asked, or why it was refused.
+    """
+    ts = datetime.datetime.now().strftime("%H:%M:%S.%f")[:12]
+    widget._log_queue.put(f"[{ts}] [remote] {text}\n")
 
 
 def handle_request(widget: "EffusiveWidget", line: bytes) -> dict[str, Any] | Pending:
@@ -1032,17 +1078,31 @@ def handle_request(widget: "EffusiveWidget", line: bytes) -> dict[str, Any] | Pe
                 f"Unknown command '{request['command']}'. The `help` command "
                 "lists the commands."
             )
+        # The console tells what a program did apart from what the user clicked.
+        # Commands that only read are left out: a program polls them.
+        acts = request["command"] not in _READ_ONLY_COMMANDS
+        if acts:
+            asked = " ".join(
+                [
+                    request["command"],
+                    *(f"{k}={json.dumps(v)}" for k, v in params.items()),
+                ]
+            )
+            _log_remote(widget, asked)
         result = COMMANDS[request["command"]][0](widget, params)
     except json.JSONDecodeError as exc:
         return {"ok": False, "error": f"The request is not valid JSON: {exc}"}
     except RemoteError as exc:
+        _log_remote(widget, f"refused: {exc}")
         return {"ok": False, "error": str(exc)}
     except Exception as exc:  # noqa: BLE001
         # The window stays up whatever a command hits; the caller gets the reason.
+        _log_remote(widget, f"failed: {type(exc).__name__}: {exc}")
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
     finally:
         notification_manager.notification_ready.disconnect(collect)
     if errors:
+        _log_remote(widget, f"refused: {' '.join(errors)}")
         return {"ok": False, "error": " ".join(errors)}
     if isinstance(result, Pending):
         result.warnings = warnings
