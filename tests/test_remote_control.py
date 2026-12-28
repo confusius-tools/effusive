@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import contextlib
+import gc
 import io
 import json
 import os
+import socket
 import threading
 import time
 import unittest
@@ -247,6 +249,27 @@ class RemoteControlTests(unittest.TestCase):
             paths = self._request("snapshot")["result"]
             self.assertFalse(old.exists())
             self.assertTrue(Path(paths["bmode"]).exists())
+
+    def test_a_connection_outlives_a_garbage_collection(self) -> None:
+        app = QApplication.instance()
+        assert app is not None
+        address = ("127.0.0.1", self.widget._remote_control.port())
+        with socket.create_connection(address, timeout=5) as connection:
+            connection.setblocking(False)
+            answer = b""
+            deadline = time.monotonic() + 5
+            sent = False
+            while not answer.endswith(b"\n") and time.monotonic() < deadline:
+                app.processEvents()
+                if not sent and self.widget._remote_control._sockets:
+                    # The window accepted the connection: the request comes later.
+                    gc.collect()
+                    connection.sendall(b'{"command": "status"}\n')
+                    sent = True
+                with contextlib.suppress(BlockingIOError):
+                    answer += connection.recv(4096)
+                time.sleep(0.01)
+        self.assertTrue(json.loads(answer)["ok"])
 
     def test_the_client_and_the_command_line_reach_the_window(self) -> None:
         port = self.widget._remote_control.port()

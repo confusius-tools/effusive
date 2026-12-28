@@ -1147,6 +1147,10 @@ class RemoteControlServer(QObject):
         self._server = QTcpServer(self)
         self._server.newConnection.connect(self._on_connection)
         self._waiting: list[tuple[QTcpSocket, Pending]] = []
+        # The server must hold the open connections itself: a socket and the
+        # handlers connected to it only refer to each other, so Python's garbage
+        # collector may drop them, and the request is then never read.
+        self._sockets: set[QTcpSocket] = set()
         self._timer = QTimer(self)
         self._timer.setInterval(POLL_MS)
         self._timer.timeout.connect(self._poll_waiting)
@@ -1191,8 +1195,12 @@ class RemoteControlServer(QObject):
     def _on_connection(self) -> None:
         """Serve each new connection until its peer closes it."""
         while (socket := self._server.nextPendingConnection()) is not None:
+            self._sockets.add(socket)
             socket.readyRead.connect(lambda s=socket: self._on_ready_read(s))
             socket.disconnected.connect(lambda s=socket: self._on_disconnected(s))
+            # A request sent with the connection may be there already, when the
+            # window was busy: its `readyRead` came before anyone listened.
+            self._on_ready_read(socket)
 
     def _on_ready_read(self, socket: QTcpSocket) -> None:
         """Answer every complete request line a connection has sent.
@@ -1222,6 +1230,7 @@ class RemoteControlServer(QObject):
             Connection its peer closed.
         """
         self._waiting = [entry for entry in self._waiting if entry[0] is not socket]
+        self._sockets.discard(socket)
         socket.deleteLater()
 
     def _poll_waiting(self) -> None:
