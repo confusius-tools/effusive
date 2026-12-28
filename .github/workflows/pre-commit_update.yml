@@ -13,16 +13,16 @@ jobs:
   auto-update:
     runs-on: ubuntu-latest
     steps:
+      # Credentials stay configured so that the pull request step can push its branch.
       - uses: actions/checkout@v7
 
       - name: Install uv
         uses: astral-sh/setup-uv@v8.1.0
-        with:
-          enable-cache: true
 
-      - name: Run prek auto-update
-        # The project is not installed: its MATLAB Engine needs MATLAB to build.
-        run: uv run --only-group dev prek auto-update
+      # prek runs on its own, without the project: updating the hook versions needs
+      # none of its dependencies.
+      - name: Update the hook versions
+        run: uvx prek update
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8

@@ -34,7 +34,7 @@ jobs:
           uv pip install "napari[all]>=0.9.0" "numpy>=1.24" "platformdirs>=3.0" "pyserial>=3.5" "tomli-w>=1.0"
 
       - name: Build documentation
-        run: uv run --no-sync zensical build --clean --strict
+        run: uv run --no-sync zensical build --strict
 
   deploy:
     needs: build

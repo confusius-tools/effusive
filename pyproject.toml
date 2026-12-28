@@ -64,3 +64,7 @@ numpydoc_validation_checks = ["all", "GL01", "ES01", "SA01", "EX01"]
 
 [tool.uv.sources]
 mike = { git = "https://github.com/squidfunk/mike.git" }
+
+# The tests are not type checked yet.
+[tool.ty.src]
+include = ["src"]

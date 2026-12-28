@@ -1,0 +1,10 @@
+# Weekly pull requests that update the actions the workflows use.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+      - infrastructure
