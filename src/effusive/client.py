@@ -29,6 +29,13 @@ from typing import Any
 DEFAULT_PORT = 18861
 """Port Effusive listens on unless the configuration says otherwise."""
 
+EXIT_REFUSED = 1
+"""Exit status of `effusive ctl` when Effusive answered and refused the command."""
+EXIT_USAGE = 2
+"""Exit status when the command line itself is wrong: nothing was sent."""
+EXIT_UNREACHABLE = 3
+"""Exit status when no Effusive answered: none runs, or it did not reply in time."""
+
 
 class EffusiveError(RuntimeError):
     """Effusive refused a command; the message says why."""
@@ -149,7 +156,10 @@ def main(arguments: list[str]) -> int:
     Returns
     -------
     int
-        Exit status: 0 when Effusive accepted the command, 1 otherwise.
+        Exit status: 0 when Effusive accepted the command, `EXIT_REFUSED` when it
+        refused it, `EXIT_USAGE` when the command line is wrong, and
+        `EXIT_UNREACHABLE` when no Effusive answered. A program can retry or start
+        Effusive on the last one, and must change its request on the first two.
     """
     port = DEFAULT_PORT
     if arguments and arguments[0].startswith("--port="):
@@ -158,10 +168,10 @@ def main(arguments: list[str]) -> int:
     if not arguments or any("=" not in argument for argument in arguments[1:]):
         print(
             "usage: effusive ctl [--port=N] <command> [name=value ...]\n"
-            "Try `effusive ctl help` for the commands.",
+            "Try `effusive ctl --help` for the commands.",
             file=sys.stderr,
         )
-        return 1
+        return EXIT_USAGE
     params = {
         name: _parse_value(value)
         for name, value in (argument.split("=", 1) for argument in arguments[1:])
@@ -171,9 +181,9 @@ def main(arguments: list[str]) -> int:
             result = client.call(arguments[0], **params)
     except EffusiveError as exc:
         print(f"Effusive refused: {exc}", file=sys.stderr)
-        return 1
+        return EXIT_REFUSED
     except OSError as exc:
         print(f"No Effusive answered on port {port}: {exc}", file=sys.stderr)
-        return 1
+        return EXIT_UNREACHABLE
     print(json.dumps(result, indent=2))
     return 0

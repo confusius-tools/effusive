@@ -297,6 +297,9 @@ class RemoteControlTests(unittest.TestCase):
                     [f"--port={port}", "get", 'names=["run"]']
                 )
             results["printed"] = json.loads(output.getvalue())
+            with contextlib.redirect_stderr(io.StringIO()):
+                results["refused"] = client.main([f"--port={port}", "fly"])
+                results["usage"] = client.main([f"--port={port}", "get", "run"])
 
         thread = threading.Thread(target=talk)
         thread.start()
@@ -310,4 +313,17 @@ class RemoteControlTests(unittest.TestCase):
         self.assertEqual(results["status"]["state"], "idle")
         self.assertIn("did not reach 'running' within 0.2 s", results["error"])
         self.assertEqual(results["exit"], 0)
+        self.assertEqual(results["refused"], client.EXIT_REFUSED)
+        self.assertEqual(results["usage"], client.EXIT_USAGE)
+        with (
+            socket.socket() as unused,
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            # A port the system just gave out and nobody listens on.
+            unused.bind(("127.0.0.1", 0))
+            free_port = unused.getsockname()[1]
+            unused.close()
+            self.assertEqual(
+                client.main([f"--port={free_port}", "status"]), client.EXIT_UNREACHABLE
+            )
         self.assertEqual(results["printed"], {"run": 1})
