@@ -1,6 +1,6 @@
 [project]
 name = "effusive"
-version = "0.2.0"
+version = "0.3.0"
 description = "Acquisition and control application for functional ultrasound imaging (fUSI) on Verasonics Vantage systems."
 readme = "README.md"
 license = "BSD-3-Clause AND LGPL-3.0-or-later"

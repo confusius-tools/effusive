@@ -38,7 +38,7 @@ For post-acquisition exploration and analysis, see the companion project
 - MATLAB R2024a.
 - Verasonics Vantage software 5.0.0.
 - [EchoFrame](https://github.com/BrainEchoLab/EchoFrame), built from the
-  [`effusive-0.2.0`](https://github.com/sdiebolt/EchoFrame/tree/effusive-0.2.0) tag of the `sdiebolt/EchoFrame` fork. effusive needs the
+  [`effusive-0.3.0`](https://github.com/sdiebolt/EchoFrame/tree/effusive-0.3.0) tag of the `sdiebolt/EchoFrame` fork. effusive needs the
   RF time-tag check and fixes that are still open upstream (EchoFrame PRs #18, #32, #39
   and #41), and refuses to start with a MEX that lacks the check.
 
@@ -92,8 +92,8 @@ just docs          # Build the documentation.
 
 ## License
 
-EffUSIve is released under the [BSD 3-Clause License](LICENSE), from the release
-after 0.2.0. Earlier releases are under the GNU General Public License v3.0.
+EffUSIve is released under the [BSD 3-Clause License](LICENSE), from release
+0.3.0. Earlier releases are under the GNU General Public License v3.0.
 
 Five MATLAB files in `+effusive/+echoframe/` are adapted from
 [EchoFrame](https://github.com/BrainEchoLab/EchoFrame) and stay under the GNU Lesser
