@@ -143,16 +143,13 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - name: Install uv
-        uses: astral-sh/setup-uv@v8.1.0
-        with:
-          enable-cache: false
-
       - name: Download distributions
         uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
 
+      # This action signs an attestation for each file and uploads it with it;
+      # `uv publish` uploads attestations but does not make them.
       - name: Publish to PyPI
-        run: uv publish --trusted-publishing always
+        uses: pypa/gh-action-pypi-publish@release/v1
