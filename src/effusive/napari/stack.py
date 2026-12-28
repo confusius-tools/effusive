@@ -508,6 +508,14 @@ def apply_stack_status(
     sp._stack_current_slice = int(current_slice)
     sp._stack_total_slices = int(total_slices)
     sp._stack_target_position_um = int(target_um)
+    # MATLAB moves the motor during a z-stack: remember where it left it, or the
+    # position from before the stack is shown again once the stack ends.
+    if sp._stack_status_code in (
+        shared_memory.STACK_STATUS_SETTLING,
+        shared_memory.STACK_STATUS_ACCUMULATING,
+        shared_memory.STACK_STATUS_FINALIZING_SLICE,
+    ):
+        sp._manual_motor_position_um = sp._stack_target_position_um
 
     status_text = _STACK_STATUS_TEXT.get(sp._stack_status_code, "Unknown")
     if sp._stack_error:

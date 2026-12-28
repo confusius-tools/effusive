@@ -190,6 +190,18 @@ class RemoteControlTests(unittest.TestCase):
         for params in ({}, {"by_mm": 1, "to_mm": 2}, {"by_mm": "far"}):
             self.assertIn("one number", self._request("motor_move", **params)["error"])
 
+    def test_the_position_a_z_stack_left_the_motor_at_is_kept(self) -> None:
+        panel = self.widget._stack_panel
+        apply_status = remote_control.stack_helpers.apply_stack_status
+        self.addCleanup(apply_status, self.widget, (0, 0, 0, -1, 0, 0))
+        self.addCleanup(setattr, panel, "_manual_motor_position_um", None)
+        panel._manual_motor_position_um = 0
+        # Accumulating at 0.2 mm, then idle again with MATLAB's target back at 0.
+        apply_status(self.widget, (1, 0, 4, 2, 3, 200))
+        apply_status(self.widget, (0, 0, 0, -1, 0, 0))
+        self.assertEqual(panel._manual_motor_position_um, 200)
+        self.assertIn("0.200 mm", panel._stack_target_label.text())
+
     def test_a_snapshot_writes_the_images_and_the_canvas(self) -> None:
         with TemporaryDirectory() as folder:
             paths = self._request("snapshot", folder=folder)["result"]

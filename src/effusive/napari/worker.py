@@ -356,7 +356,6 @@ def finish_stop(widget: "EffusiveWidget") -> None:
     sp._stack_current_slice = -1
     sp._stack_total_slices = 0
     sp._stack_target_position_um = 0
-    sp._manual_motor_position_um = None
     sp._last_stack_status = None
     stack_helpers.close_motor_controller(widget)
     widget._set_viewer_status_overlay("cf_status_ready")
