@@ -21,7 +21,8 @@ jobs:
           enable-cache: true
 
       - name: Run prek auto-update
-        run: uv run prek auto-update
+        # The project is not installed: its MATLAB Engine needs MATLAB to build.
+        run: uv run --only-group dev prek auto-update
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8
